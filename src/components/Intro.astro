@@ -13,11 +13,14 @@ import { Content as IntroEn } from '@/content/intro.en.mdx';
 </section>
 
 <style>
-  section {
-    margin-bottom: 3em;
+  section :global(p + p) {
+    margin-top: 0.6em;
   }
 
-  section :global(p) {
-    margin-bottom: 1em;
+  section :global(code) {
+    padding: 0 3px;
+    font-size: 0.9em;
+    background: var(--field);
+    border: 1px solid var(--shadow);
   }
 </style>

@@ -1,0 +1,58 @@
+---
+import Icon from '@/components/desktop/Icon.astro';
+import { getProjects } from '@/lib/projects';
+
+const projects = await getProjects();
+---
+
+<ul class='explorer' role='list'>
+  {projects.map((p) => (
+    <li>
+      <a href={`/portfolio/${p.id}/`}>
+        <Icon name='portfolio' size={32} />
+        <span>{p.data.title}</span>
+      </a>
+    </li>
+  ))}
+  {projects.length === 0 && <li class='empty'>No projects yet.</li>}
+</ul>
+
+<style>
+  .explorer {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 10px;
+    list-style: none;
+    background: var(--field);
+    box-shadow:
+      inset -1px -1px var(--hilite),
+      inset 1px 1px var(--shadow),
+      inset -2px -2px var(--light),
+      inset 2px 2px var(--dark);
+  }
+
+  a {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: 6px 4px;
+    color: var(--text);
+    text-decoration: none;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.3;
+
+    &:hover span,
+    &:focus-visible span {
+      background: var(--sel-bg);
+      color: var(--sel-fg);
+    }
+  }
+
+  .empty {
+    color: var(--sub-text);
+    font-size: 13px;
+  }
+</style>

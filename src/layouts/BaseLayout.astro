@@ -1,31 +1,382 @@
 ---
 import Head, { type Props as HeadProps } from '@/components/Head.astro';
-import Header from '@/components/Header.astro';
+import Toolbar from '@/components/desktop/Toolbar.astro';
+import Navigator from '@/components/desktop/Navigator.astro';
+import Taskbar from '@/components/desktop/Taskbar.astro';
+import DesktopIcons from '@/components/desktop/DesktopIcons.astro';
+import Icon, { type IconName } from '@/components/desktop/Icon.astro';
+import { SITE_TITLE, SYSTEM_ID } from '@/consts';
 
 export interface Props {
+  /** Window and screen title */
   title?: string;
+  titleZh?: string;
+  titleEn?: string;
+  icon?: IconName;
   headProps?: HeadProps;
+  /** Hide the left navigator pane (dialogs, error screens) */
+  bare?: boolean;
 }
 
-const { title, headProps } = Astro.props;
+const { title = SITE_TITLE, titleZh, titleEn, icon = 'doc', headProps, bare = false } = Astro.props;
+const zh = titleZh ?? title;
+const en = titleEn ?? title;
+const bilingual = zh !== en;
+const path = Astro.url.pathname;
 ---
 
-<html lang='zh-CN'>
+<html lang='en'>
   <Head {...headProps} />
 
   <body>
-    <Header {title} />
+    <a class='skip' href='#content'>Skip to content</a>
 
-    <main>
-      <slot />
-    </main>
+    <div class='desktop'>
+      <DesktopIcons />
 
-    <slot name="footer" />
+      <div class='window' id='main-window' data-window>
+        <div class='titlebar'>
+          <Icon name={icon} />
+          <span class='titlebar-text'>
+            {bilingual ? (
+              <>
+                <span data-lang-only='zh'>{zh}</span>
+                <span data-lang-only='en'>{en}</span>
+              </>
+            ) : (
+              title
+            )}
+            {title !== SITE_TITLE && <span class='titlebar-site'> - {SITE_TITLE}</span>}
+          </span>
+          <div class='titlebar-buttons'>
+            <button type='button' class='tb-btn' data-win='minimize' aria-label='Minimize window'>
+              <svg width='8' height='7' viewBox='0 0 8 7' shape-rendering='crispEdges' aria-hidden='true'><rect x='1' y='5' width='6' height='2' fill='currentColor' /></svg>
+            </button>
+            <button type='button' class='tb-btn' data-win='maximize' aria-label='Maximize window' aria-pressed='false'>
+              <svg width='9' height='9' viewBox='0 0 9 9' shape-rendering='crispEdges' aria-hidden='true'><path d='M0 0h9v9H0z M1 2v6h7V2z' fill='currentColor' fill-rule='evenodd' /></svg>
+            </button>
+            <a class='tb-btn tb-close' href='/' data-win='close' aria-label='Close window'>
+              <svg width='8' height='7' viewBox='0 0 8 7' shape-rendering='crispEdges' aria-hidden='true'><path d='M0 0h2v1h1v1h2V1h1V0h2v1H7v1H6v1H5v1h1v1h1v1h1v1H6V6H5V5H3v1H2v1H0V6h1V5h1V4h1V3H2V2H1V1H0z' fill='currentColor' /></svg>
+            </a>
+          </div>
+        </div>
+
+        <Toolbar />
+
+        <div class='screen-title'>
+          <h1>
+            {bilingual ? (
+              <>
+                <span data-lang-only='zh'>{zh}</span>
+                <span data-lang-only='en'>{en}</span>
+              </>
+            ) : (
+              title
+            )}
+          </h1>
+        </div>
+
+        <div class:list={['window-body', { bare }]}>
+          {!bare && (
+            <Navigator>
+              <slot name='nav-extra' />
+            </Navigator>
+          )}
+          <main id='content' class='pane'>
+            <slot />
+          </main>
+        </div>
+
+        <div class='statusbar' role='status' aria-live='polite'>
+          <span class='status-cell status-msg' data-status>
+            <span class='status-light' data-status-light></span>
+            <span data-status-text>Ready</span>
+          </span>
+          <span class='status-cell'>{SYSTEM_ID} (1) 100</span>
+          <span class='status-cell status-path'>{path}</span>
+          <span class='status-cell'>INS</span>
+        </div>
+      </div>
+    </div>
+
+    <Taskbar {title} {titleZh} {titleEn} {icon} />
   </body>
 </html>
 
 <style>
-  main {
-    margin: 3em 0;
+  .skip {
+    position: absolute;
+    left: -999px;
+    top: 4px;
+    z-index: 100;
+    padding: 4px 8px;
+    background: var(--tooltip);
+    color: var(--text);
+
+    &:focus {
+      left: 4px;
+    }
+  }
+
+  .desktop {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 16px;
+    padding: 16px 20px 24px;
+    max-width: 1280px;
+  }
+
+  .window {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 1080px;
+    padding: 3px;
+    background: var(--face);
+    box-shadow:
+      inset -1px -1px var(--dark),
+      inset 1px 1px var(--light),
+      inset -2px -2px var(--shadow),
+      inset 2px 2px var(--hilite),
+      4px 4px 0 rgb(0 0 0 / 0.25);
+
+    &[data-maximized] {
+      max-width: none;
+    }
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  :global(:root[data-maximized]) .desktop {
+    max-width: none;
+  }
+
+  .titlebar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 22px;
+    padding: 2px 3px 2px 4px;
+    background: linear-gradient(90deg, var(--title-bg), var(--title-bg-2));
+    color: var(--title-fg);
+    font-weight: 700;
+    user-select: none;
+  }
+
+  .titlebar-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .titlebar-site {
+    font-weight: 400;
+  }
+
+  .titlebar-buttons {
+    display: flex;
+    gap: 2px;
+  }
+
+  .tb-btn {
+    appearance: none;
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 16px;
+    padding: 0;
+    border: 0;
+    color: #000;
+    background: #c9cdd2;
+    cursor: pointer;
+    box-shadow:
+      inset -1px -1px #121417,
+      inset 1px 1px #ffffff,
+      inset -2px -2px #80868d,
+      inset 2px 2px #e3e6ea;
+
+    &:active {
+      box-shadow:
+        inset -1px -1px #ffffff,
+        inset 1px 1px #121417,
+        inset -2px -2px #e3e6ea,
+        inset 2px 2px #80868d;
+    }
+
+    &:focus-visible {
+      outline: 1px dotted #000;
+      outline-offset: -4px;
+    }
+  }
+
+  .tb-close {
+    margin-left: 2px;
+  }
+
+  .screen-title {
+    padding: 6px 10px;
+    margin: 2px 0;
+    background: var(--appbar-bg);
+    border-bottom: 1px solid var(--shadow);
+
+    h1 {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+  }
+
+  .window-body {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: 3px;
+    min-height: 420px;
+
+    &.bare {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .pane {
+    min-width: 0;
+    padding: 18px 22px 26px;
+    background: var(--field);
+    box-shadow:
+      inset -1px -1px var(--hilite),
+      inset 1px 1px var(--shadow),
+      inset -2px -2px var(--light),
+      inset 2px 2px var(--dark);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .statusbar {
+    display: flex;
+    gap: 2px;
+    margin-top: 3px;
+    font-size: 12px;
+  }
+
+  .status-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 6px;
+    white-space: nowrap;
+    box-shadow:
+      inset 1px 1px var(--shadow),
+      inset -1px -1px var(--hilite);
+  }
+
+  .status-msg {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .status-path {
+    max-width: 30ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .status-light {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: inset -1px -1px rgb(0 0 0 / 0.35);
+  }
+
+  :global([data-status='error']) .status-light {
+    background: var(--err);
+  }
+
+  :global([data-status='warn']) .status-light {
+    background: var(--warn);
+  }
+
+  @media (width <= 900px) {
+    .window-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .window-body :global(.navigator) {
+      display: none;
+    }
+  }
+
+  @media (width <= 720px) {
+    .desktop {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+      padding: 8px 6px 16px;
+    }
+
+    .pane {
+      padding: 14px 14px 20px;
+    }
+
+    .statusbar .status-cell:not(.status-msg) {
+      display: none;
+    }
+
+    .titlebar-site {
+      display: none;
+    }
   }
 </style>
+
+<script>
+  const win = document.querySelector<HTMLElement>('[data-window]');
+  const taskBtn = document.querySelector<HTMLButtonElement>('[data-task-window]');
+  const maxBtn = win?.querySelector<HTMLButtonElement>('[data-win="maximize"]');
+  const isHome = location.pathname === '/';
+
+  const setMax = (on: boolean) => {
+    if (!win) return;
+    win.toggleAttribute('data-maximized', on);
+    document.documentElement.toggleAttribute('data-maximized', on);
+    maxBtn?.setAttribute('aria-pressed', String(on));
+    maxBtn?.setAttribute('aria-label', on ? 'Restore window' : 'Maximize window');
+  };
+
+  const setHidden = (hidden: boolean) => {
+    if (!win) return;
+    win.hidden = hidden;
+    taskBtn?.setAttribute('aria-pressed', String(!hidden));
+  };
+
+  try {
+    setMax(localStorage.getItem('win-max') === '1');
+  } catch {
+    // Storage unavailable; keep default size
+  }
+
+  win?.querySelector('[data-win="minimize"]')?.addEventListener('click', () => setHidden(true));
+
+  maxBtn?.addEventListener('click', () => {
+    const next = !win?.hasAttribute('data-maximized');
+    setMax(next);
+    try {
+      localStorage.setItem('win-max', next ? '1' : '0');
+    } catch {
+      // Ignore storage write errors
+    }
+  });
+
+  // On the desktop page, closing the window just hides it
+  win?.querySelector('[data-win="close"]')?.addEventListener('click', (event) => {
+    if (isHome) {
+      event.preventDefault();
+      setHidden(true);
+    }
+  });
+
+  taskBtn?.addEventListener('click', () => setHidden(!win?.hidden));
+</script>

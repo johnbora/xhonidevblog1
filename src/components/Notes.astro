@@ -1,57 +1,158 @@
 ---
+import Icon from '@/components/desktop/Icon.astro';
+import { formatDate } from '@/lib/date';
 import { getNoteBilingualTitle, getNotes, getNoteTranslations } from '@/lib/notes';
 
-const notes = await getNotes();
+export interface Props {
+  /** Show only the newest N notes */
+  limit?: number;
+}
+
+const { limit } = Astro.props;
+const all = await getNotes();
+const notes = limit ? all.slice(0, limit) : all;
 const translations = await getNoteTranslations();
-const notesByYear = Map.groupBy(notes, (note) => note.data.pubDate.getUTCFullYear());
 ---
 
-<ul class="years">
-  {[...notesByYear].map(([year, yearNotes]) => (
-    <li>
-      <h3>{year}</h3>
-      <ul>
-        {yearNotes.map((note) => {
-          const bilingualTitle = getNoteBilingualTitle(note, translations);
-          return (
-            <li>
+<div class='grid-wrap'>
+  <table class='grid'>
+    <thead>
+      <tr>
+        <th scope='col' class='c-icon'><span class='visually-hidden'>Type</span></th>
+        <th scope='col'>Title</th>
+        <th scope='col' class='c-date'>Published</th>
+      </tr>
+    </thead>
+    <tbody>
+      {notes.map((note) => {
+        const t = getNoteBilingualTitle(note, translations);
+        const pair = translations.get(note.id);
+        const descZh = note.data.description_zh ?? pair?.zh?.data.description ?? note.data.description;
+        const descEn = note.data.description_en ?? pair?.en?.data.description ?? note.data.description;
+        return (
+          <tr>
+            <td class='c-icon'><Icon name='doc' /></td>
+            <td>
               <a href={`/notes/${note.id}/`}>
-                {bilingualTitle ? (
+                {t ? (
                   <>
-                    <span data-lang-only="zh">{bilingualTitle.zh}</span>
-                    <span data-lang-only="en">{bilingualTitle.en}</span>
+                    <span data-lang-only='zh'>{t.zh}</span>
+                    <span data-lang-only='en'>{t.en}</span>
                   </>
                 ) : (
                   note.data.title
                 )}
               </a>
-            </li>
-          );
-        })}
-      </ul>
-    </li>
-  ))}
-</ul>
+              {descZh && descEn && descZh !== descEn ? (
+                <>
+                  <div class='desc' data-lang-only='zh'>{descZh}</div>
+                  <div class='desc' data-lang-only='en'>{descEn}</div>
+                </>
+              ) : (
+                descEn && <div class='desc'>{descEn}</div>
+              )}
+            </td>
+            <td class='c-date'>
+              <span data-lang-only='zh'>{formatDate(note.data.pubDate, 'zh')}</span>
+              <span data-lang-only='en'>{formatDate(note.data.pubDate, 'en')}</span>
+            </td>
+          </tr>
+        );
+      })}
+      {notes.length === 0 && (
+        <tr>
+          <td colspan='3' class='empty'>No articles yet.</td>
+        </tr>
+      )}
+    </tbody>
+  </table>
+</div>
+<p class='count'>{notes.length} of {all.length} {all.length === 1 ? 'entry' : 'entries'}</p>
 
 <style>
-  ul {
-    display: grid;
-    gap: .5em;
-    padding: 0;
-    list-style: none;
-    hyphens: manual;
+  .grid-wrap {
+    overflow-x: auto;
+    padding: 2px;
+    background: var(--field);
+    box-shadow:
+      inset -1px -1px var(--hilite),
+      inset 1px 1px var(--shadow),
+      inset -2px -2px var(--light),
+      inset 2px 2px var(--dark);
   }
 
-  .years > li {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: 2ch;
+  .grid {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    line-height: 1.4;
   }
 
-  h3 {
-    color: var(--theme-sub-text);
+  th {
+    padding: 3px 8px;
+    text-align: left;
+    font-weight: 700;
+    white-space: nowrap;
+    background: var(--grid-head);
+    box-shadow:
+      inset -1px -1px var(--shadow),
+      inset 1px 1px var(--hilite);
+  }
 
-    font-size: 1em;
-    font-weight: 400;
+  td {
+    padding: 5px 8px;
+    vertical-align: top;
+    border-bottom: 1px solid var(--grid-line);
+    border-right: 1px solid var(--grid-line);
+
+    &:last-child {
+      border-right: 0;
+    }
+  }
+
+  tbody tr:nth-child(even) {
+    background: var(--grid-alt);
+  }
+
+  tbody tr:hover {
+    background: color-mix(in srgb, var(--sel-bg) 14%, transparent);
+  }
+
+  .c-icon {
+    width: 28px;
+    text-align: center;
+  }
+
+  .c-date {
+    width: 1%;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  a {
+    font-weight: 700;
+  }
+
+  .desc {
+    margin-top: 2px;
+    color: var(--sub-text);
+  }
+
+  @media (width <= 480px) {
+    .c-date {
+      white-space: normal;
+      width: 30%;
+    }
+  }
+
+  .empty {
+    color: var(--sub-text);
+  }
+
+  .count {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--sub-text);
   }
 </style>

@@ -13,87 +13,68 @@ const prevTitle = prev ? getNoteBilingualTitle(prev, translations) : null;
 const nextTitle = next ? getNoteBilingualTitle(next, translations) : null;
 ---
 
-<nav>
+<nav class='note-nav' aria-label='More articles'>
   {prev && (
-    <a class='prev' href={`/notes/${prev.id}/`} rel='prev'>
-      <span class='arrow' aria-hidden='true'>←</span>{prevTitle ? (
-        <>
-          <span data-lang-only='zh'>{prevTitle.zh}</span>
-          <span data-lang-only='en'>{prevTitle.en}</span>
-        </>
-      ) : (
-        prev.data.title
-      )}
+    <a class='btn prev' href={`/notes/${prev.id}/`} rel='prev'>
+      <span aria-hidden='true'>&#9664;</span>
+      <span class='label'>
+        {prevTitle ? (
+          <>
+            <span data-lang-only='zh'>{prevTitle.zh}</span>
+            <span data-lang-only='en'>{prevTitle.en}</span>
+          </>
+        ) : (
+          prev.data.title
+        )}
+      </span>
     </a>
   )}
   {next && (
-    <a class='next' href={`/notes/${next.id}/`} rel='next'>
-      {nextTitle ? (
-        <>
-          <span data-lang-only='zh'>{nextTitle.zh}</span>
-          <span data-lang-only='en'>{nextTitle.en}</span>
-        </>
-      ) : (
-        next.data.title
-      )}<span class='arrow' aria-hidden='true'>→</span>
+    <a class='btn next' href={`/notes/${next.id}/`} rel='next'>
+      <span class='label'>
+        {nextTitle ? (
+          <>
+            <span data-lang-only='zh'>{nextTitle.zh}</span>
+            <span data-lang-only='en'>{nextTitle.en}</span>
+          </>
+        ) : (
+          next.data.title
+        )}
+      </span>
+      <span aria-hidden='true'>&#9654;</span>
     </a>
   )}
 </nav>
 
 <style>
-  nav {
+  .note-nav {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 2ch;
-
-    margin-top: 3em;
-
-    hyphens: manual;
+    gap: 8px;
+    margin-top: 32px;
+    padding-top: 14px;
+    border-top: 1px solid var(--grid-line);
+    font-size: 13px;
   }
 
-  a {
-    position: relative;
+  .btn {
     max-width: 100%;
-    overflow: hidden;
+    min-width: 0;
+    gap: 8px;
+  }
 
-    color: var(--theme-sub-text);
+  .label {
+    overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-
-    &:hover {
-      color: var(--theme-text);
-    }
-
-    &:focus-visible {
-      color: var(--theme-bg);
-    }
-  }
-
-  .arrow {
-    position: absolute;
-    inset-block-start: 0;
   }
 
   .prev {
     justify-self: start;
-    padding-inline-start: 2ch;
-
-    .arrow {
-      inset-inline-start: 0;
-    }
   }
 
   .next {
     grid-column: 2;
     justify-self: end;
-    padding-inline-end: 2ch;
-
-    .arrow {
-      inset-inline-end: 0;
-    }
-  }
-
-  a:only-child {
-    grid-column: 1 / -1;
   }
 </style>

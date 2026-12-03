@@ -5,12 +5,14 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
 import NoteHeader from '@/components/NoteHeader.astro';
 import NoteNav from '@/components/NoteNav.astro';
-import TableOfContents from '@/components/TableOfContents.astro';
+import ContentsTree from '@/components/desktop/ContentsTree.astro';
 
 export interface Props {
   frontmatter: CollectionEntry<'notes'>['data'];
   titleZh?: string;
   titleEn?: string;
+  descriptionZh?: string;
+  descriptionEn?: string;
   image?: string;
   headings?: MarkdownHeading[];
   headingsZh?: MarkdownHeading[];
@@ -23,6 +25,8 @@ const {
   frontmatter: { title, description, pubDate, updatedDate },
   titleZh,
   titleEn,
+  descriptionZh,
+  descriptionEn,
   image,
   headings = [],
   headingsZh,
@@ -32,10 +36,16 @@ const {
 } = Astro.props;
 ---
 
-<BaseLayout headProps={{ title, titleZh, titleEn, description, image }}>
-  <NoteHeader {title} {titleZh} {titleEn} {pubDate} {updatedDate} />
+<BaseLayout
+  {title}
+  {titleZh}
+  {titleEn}
+  icon='doc'
+  headProps={{ title, titleZh, titleEn, description, image }}
+>
+  <ContentsTree slot='nav-extra' {headings} {headingsZh} {headingsEn} />
 
-  <TableOfContents {headings} {headingsZh} {headingsEn} />
+  <NoteHeader {pubDate} {updatedDate} {description} {descriptionZh} {descriptionEn} />
 
   <article>
     <slot />
@@ -52,14 +62,16 @@ const {
   }
 
   article {
-    --astro-code-background: var(--theme-code-block);
+    max-width: 72ch;
+
+    --astro-code-background: var(--field-ro);
     --astro-code-foreground: var(--theme-text);
-    --astro-code-token-keyword: var(--theme-text);
+    --astro-code-token-keyword: var(--link);
     --astro-code-token-function: var(--theme-text);
     --astro-code-token-constant: var(--theme-text);
     --astro-code-token-parameter: var(--theme-text);
     --astro-code-token-link: var(--theme-text);
-    --astro-code-token-string: var(--theme-sub-text);
+    --astro-code-token-string: var(--ok);
     --astro-code-token-string-expression: var(--theme-sub-text);
     --astro-code-token-comment: var(--theme-sub-text);
     --astro-code-token-punctuation: var(--theme-sub-text);
@@ -93,6 +105,13 @@ const {
 
     :global(h2) {
       font-size: 1.3em;
+      color: var(--heading);
+      padding-bottom: 2px;
+      border-bottom: 1px solid var(--grid-line);
+    }
+
+    :global(a) {
+      text-underline-offset: 2px;
     }
 
     :global(h3) {
@@ -124,14 +143,19 @@ const {
 
     :global(th, td) {
       padding: 0.55em 0.9em;
-      border-bottom: 1px solid var(--theme-code-block);
+      border: 1px solid var(--grid-line);
       text-align: left;
       vertical-align: top;
     }
 
     :global(th) {
-      background-color: var(--theme-code-block);
+      background-color: var(--grid-head);
       font-weight: 700;
+      box-shadow: inset -1px -1px var(--shadow), inset 1px 1px var(--hilite);
+    }
+
+    :global(tr:nth-child(even) td) {
+      background-color: var(--grid-alt);
     }
 
     :global(mjx-container) {
@@ -169,18 +193,26 @@ const {
       flex-direction: column;
       padding-inline-start: 1em;
 
-      border-inline-start: 4px solid var(--theme-code-block);
+      padding: 8px 12px;
+      background: var(--tooltip);
+      border: 1px solid var(--dark);
+      border-inline-start: 4px solid var(--title-bg);
+    }
+
+    :global(blockquote > p) {
+      margin-block: 0.25em;
     }
 
     :global(code) {
       padding: 0.2rem 0.33rem;
       margin-inline: -0.125em;
 
-      font-family: inherit;
+      font-family: var(--font-mono);
       font-size: 0.85em;
       overflow-wrap: anywhere;
 
-      background-color: var(--theme-code-block);
+      background-color: var(--field-ro);
+      border: 1px solid var(--grid-line);
     }
 
     :global(pre) {
@@ -190,7 +222,14 @@ const {
       padding-inline-end: calc(var(--padding-inline) * 2);
       overflow: auto hidden;
 
-      font-family: inherit;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.55;
+      box-shadow:
+        inset -1px -1px var(--hilite),
+        inset 1px 1px var(--shadow),
+        inset -2px -2px var(--light),
+        inset 2px 2px var(--dark);
 
       @media (width <= 480px) {
         --padding-inline: 1em;

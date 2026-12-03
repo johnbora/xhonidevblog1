@@ -2,53 +2,91 @@
 import { formatDate } from '@/lib/date';
 
 export interface Props {
-  title: string;
-  titleZh?: string;
-  titleEn?: string;
   pubDate?: Date;
   updatedDate?: Date;
+  description?: string;
+  descriptionZh?: string;
+  descriptionEn?: string;
 }
 
-const { title, titleZh, titleEn, pubDate, updatedDate } = Astro.props;
-const resolvedZh = titleZh ?? title;
-const resolvedEn = titleEn ?? title;
-const isBilingualTitle = resolvedZh !== resolvedEn;
+const { pubDate, updatedDate, description, descriptionZh = description, descriptionEn = description } = Astro.props;
 ---
 
-<section>
-  <h1>
-    {isBilingualTitle ? (
-      <>
-        <span data-lang-only='zh'>{resolvedZh}</span>
-        <span data-lang-only='en'>{resolvedEn}</span>
-      </>
-    ) : (
-      title
+{pubDate && (
+  <dl class='header-data'>
+    <div>
+      <dt>Published</dt>
+      <dd class='field'>
+        <time datetime={pubDate.toISOString()}>
+          <span data-lang-only='zh'>{formatDate(pubDate, 'zh')}</span>
+          <span data-lang-only='en'>{formatDate(pubDate, 'en')}</span>
+        </time>
+      </dd>
+    </div>
+    {updatedDate && (
+      <div>
+        <dt>Changed</dt>
+        <dd class='field'>
+          <time datetime={updatedDate.toISOString()}>
+            <span data-lang-only='zh'>{formatDate(updatedDate, 'zh')}</span>
+            <span data-lang-only='en'>{formatDate(updatedDate, 'en')}</span>
+          </time>
+        </dd>
+      </div>
     )}
-  </h1>
-  {pubDate && (
-    <span class='meta'>
-      <span data-lang-only='zh'>
-        {formatDate(pubDate, 'zh')}{updatedDate && `（更新于 ${formatDate(updatedDate, 'zh')}）`}
-      </span>
-      <span data-lang-only='en'>
-        {formatDate(pubDate, 'en')}{updatedDate && ` (updated ${formatDate(updatedDate, 'en')})`}
-      </span>
-    </span>
-  )}
-</section>
+    {(descriptionZh || descriptionEn) && (
+      <div class='wide'>
+        <dt>Summary</dt>
+        <dd class='field'>
+          {descriptionZh !== descriptionEn ? (
+            <>
+              <span data-lang-only='zh'>{descriptionZh}</span>
+              <span data-lang-only='en'>{descriptionEn}</span>
+            </>
+          ) : (
+            descriptionEn
+          )}
+        </dd>
+      </div>
+    )}
+  </dl>
+)}
 
 <style>
-  section {
-    margin-block-end: 2em;
+  .header-data {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 24px;
+    margin: 0 0 22px;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.4;
+    background: var(--face);
+    box-shadow:
+      inset 1px 1px var(--shadow),
+      inset -1px -1px var(--hilite);
+
+    div {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .wide {
+      flex-basis: 100%;
+      align-items: flex-start;
+    }
   }
 
-  section h1 {
-    margin-block: 1em .5em;
-    font-size: 1.1em;
+  dt {
+    width: 72px;
+    flex-shrink: 0;
+    color: var(--sub-text);
   }
 
-  section .meta {
-    color: var(--theme-sub-text);
+  dd {
+    min-width: 0;
+    background: var(--field-ro);
   }
 </style>

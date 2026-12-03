@@ -1,0 +1,122 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProjectIcons from '@/components/ProjectIcons.astro';
+import Icon from '@/components/desktop/Icon.astro';
+import { getProjects } from '@/lib/projects';
+
+const projects = await getProjects();
+const statusLabel = { live: 'Live', 'in-progress': 'In progress', archived: 'Archived' } as const;
+---
+
+<BaseLayout title='Portfolio' icon='portfolio' headProps={{ title: 'Portfolio', description: 'Selected projects and portfolio work.' }}>
+  <fieldset class='groupbox'>
+    <legend>Projects</legend>
+    <ProjectIcons />
+  </fieldset>
+
+  <fieldset class='groupbox'>
+    <legend>Details</legend>
+    <div class='grid-wrap'>
+      <table class='grid'>
+        <thead>
+          <tr>
+            <th scope='col'>Name</th>
+            <th scope='col'>Year</th>
+            <th scope='col'>Stack</th>
+            <th scope='col'>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {projects.map((p) => (
+            <tr>
+              <td>
+                <a href={`/portfolio/${p.id}/`}><Icon name='portfolio' /> {p.data.title}</a>
+                <div class='desc'>{p.data.description}</div>
+              </td>
+              <td class='mono'>{p.data.year}</td>
+              <td>{p.data.stack.join(', ')}</td>
+              <td><span class:list={['light', p.data.status]}></span>{statusLabel[p.data.status]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </fieldset>
+</BaseLayout>
+
+<style>
+  .grid-wrap {
+    overflow-x: auto;
+    padding: 2px;
+    box-shadow:
+      inset -1px -1px var(--hilite),
+      inset 1px 1px var(--shadow),
+      inset -2px -2px var(--light),
+      inset 2px 2px var(--dark);
+  }
+
+  .grid {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  th {
+    padding: 3px 8px;
+    text-align: left;
+    white-space: nowrap;
+    background: var(--grid-head);
+    box-shadow: inset -1px -1px var(--shadow), inset 1px 1px var(--hilite);
+  }
+
+  td {
+    padding: 5px 8px;
+    vertical-align: top;
+    border-bottom: 1px solid var(--grid-line);
+    border-right: 1px solid var(--grid-line);
+  }
+
+  td:last-child {
+    border-right: 0;
+    white-space: nowrap;
+  }
+
+  tbody tr:nth-child(even) {
+    background: var(--grid-alt);
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
+  }
+
+  .desc {
+    margin-top: 2px;
+    color: var(--sub-text);
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .light {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--ok);
+
+    &.in-progress {
+      background: var(--warn);
+    }
+
+    &.archived {
+      background: var(--shadow);
+    }
+  }
+</style>

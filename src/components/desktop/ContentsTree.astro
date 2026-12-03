@@ -1,0 +1,46 @@
+---
+import type { MarkdownHeading } from 'astro';
+import Icon from '@/components/desktop/Icon.astro';
+
+export interface Props {
+  headings?: MarkdownHeading[];
+  headingsZh?: MarkdownHeading[];
+  headingsEn?: MarkdownHeading[];
+}
+
+const { headings = [], headingsZh, headingsEn } = Astro.props;
+
+const top = (list: MarkdownHeading[]) => {
+  const c = list.filter((h) => h.depth >= 2 && h.slug !== 'footnote-label');
+  const min = c.length ? Math.min(...c.map((h) => h.depth)) : 2;
+  return c.filter((h) => h.depth === min);
+};
+
+const bilingual = Boolean(headingsZh || headingsEn);
+const sets = bilingual
+  ? [
+      { lang: 'zh', items: top(headingsZh ?? headings) },
+      { lang: 'en', items: top(headingsEn ?? headings) },
+    ]
+  : [{ lang: undefined, items: top(headings) }];
+const show = sets.some((s) => s.items.length >= 2);
+---
+
+{show && (
+  <ul class='tree' role='list'>
+    {sets.map(({ lang, items }) => (
+      <li data-lang-only={lang}>
+        <details open>
+          <summary><Icon name='folder' /> {lang === 'zh' ? '目录' : 'Contents'}</summary>
+          <ul role='list'>
+            {items.map((h) => (
+              <li>
+                <a href={`#${h.slug}`}><Icon name='doc' /> <span>{h.text}</span></a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      </li>
+    ))}
+  </ul>
+)}
