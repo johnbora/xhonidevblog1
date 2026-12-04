@@ -1,7 +1,11 @@
 ---
-import { formatDate } from '@/lib/date';
+import { formatStamp } from '@/lib/date';
 
 export interface Props {
+  title: string;
+  titleZh?: string;
+  titleEn?: string;
+  kicker?: string;
   pubDate?: Date;
   updatedDate?: Date;
   description?: string;
@@ -9,84 +13,114 @@ export interface Props {
   descriptionEn?: string;
 }
 
-const { pubDate, updatedDate, description, descriptionZh = description, descriptionEn = description } = Astro.props;
+const {
+  title,
+  titleZh = title,
+  titleEn = title,
+  kicker,
+  pubDate,
+  updatedDate,
+  description,
+  descriptionZh = description,
+  descriptionEn = description,
+} = Astro.props;
 ---
 
-{pubDate && (
-  <dl class='header-data'>
-    <div>
-      <dt>Published</dt>
-      <dd class='field'>
-        <time datetime={pubDate.toISOString()}>
-          <span data-lang-only='zh'>{formatDate(pubDate, 'zh')}</span>
-          <span data-lang-only='en'>{formatDate(pubDate, 'en')}</span>
-        </time>
-      </dd>
-    </div>
-    {updatedDate && (
-      <div>
-        <dt>Changed</dt>
-        <dd class='field'>
-          <time datetime={updatedDate.toISOString()}>
-            <span data-lang-only='zh'>{formatDate(updatedDate, 'zh')}</span>
-            <span data-lang-only='en'>{formatDate(updatedDate, 'en')}</span>
-          </time>
-        </dd>
-      </div>
+<!-- Editorial header: back link, stamp date, kicker, large title, dek -->
+<header class='note-header'>
+  <a class='back' href='/notes/'>&larr; ARTICLES</a>
+
+  {pubDate && (
+    <p class='meta'>
+      <time datetime={pubDate.toISOString()}>{formatStamp(pubDate)}</time>
+      {updatedDate && (
+        <>
+          <span aria-hidden='true'> / </span>
+          <span>UPDATED <time datetime={updatedDate.toISOString()}>{formatStamp(updatedDate)}</time></span>
+        </>
+      )}
+    </p>
+  )}
+
+  {kicker && <p class='kicker'>{kicker}</p>}
+
+  <h2 class='title'>
+    {titleZh !== titleEn ? (
+      <>
+        <span data-lang-only='zh'>{titleZh}</span>
+        <span data-lang-only='en'>{titleEn}</span>
+      </>
+    ) : (
+      titleEn
     )}
-    {(descriptionZh || descriptionEn) && (
-      <div class='wide'>
-        <dt>Summary</dt>
-        <dd class='field'>
-          {descriptionZh !== descriptionEn ? (
-            <>
-              <span data-lang-only='zh'>{descriptionZh}</span>
-              <span data-lang-only='en'>{descriptionEn}</span>
-            </>
-          ) : (
-            descriptionEn
-          )}
-        </dd>
-      </div>
-    )}
-  </dl>
-)}
+  </h2>
+
+  {(descriptionZh || descriptionEn) && (
+    <p class='dek'>
+      {descriptionZh !== descriptionEn ? (
+        <>
+          <span data-lang-only='zh'>{descriptionZh}</span>
+          <span data-lang-only='en'>{descriptionEn}</span>
+        </>
+      ) : (
+        descriptionEn
+      )}
+    </p>
+  )}
+</header>
 
 <style>
-  .header-data {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 24px;
-    margin: 0 0 22px;
-    padding: 10px 12px;
-    font-size: 13px;
-    line-height: 1.4;
-    background: var(--face);
-    box-shadow:
-      inset 1px 1px var(--shadow),
-      inset -1px -1px var(--hilite);
+  .note-header {
+    max-width: 68ch;
+    margin: 0 0 26px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--grid-line);
+  }
 
-    div {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
+  .back,
+  .meta,
+  .kicker {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
 
-    .wide {
-      flex-basis: 100%;
-      align-items: flex-start;
+  .back {
+    display: inline-block;
+    margin-bottom: 18px;
+    color: var(--sub-text);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--link);
+      text-decoration: underline;
     }
   }
 
-  dt {
-    width: 72px;
-    flex-shrink: 0;
+  .meta {
     color: var(--sub-text);
   }
 
-  dd {
-    min-width: 0;
-    background: var(--field-ro);
+  .kicker {
+    margin-top: 14px;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--heading);
+  }
+
+  .title {
+    margin-top: 6px;
+    font-size: clamp(24px, 3.4vw, 34px);
+    line-height: 1.15;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .dek {
+    margin-top: 12px;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--sub-text);
   }
 </style>

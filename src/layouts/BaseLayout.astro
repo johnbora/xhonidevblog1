@@ -13,12 +13,14 @@ export interface Props {
   titleZh?: string;
   titleEn?: string;
   icon?: IconName;
+  /** Text for the screen-title bar under the toolbar; defaults to the window title */
+  screenTitle?: string;
   headProps?: HeadProps;
   /** Hide the left navigator pane (dialogs, error screens) */
   bare?: boolean;
 }
 
-const { title = SITE_TITLE, titleZh, titleEn, icon = 'doc', headProps, bare = false } = Astro.props;
+const { title = SITE_TITLE, titleZh, titleEn, icon = 'doc', headProps, bare = false, screenTitle } = Astro.props;
 const zh = titleZh ?? title;
 const en = titleEn ?? title;
 const bilingual = zh !== en;
@@ -65,7 +67,7 @@ const path = Astro.url.pathname;
 
         <div class='screen-title'>
           <h1>
-            {bilingual ? (
+            {screenTitle ? screenTitle : bilingual ? (
               <>
                 <span data-lang-only='zh'>{zh}</span>
                 <span data-lang-only='en'>{en}</span>

@@ -15,6 +15,8 @@ const notes = defineCollection({
     description: z.string().optional(),
     description_zh: z.string().optional(),
     description_en: z.string().optional(),
+    /** Short overline shown above the article title, e.g. "Field notes" */
+    kicker: z.string().optional(),
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
     published: z.boolean().default(false),

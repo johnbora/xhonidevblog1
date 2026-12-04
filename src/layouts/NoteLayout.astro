@@ -22,7 +22,7 @@ export interface Props {
 }
 
 const {
-  frontmatter: { title, description, pubDate, updatedDate },
+  frontmatter: { title, description, pubDate, updatedDate, kicker },
   titleZh,
   titleEn,
   descriptionZh,
@@ -41,11 +41,12 @@ const {
   {titleZh}
   {titleEn}
   icon='doc'
+  screenTitle='Display Article'
   headProps={{ title, titleZh, titleEn, description, image }}
 >
   <ContentsTree slot='nav-extra' {headings} {headingsZh} {headingsEn} />
 
-  <NoteHeader {pubDate} {updatedDate} {description} {descriptionZh} {descriptionEn} />
+  <NoteHeader {title} {titleZh} {titleEn} {kicker} {pubDate} {updatedDate} {description} {descriptionZh} {descriptionEn} />
 
   <article>
     <slot />
@@ -62,7 +63,7 @@ const {
   }
 
   article {
-    max-width: 72ch;
+    max-width: 68ch;
 
     --astro-code-background: var(--field-ro);
     --astro-code-foreground: var(--theme-text);

@@ -1,6 +1,5 @@
 ---
-import Icon from '@/components/desktop/Icon.astro';
-import { formatDate } from '@/lib/date';
+import { formatStamp } from '@/lib/date';
 import { getNoteBilingualTitle, getNotes, getNoteTranslations } from '@/lib/notes';
 
 export interface Props {
@@ -14,26 +13,21 @@ const notes = limit ? all.slice(0, limit) : all;
 const translations = await getNoteTranslations();
 ---
 
-<div class='grid-wrap'>
-  <table class='grid'>
-    <thead>
-      <tr>
-        <th scope='col' class='c-icon'><span class='visually-hidden'>Type</span></th>
-        <th scope='col'>Title</th>
-        <th scope='col' class='c-date'>Published</th>
-      </tr>
-    </thead>
-    <tbody>
-      {notes.map((note) => {
-        const t = getNoteBilingualTitle(note, translations);
-        const pair = translations.get(note.id);
-        const descZh = note.data.description_zh ?? pair?.zh?.data.description ?? note.data.description;
-        const descEn = note.data.description_en ?? pair?.en?.data.description ?? note.data.description;
-        return (
-          <tr>
-            <td class='c-icon'><Icon name='doc' /></td>
-            <td>
-              <a href={`/notes/${note.id}/`}>
+<!-- Text-first index: stamp date, optional kicker, title, one-line summary -->
+<div class='index-wrap'>
+  <ol class='index' role='list'>
+    {notes.map((note) => {
+      const t = getNoteBilingualTitle(note, translations);
+      const pair = translations.get(note.id);
+      const descZh = note.data.description_zh ?? pair?.zh?.data.description ?? note.data.description;
+      const descEn = note.data.description_en ?? pair?.en?.data.description ?? note.data.description;
+      return (
+        <li>
+          <a class='entry' href={`/notes/${note.id}/`}>
+            <time class='stamp' datetime={note.data.pubDate.toISOString()}>{formatStamp(note.data.pubDate)}</time>
+            <span class='body'>
+              {note.data.kicker && <span class='kicker'>{note.data.kicker}</span>}
+              <span class='title'>
                 {t ? (
                   <>
                     <span data-lang-only='zh'>{t.zh}</span>
@@ -42,36 +36,27 @@ const translations = await getNoteTranslations();
                 ) : (
                   note.data.title
                 )}
-              </a>
+              </span>
               {descZh && descEn && descZh !== descEn ? (
                 <>
-                  <div class='desc' data-lang-only='zh'>{descZh}</div>
-                  <div class='desc' data-lang-only='en'>{descEn}</div>
+                  <span class='desc' data-lang-only='zh'>{descZh}</span>
+                  <span class='desc' data-lang-only='en'>{descEn}</span>
                 </>
               ) : (
-                descEn && <div class='desc'>{descEn}</div>
+                descEn && <span class='desc'>{descEn}</span>
               )}
-            </td>
-            <td class='c-date'>
-              <span data-lang-only='zh'>{formatDate(note.data.pubDate, 'zh')}</span>
-              <span data-lang-only='en'>{formatDate(note.data.pubDate, 'en')}</span>
-            </td>
-          </tr>
-        );
-      })}
-      {notes.length === 0 && (
-        <tr>
-          <td colspan='3' class='empty'>No articles yet.</td>
-        </tr>
-      )}
-    </tbody>
-  </table>
+            </span>
+          </a>
+        </li>
+      );
+    })}
+    {notes.length === 0 && <li class='empty'>No articles yet.</li>}
+  </ol>
 </div>
 <p class='count'>{notes.length} of {all.length} {all.length === 1 ? 'entry' : 'entries'}</p>
 
 <style>
-  .grid-wrap {
-    overflow-x: auto;
+  .index-wrap {
     padding: 2px;
     background: var(--field);
     box-shadow:
@@ -81,72 +66,82 @@ const translations = await getNoteTranslations();
       inset 2px 2px var(--dark);
   }
 
-  .grid {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-    line-height: 1.4;
+  .index {
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  th {
-    padding: 3px 8px;
-    text-align: left;
-    font-weight: 700;
-    white-space: nowrap;
-    background: var(--grid-head);
-    box-shadow:
-      inset -1px -1px var(--shadow),
-      inset 1px 1px var(--hilite);
+  .index > li + li {
+    border-top: 1px solid var(--grid-line);
   }
 
-  td {
-    padding: 5px 8px;
-    vertical-align: top;
-    border-bottom: 1px solid var(--grid-line);
-    border-right: 1px solid var(--grid-line);
+  .entry {
+    display: grid;
+    grid-template-columns: 12ch minmax(0, 1fr);
+    gap: 4px 18px;
+    padding: 14px 14px 14px 12px;
+    color: var(--text);
+    text-decoration: none;
 
-    &:last-child {
-      border-right: 0;
+    &:visited {
+      color: var(--text);
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: var(--sel-bg);
+      color: var(--sel-fg);
+      outline: none;
+    }
+
+    &:hover .stamp,
+    &:hover .kicker,
+    &:hover .desc,
+    &:focus-visible .stamp,
+    &:focus-visible .kicker,
+    &:focus-visible .desc {
+      color: inherit;
     }
   }
 
-  tbody tr:nth-child(even) {
-    background: var(--grid-alt);
-  }
-
-  tbody tr:hover {
-    background: color-mix(in srgb, var(--sel-bg) 14%, transparent);
-  }
-
-  .c-icon {
-    width: 28px;
-    text-align: center;
-  }
-
-  .c-date {
-    width: 1%;
-    white-space: nowrap;
+  .stamp {
+    padding-top: 3px;
     font-family: var(--font-mono);
     font-size: 12px;
+    letter-spacing: 0.06em;
+    color: var(--sub-text);
+    white-space: nowrap;
   }
 
-  a {
+  .body {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--heading);
+  }
+
+  .title {
+    font-size: 17px;
     font-weight: 700;
+    line-height: 1.3;
   }
 
   .desc {
-    margin-top: 2px;
+    font-size: 13px;
+    line-height: 1.45;
     color: var(--sub-text);
   }
 
-  @media (width <= 480px) {
-    .c-date {
-      white-space: normal;
-      width: 30%;
-    }
-  }
-
   .empty {
+    padding: 12px;
     color: var(--sub-text);
   }
 
@@ -154,5 +149,15 @@ const translations = await getNoteTranslations();
     margin-top: 4px;
     font-size: 12px;
     color: var(--sub-text);
+  }
+
+  @media (width <= 520px) {
+    .entry {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .stamp {
+      padding-top: 0;
+    }
   }
 </style>
