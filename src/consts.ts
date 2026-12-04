@@ -30,5 +30,14 @@ export const COMMANDS: { code: string; href: string; label: string }[] = [
   { code: 'RSS', href: '/rss.xml', label: 'RSS feed' },
 ];
 
+/** Colour schemes, in the order the toolbar button cycles through them */
+export const SCHEMES = [
+  { id: 'light', label: 'Standard' },
+  { id: 'dark', label: 'Night shift' },
+  { id: 'survey', label: 'Survey' },
+] as const;
+
+export type SchemeId = (typeof SCHEMES)[number]['id'];
+
 /** Short system id shown in the status bar */
 export const SYSTEM_ID = 'XB1';
