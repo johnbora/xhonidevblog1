@@ -24,7 +24,7 @@ export interface Props {
 }
 
 const {
-  frontmatter: { title, description, pubDate, updatedDate, kicker },
+  frontmatter: { title, description, pubDate, updatedDate, kicker, track, tags },
   titleZh,
   titleEn,
   descriptionZh,
@@ -48,7 +48,7 @@ const {
 >
   <ContentsTree slot='nav-extra' {headings} {headingsZh} {headingsEn} />
 
-  <NoteHeader {title} {titleZh} {titleEn} {kicker} {pubDate} {updatedDate} {description} {descriptionZh} {descriptionEn} />
+  <NoteHeader {title} {titleZh} {titleEn} {kicker} {pubDate} {updatedDate} {description} {descriptionZh} {descriptionEn} {track} {tags} />
 
   <article>
     <slot />

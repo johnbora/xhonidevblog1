@@ -2,6 +2,7 @@
   "name": "duoism",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "A bilingual, dual-tone Astro blog theme with automatic Atkinson image dithering, math typesetting, and wide-screen TOC. Derived from Twoism.",
   "license": "MIT",
   "scripts": {
@@ -10,7 +11,9 @@
     "preview": "astro preview",
     "note:create": "node scripts/run-ts.mjs scripts/create-note.ts",
     "portrait:create": "node scripts/run-ts.mjs scripts/create-portrait.ts",
-    "image:dither": "node scripts/run-ts.mjs scripts/dither-image.ts"
+    "image:dither": "node scripts/run-ts.mjs scripts/dither-image.ts",
+    "vault:publish": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/vault-publish.ts",
+    "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test scripts/lib/obsidian.test.ts"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "~7.3.9",

@@ -1,4 +1,6 @@
 ---
+import TrackChip from '@/components/TrackChip.astro';
+import type { TrackId } from '@/consts';
 import { formatStamp } from '@/lib/date';
 
 export interface Props {
@@ -11,6 +13,8 @@ export interface Props {
   description?: string;
   descriptionZh?: string;
   descriptionEn?: string;
+  track?: TrackId;
+  tags?: string[];
 }
 
 const {
@@ -23,6 +27,8 @@ const {
   description,
   descriptionZh = description,
   descriptionEn = description,
+  track,
+  tags = [],
 } = Astro.props;
 ---
 
@@ -44,7 +50,13 @@ const {
     </p>
   )}
 
-  {kicker && <p class='kicker'>{kicker}</p>}
+  {(kicker || track) && (
+    <p class='kicker'>
+      {track && <TrackChip {track} link />}
+      {track && kicker && <span aria-hidden='true'> / </span>}
+      {kicker}
+    </p>
+  )}
 
   <h2 class='title'>
     {titleZh !== titleEn ? (
@@ -68,6 +80,12 @@ const {
         descriptionEn
       )}
     </p>
+  )}
+
+  {tags.length > 0 && (
+    <ul class='tags' role='list' aria-label='Tags'>
+      {tags.map((tag) => <li>#{tag}</li>)}
+    </ul>
   )}
 </header>
 
@@ -134,6 +152,18 @@ const {
     line-height: 1.15;
     font-weight: 700;
     color: var(--text);
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--sub-text);
   }
 
   .dek {

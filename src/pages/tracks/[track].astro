@@ -1,0 +1,162 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { TRACKS } from '@/consts';
+import { formatStamp } from '@/lib/date';
+import { getTrackNotes, type Track } from '@/lib/tracks';
+
+export function getStaticPaths() {
+  return TRACKS.map((track) => ({ params: { track: track.id }, props: { track } }));
+}
+
+const { track } = Astro.props as { track: Track };
+const notes = await getTrackNotes(track.id);
+---
+
+<BaseLayout
+  title={`${track.label} track`}
+  icon='folder'
+  headProps={{ title: `${track.label} track`, description: `Articles from the ${track.label} track of DevOps Vol. 1. ${track.blurb}` }}
+>
+  <p class='head' style={`--track: ${track.color}`}>
+    <a class='back' href='/tracks/'>&larr; DEVOPS VOL. 1</a>
+    <span class='title'><span class='box' aria-hidden='true'>[{track.done ? 'x' : ' '}]</span> {track.label}</span>
+    <span class='blurb'>{track.blurb}</span>
+  </p>
+
+  <fieldset class='groupbox'>
+    <legend>Articles</legend>
+    <div class='index-wrap'>
+      <ol class='index' role='list'>
+        {notes.map((note) => (
+          <li>
+            <a class='entry' href={`/notes/${note.id}/`}>
+              <time class='stamp' datetime={note.data.pubDate.toISOString()}>{formatStamp(note.data.pubDate)}</time>
+              <span class='body'>
+                <span class='t'>{note.data.title}</span>
+                {note.data.description && <span class='desc'>{note.data.description}</span>}
+              </span>
+            </a>
+          </li>
+        ))}
+        {notes.length === 0 && <li class='empty'>Nothing published on this track yet.</li>}
+      </ol>
+    </div>
+  </fieldset>
+</BaseLayout>
+
+<style>
+  .head {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 16px;
+  }
+
+  .back {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--sub-text);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .title {
+    font-size: clamp(26px, 5vw, 40px);
+    font-weight: 700;
+    line-height: 1.1;
+    text-transform: uppercase;
+    color: var(--track);
+  }
+
+  :global([data-theme='dark']) .title,
+  :global([data-theme='survey']) .title {
+    color: color-mix(in srgb, var(--track) 55%, white);
+  }
+
+  .box {
+    font-family: var(--font-mono);
+    white-space: pre;
+  }
+
+  .blurb {
+    color: var(--sub-text);
+    font-size: 14px;
+  }
+
+  .index-wrap {
+    padding: 2px;
+    background: var(--field);
+    box-shadow:
+      inset -1px -1px var(--hilite),
+      inset 1px 1px var(--shadow),
+      inset -2px -2px var(--light),
+      inset 2px 2px var(--dark);
+  }
+
+  .index {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .index > li + li {
+    border-top: 1px solid var(--grid-line);
+  }
+
+  .entry {
+    display: grid;
+    grid-template-columns: 12ch minmax(0, 1fr);
+    gap: 4px 18px;
+    padding: 12px;
+    color: var(--text);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--sel-bg);
+      color: var(--sel-fg);
+      outline: none;
+    }
+
+    &:hover .stamp,
+    &:hover .desc {
+      color: inherit;
+    }
+  }
+
+  .stamp {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--sub-text);
+    white-space: nowrap;
+  }
+
+  .body {
+    display: grid;
+    gap: 3px;
+  }
+
+  .t {
+    font-weight: 700;
+    font-size: 16px;
+  }
+
+  .desc {
+    font-size: 13px;
+    color: var(--sub-text);
+  }
+
+  .empty {
+    padding: 12px;
+    color: var(--sub-text);
+  }
+
+  @media (width <= 520px) {
+    .entry {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
