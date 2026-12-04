@@ -29,6 +29,8 @@ const renderedEn = hasPair && pair?.en ? await render(pair.en) : null;
 
 <NoteLayout
   frontmatter={note.data}
+  descriptionZh={note.data.description_zh ?? pair?.zh?.data.description}
+  descriptionEn={note.data.description_en ?? pair?.en?.data.description}
   titleZh={bilingualTitle?.zh}
   titleEn={bilingualTitle?.en}
   image={ogImage}

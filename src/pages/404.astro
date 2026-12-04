@@ -1,8 +1,41 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/desktop/Icon.astro';
 ---
 
-<BaseLayout title="404">
-  <span data-lang-only="zh">这里只有磁带的底噪。</span>
-  <span data-lang-only="en">Nothing here but tape hiss.</span>
+<BaseLayout title='Error' icon='error' bare headProps={{ title: '404 - Not found' }}>
+  <div class='dialog'>
+    <Icon name='error' size={32} />
+    <div>
+      <p><strong>Page not found.</strong></p>
+      <p>The address you entered does not exist on this system. Check the spelling, or use the command field.</p>
+      <p class='actions'>
+        <a class='btn' href='/'>OK</a>
+        <a class='btn' href='/notes/'>Articles</a>
+      </p>
+    </div>
+  </div>
 </BaseLayout>
+
+<style>
+  .dialog {
+    display: flex;
+    gap: 16px;
+    max-width: 52ch;
+    font-size: 14px;
+  }
+
+  p + p {
+    margin-top: 8px;
+  }
+
+  .actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 16px;
+  }
+
+  .btn {
+    min-width: 76px;
+  }
+</style>

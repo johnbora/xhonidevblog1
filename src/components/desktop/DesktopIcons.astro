@@ -1,0 +1,67 @@
+---
+import Icon, { type IconName } from '@/components/desktop/Icon.astro';
+
+const items: { label: string; href: string; icon: IconName }[] = [
+  { label: 'Desktop', href: '/', icon: 'home' },
+  { label: 'Articles', href: '/notes/', icon: 'doc' },
+  { label: 'Portfolio', href: '/portfolio/', icon: 'portfolio' },
+  { label: 'Links', href: '/links/', icon: 'links' },
+  { label: 'RSS Feed', href: '/rss.xml', icon: 'rss' },
+];
+---
+
+<nav class='desk-icons' aria-label='Desktop shortcuts'>
+  <ul role='list'>
+    {items.map((item) => (
+      <li>
+        <a href={item.href}>
+          <Icon name={item.icon} size={32} />
+          <span>{item.label}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<style>
+  ul {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: 4px 2px;
+    color: #fff;
+    text-decoration: none;
+    text-align: center;
+    font-size: 12px;
+
+    span {
+      padding: 0 3px;
+      text-shadow: 1px 1px 0 rgb(0 0 0 / 0.6);
+    }
+
+    &:hover span,
+    &:focus-visible span {
+      background: var(--title-bg);
+      text-shadow: none;
+      outline: 1px dotted #fff;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  @media (width <= 720px) {
+    .desk-icons {
+      display: none;
+    }
+  }
+</style>

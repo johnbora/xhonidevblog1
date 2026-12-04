@@ -1,54 +1,126 @@
 ---
-import { formatDate } from '@/lib/date';
+import { formatStamp } from '@/lib/date';
 
 export interface Props {
   title: string;
   titleZh?: string;
   titleEn?: string;
+  kicker?: string;
   pubDate?: Date;
   updatedDate?: Date;
+  description?: string;
+  descriptionZh?: string;
+  descriptionEn?: string;
 }
 
-const { title, titleZh, titleEn, pubDate, updatedDate } = Astro.props;
-const resolvedZh = titleZh ?? title;
-const resolvedEn = titleEn ?? title;
-const isBilingualTitle = resolvedZh !== resolvedEn;
+const {
+  title,
+  titleZh = title,
+  titleEn = title,
+  kicker,
+  pubDate,
+  updatedDate,
+  description,
+  descriptionZh = description,
+  descriptionEn = description,
+} = Astro.props;
 ---
 
-<section>
-  <h1>
-    {isBilingualTitle ? (
+<!-- Editorial header: back link, stamp date, kicker, large title, dek -->
+<header class='note-header'>
+  <a class='back' href='/notes/'>&larr; ARTICLES</a>
+
+  {pubDate && (
+    <p class='meta'>
+      <time datetime={pubDate.toISOString()}>{formatStamp(pubDate)}</time>
+      {updatedDate && (
+        <>
+          <span aria-hidden='true'> / </span>
+          <span>UPDATED <time datetime={updatedDate.toISOString()}>{formatStamp(updatedDate)}</time></span>
+        </>
+      )}
+    </p>
+  )}
+
+  {kicker && <p class='kicker'>{kicker}</p>}
+
+  <h2 class='title'>
+    {titleZh !== titleEn ? (
       <>
-        <span data-lang-only='zh'>{resolvedZh}</span>
-        <span data-lang-only='en'>{resolvedEn}</span>
+        <span data-lang-only='zh'>{titleZh}</span>
+        <span data-lang-only='en'>{titleEn}</span>
       </>
     ) : (
-      title
+      titleEn
     )}
-  </h1>
-  {pubDate && (
-    <span class='meta'>
-      <span data-lang-only='zh'>
-        {formatDate(pubDate, 'zh')}{updatedDate && `（更新于 ${formatDate(updatedDate, 'zh')}）`}
-      </span>
-      <span data-lang-only='en'>
-        {formatDate(pubDate, 'en')}{updatedDate && ` (updated ${formatDate(updatedDate, 'en')})`}
-      </span>
-    </span>
+  </h2>
+
+  {(descriptionZh || descriptionEn) && (
+    <p class='dek'>
+      {descriptionZh !== descriptionEn ? (
+        <>
+          <span data-lang-only='zh'>{descriptionZh}</span>
+          <span data-lang-only='en'>{descriptionEn}</span>
+        </>
+      ) : (
+        descriptionEn
+      )}
+    </p>
   )}
-</section>
+</header>
 
 <style>
-  section {
-    margin-block-end: 2em;
+  .note-header {
+    max-width: 68ch;
+    margin: 0 0 26px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--grid-line);
   }
 
-  section h1 {
-    margin-block: 1em .5em;
-    font-size: 1.1em;
+  .back,
+  .meta,
+  .kicker {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
   }
 
-  section .meta {
-    color: var(--theme-sub-text);
+  .back {
+    display: inline-block;
+    margin-bottom: 18px;
+    color: var(--sub-text);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--link);
+      text-decoration: underline;
+    }
+  }
+
+  .meta {
+    color: var(--sub-text);
+  }
+
+  .kicker {
+    margin-top: 14px;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--heading);
+  }
+
+  .title {
+    margin-top: 6px;
+    font-size: clamp(24px, 3.4vw, 34px);
+    line-height: 1.15;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .dek {
+    margin-top: 12px;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--sub-text);
   }
 </style>

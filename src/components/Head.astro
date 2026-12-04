@@ -33,9 +33,9 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
     (() => {
       const readLang = () => {
         try {
-          return localStorage.getItem('lang') === 'en' ? 'en' : 'zh';
+          return localStorage.getItem('lang') === 'zh' ? 'zh' : 'en';
         } catch {
-          return 'zh';
+          return 'en';
         }
       };
 
@@ -134,7 +134,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
       window.addEventListener('storage', (event) => {
         if (event.key === 'lang') {
-          applyLang(event.newValue === 'en' ? 'en' : 'zh', true);
+          applyLang(event.newValue === 'zh' ? 'zh' : 'en', true);
         } else if (event.key === 'theme') {
           const next =
             event.newValue === 'light' || event.newValue === 'dark'
@@ -145,7 +145,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
       });
 
       window.addEventListener('langchange', (event) => {
-        const lang = event.detail?.lang === 'en' ? 'en' : 'zh';
+        const lang = event.detail?.lang === 'zh' ? 'zh' : 'en';
         const titleEl = document.querySelector('title');
         if (titleEl) {
           const nextTitle = lang === 'en' ? titleEl.dataset.titleEn : titleEl.dataset.titleZh;

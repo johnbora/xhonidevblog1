@@ -15,6 +15,8 @@ const notes = defineCollection({
     description: z.string().optional(),
     description_zh: z.string().optional(),
     description_en: z.string().optional(),
+    /** Short overline shown above the article title, e.g. "Field notes" */
+    kicker: z.string().optional(),
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
     published: z.boolean().default(false),
@@ -23,4 +25,24 @@ const notes = defineCollection({
   }),
 });
 
-export const collections = { notes };
+// Portfolio entries shown in the Portfolio explorer window
+const projects = defineCollection({
+  loader: glob({
+    base: './src/content/projects',
+    pattern: '**/*.{md,mdx}',
+  }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    year: z.number().int(),
+    role: z.string().optional(),
+    stack: z.array(z.string()).default([]),
+    url: z.url().optional(),
+    repo: z.url().optional(),
+    status: z.enum(['live', 'in-progress', 'archived']).default('live'),
+    order: z.number().default(0),
+    published: z.boolean().default(false),
+  }),
+});
+
+export const collections = { notes, projects };

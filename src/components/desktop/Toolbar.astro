@@ -1,0 +1,356 @@
+---
+import Icon from '@/components/desktop/Icon.astro';
+import { COMMANDS } from '@/consts';
+
+const path = Astro.url.pathname;
+const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+const shortcuts = COMMANDS.filter((c) => c.code !== 'RSS');
+---
+
+<div class='menubar' aria-label='Window menu'>
+  <details class='menu'>
+    <summary><u>G</u>oto</summary>
+    <ul class='menu-list raised'>
+      {COMMANDS.map((c) => (
+        <li>
+          <a href={c.href}>
+            {c.label}
+            <span class='menu-hint'>{c.code}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </details>
+  <details class='menu'>
+    <summary><u>V</u>iew</summary>
+    <ul class='menu-list raised'>
+      <li><button type='button' class='theme-toggle' data-action='theme'>Night shift</button></li>
+      <li><button type='button' class='lang-toggle' data-action='lang'>中文 / English</button></li>
+    </ul>
+  </details>
+  <details class='menu'>
+    <summary><u>H</u>elp</summary>
+    <div class='menu-list menu-help raised'>
+      <p><strong>Command field</strong></p>
+      <p>Type a code and press Enter.</p>
+      <table>
+        <tbody>
+          {COMMANDS.map((c) => (
+            <tr>
+              <td><code>{c.code}</code></td>
+              <td>{c.label}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</div>
+
+<div class='toolbar'>
+  <form class='cmd' action='/' data-cmd-form>
+    <label class='visually-hidden' for='cmd-field'>Command field</label>
+    <button type='submit' class='btn tool-btn cmd-go' aria-label='Run command'>
+      <svg width='12' height='12' viewBox='0 0 12 12' shape-rendering='crispEdges' aria-hidden='true'>
+        <path d='M1 6h2v1h1v1h1V7h1V6h1V5h1V4h1V3h1V2h2v2h-1v1h-1v1H9v1H8v1H7v1H6v1H4V9H3V8H2V7H1z' fill='var(--ok)' />
+      </svg>
+    </button>
+    <input
+      id='cmd-field'
+      class='field cmd-field'
+      name='c'
+      list='cmd-codes'
+      autocomplete='off'
+      spellcheck='false'
+      placeholder='NOTES'
+      maxlength='20'
+    />
+    <datalist id='cmd-codes'>
+      {COMMANDS.map((c) => <option value={c.code}>{c.label}</option>)}
+    </datalist>
+  </form>
+
+  <span class='sep' aria-hidden='true'></span>
+
+  <button type='button' class='btn tool-btn' data-action='back' aria-label='Back'>
+    <svg width='12' height='12' viewBox='0 0 12 12' shape-rendering='crispEdges' aria-hidden='true'><path d='M5 2h2v1H6v1h5v4H6v1h1v1H5V9H4V8H3V7H2V5h1V4h1V3h1z' fill='currentColor' /></svg>
+  </button>
+
+  <span class='sep' aria-hidden='true'></span>
+
+  <nav class='shortcuts' aria-label='Main'>
+    {shortcuts.map((c) => (
+      <a
+        class='btn tool-btn tool-link'
+        href={c.href}
+        aria-current={isActive(c.href) ? 'page' : undefined}
+        aria-pressed={isActive(c.href) ? 'true' : undefined}
+      >
+        <Icon name={c.code === 'HOME' ? 'home' : c.code === 'NOTES' ? 'doc' : c.code === 'PORT' ? 'portfolio' : 'links'} />
+        <span class='tool-label'>{c.label}</span>
+      </a>
+    ))}
+  </nav>
+
+  <span class='spacer'></span>
+
+  <button type='button' class='btn tool-btn theme-toggle' data-action='theme' aria-label='Switch colour scheme'>
+    <span class='opt' data-theme-opt='light'>Night</span>
+    <span class='opt' data-theme-opt='dark'>Day</span>
+  </button>
+  <button type='button' class='btn tool-btn lang-toggle' data-action='lang' aria-label='Switch language'>
+    <span class='opt' data-lang-opt='zh'>EN</span>
+    <span class='opt' data-lang-opt='en'>中</span>
+  </button>
+</div>
+
+<style>
+  .menubar {
+    display: flex;
+    gap: 2px;
+    padding: 1px 2px;
+    position: relative;
+    z-index: 5;
+  }
+
+  .menu {
+    position: relative;
+
+    & > summary {
+      list-style: none;
+      padding: 2px 7px;
+      cursor: default;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+    }
+
+    &[open] > summary,
+    & > summary:hover {
+      background: var(--sel-bg);
+      color: var(--sel-fg);
+    }
+  }
+
+  .menu-list {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    min-width: 190px;
+    margin: 0;
+    padding: 3px;
+    list-style: none;
+
+    a,
+    button {
+      appearance: none;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      width: 100%;
+      padding: 3px 20px;
+      border: 0;
+      background: none;
+      font: inherit;
+      text-align: left;
+      color: var(--text);
+      text-decoration: none;
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        background: var(--sel-bg);
+        color: var(--sel-fg);
+        outline: none;
+      }
+    }
+  }
+
+  .menu-hint {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    opacity: 0.8;
+  }
+
+  .menu-help {
+    min-width: 230px;
+    padding: 10px 12px;
+
+    p + p {
+      margin-top: 2px;
+    }
+
+    table {
+      margin-top: 8px;
+      border-collapse: collapse;
+    }
+
+    td {
+      padding: 1px 10px 1px 0;
+    }
+
+    code {
+      font-size: 12px;
+    }
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 4px 5px;
+    border-top: 1px solid var(--shadow);
+    box-shadow: inset 0 1px var(--hilite);
+  }
+
+  .cmd {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .cmd-field {
+    width: 150px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+  }
+
+  .tool-btn {
+    min-height: 24px;
+    padding: 2px 6px;
+  }
+
+  .tool-btn:active,
+  .tool-btn[aria-pressed='true'] {
+    padding: 3px 5px 1px 7px;
+  }
+
+  .tool-link[aria-current='page'] {
+    background-color: var(--face-alt);
+    background-image: repeating-conic-gradient(var(--face) 0 25%, var(--hilite) 0 50%);
+    background-size: 2px 2px;
+  }
+
+  .shortcuts {
+    display: flex;
+    gap: 2px;
+  }
+
+  .sep {
+    width: 2px;
+    height: 22px;
+    margin: 0 2px;
+    box-shadow: inset 1px 0 var(--shadow), inset -1px 0 var(--hilite);
+  }
+
+  .spacer {
+    flex: 1;
+  }
+
+  :global(:root[data-theme='dark']) .opt[data-theme-opt='light'],
+  :global(:root:not([data-theme='dark'])) .opt[data-theme-opt='dark'],
+  :global(:root[data-lang='en']) .opt[data-lang-opt='zh'],
+  :global(:root:not([data-lang='en'])) .opt[data-lang-opt='en'] {
+    display: none;
+  }
+
+  @media (width <= 720px) {
+    .tool-label {
+      display: none;
+    }
+
+    .cmd-field {
+      width: 110px;
+    }
+
+    .toolbar > .lang-toggle {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { COMMANDS } from '@/consts';
+
+  const setStatus = (text: string, kind: 'ok' | 'warn' | 'error' = 'ok') => {
+    const cell = document.querySelector<HTMLElement>('[data-status]');
+    const label = document.querySelector<HTMLElement>('[data-status-text]');
+    if (!cell || !label) return;
+    cell.dataset.status = kind;
+    label.textContent = text;
+  };
+
+  // Command field
+  const form = document.querySelector<HTMLFormElement>('[data-cmd-form]');
+  const field = form?.querySelector<HTMLInputElement>('input');
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const raw = (field?.value ?? '').trim().toUpperCase().replace(/^\/N/, '');
+    if (!raw) return;
+    const match = COMMANDS.find((c) => c.code === raw);
+    if (match) {
+      setStatus(`Starting ${match.label}...`);
+      location.href = match.href;
+    } else {
+      setStatus(`Code ${raw} does not exist. See Help for valid codes.`, 'error');
+      field?.select();
+    }
+  });
+
+  document.querySelector('[data-action="back"]')?.addEventListener('click', () => {
+    if (history.length > 1) history.back();
+    else location.href = '/';
+  });
+
+  // Close open menus on outside click or Escape
+  const menus = [...document.querySelectorAll<HTMLDetailsElement>('.menu')];
+  document.addEventListener('click', (event) => {
+    menus.forEach((m) => {
+      if (m.open && !m.contains(event.target as Node)) m.open = false;
+    });
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') menus.forEach((m) => (m.open = false));
+  });
+  menus.forEach((m) =>
+    m.addEventListener('toggle', () => {
+      if (m.open) menus.forEach((o) => o !== m && (o.open = false));
+    }),
+  );
+
+  // Theme and language
+  const getLang = (): 'zh' | 'en' => (document.documentElement.dataset.lang === 'zh' ? 'zh' : 'en');
+  const getTheme = (): 'light' | 'dark' =>
+    document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+
+  document.querySelectorAll('[data-action="theme"]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const next = getTheme() === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      try {
+        localStorage.setItem('theme', next);
+      } catch {
+        // Ignore storage write errors
+      }
+      setStatus(next === 'dark' ? 'Night shift scheme active' : 'Standard scheme active');
+      window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: next } }));
+    }),
+  );
+
+  document.querySelectorAll('[data-action="lang"]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const next = getLang() === 'en' ? 'zh' : 'en';
+      document.documentElement.dataset.lang = next;
+      document.documentElement.lang = next === 'en' ? 'en' : 'zh-CN';
+      try {
+        localStorage.setItem('lang', next);
+      } catch {
+        // Ignore storage write errors
+      }
+      window.dispatchEvent(new CustomEvent('langchange', { detail: { lang: next } }));
+    }),
+  );
+</script>

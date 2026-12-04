@@ -1,0 +1,112 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ContentsTree from '@/components/desktop/ContentsTree.astro';
+import { getProjects } from '@/lib/projects';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+}
+
+const { project } = Astro.props;
+const { Content, headings } = await render(project);
+const { title, description, year, role, stack, url, repo, status } = project.data;
+const statusLabel = { live: 'Live', 'in-progress': 'In progress', archived: 'Archived' } as const;
+---
+
+<BaseLayout {title} icon='portfolio' headProps={{ title, description }}>
+  <ContentsTree slot='nav-extra' {headings} />
+
+  <dl class='header-data'>
+    <div><dt>Year</dt><dd class='field'>{year}</dd></div>
+    {role && <div><dt>Role</dt><dd class='field'>{role}</dd></div>}
+    <div><dt>Status</dt><dd class='field'>{statusLabel[status]}</dd></div>
+    {stack.length > 0 && <div class='wide'><dt>Stack</dt><dd class='field'>{stack.join(', ')}</dd></div>}
+    <div class='wide'><dt>Summary</dt><dd class='field'>{description}</dd></div>
+  </dl>
+
+  {(url || repo) && (
+    <p class='actions'>
+      {url && <a class='btn' href={url} target='_blank' rel='noopener'>Open live site</a>}
+      {repo && <a class='btn' href={repo} target='_blank' rel='noopener'>View source</a>}
+    </p>
+  )}
+
+  <article class='project-body'>
+    <Content />
+  </article>
+
+  <p class='back'><a class='btn' href='/portfolio/'>&#9664; Back to portfolio</a></p>
+</BaseLayout>
+
+<style>
+  .header-data {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 24px;
+    margin: 0 0 16px;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.4;
+    background: var(--face);
+    box-shadow: inset 1px 1px var(--shadow), inset -1px -1px var(--hilite);
+
+    div {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .wide {
+      flex-basis: 100%;
+      align-items: flex-start;
+    }
+  }
+
+  dt {
+    width: 72px;
+    flex-shrink: 0;
+    color: var(--sub-text);
+  }
+
+  dd {
+    background: var(--field-ro);
+  }
+
+  .actions {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 18px;
+    font-size: 13px;
+  }
+
+  .project-body {
+    max-width: 72ch;
+
+    :global(h2) {
+      margin: 1.6em 0 0.6em;
+      font-size: 1.25em;
+      color: var(--heading);
+      border-bottom: 1px solid var(--grid-line);
+    }
+
+    :global(p),
+    :global(ul) {
+      margin-block: 0.8em;
+    }
+
+    :global(code) {
+      padding: 0.1em 0.3em;
+      font-size: 0.85em;
+      background: var(--field-ro);
+      border: 1px solid var(--grid-line);
+    }
+  }
+
+  .back {
+    margin-top: 28px;
+    font-size: 13px;
+  }
+</style>

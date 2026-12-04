@@ -1,0 +1,176 @@
+---
+/**
+ * Original pixel-style icons drawn on a 16-unit grid.
+ * Rendered with crispEdges so they stay sharp at 16px and 32px.
+ */
+export type IconName =
+  | 'home'
+  | 'folder'
+  | 'doc'
+  | 'portfolio'
+  | 'links'
+  | 'rss'
+  | 'github'
+  | 'help'
+  | 'logo'
+  | 'error'
+  | 'info'
+  | 'exec';
+
+export interface Props {
+  name: IconName;
+  size?: number;
+  class?: string;
+}
+
+const { name, size = 16, class: className } = Astro.props;
+---
+
+<svg
+  class:list={['icon', className]}
+  width={size}
+  height={size}
+  viewBox='0 0 16 16'
+  shape-rendering='crispEdges'
+  aria-hidden='true'
+  focusable='false'
+>
+  {name === 'home' && (
+    <g>
+      <rect x='1' y='2' width='14' height='9' fill='#1b1d20' />
+      <rect x='2' y='3' width='12' height='7' fill='#2f7f86' />
+      <rect x='3' y='4' width='5' height='1' fill='#cfe9ea' />
+      <rect x='3' y='6' width='8' height='1' fill='#cfe9ea' />
+      <rect x='5' y='11' width='6' height='2' fill='#8a9098' />
+      <rect x='2' y='13' width='12' height='2' fill='#c9cdd2' />
+      <rect x='2' y='14' width='12' height='1' fill='#6b7178' />
+    </g>
+  )}
+  {name === 'folder' && (
+    <g>
+      <rect x='1' y='3' width='6' height='2' fill='#b88a1c' />
+      <rect x='1' y='4' width='14' height='10' fill='#b88a1c' />
+      <rect x='2' y='5' width='12' height='8' fill='#f2c94c' />
+      <rect x='2' y='5' width='12' height='1' fill='#fbe3a0' />
+    </g>
+  )}
+  {name === 'doc' && (
+    <g>
+      <rect x='3' y='1' width='10' height='14' fill='#1b1d20' />
+      <rect x='4' y='2' width='8' height='12' fill='#ffffff' />
+      <rect x='10' y='2' width='2' height='2' fill='#c9cdd2' />
+      <rect x='5' y='5' width='6' height='1' fill='#24508f' />
+      <rect x='5' y='7' width='6' height='1' fill='#8a9098' />
+      <rect x='5' y='9' width='6' height='1' fill='#8a9098' />
+      <rect x='5' y='11' width='4' height='1' fill='#8a9098' />
+    </g>
+  )}
+  {name === 'portfolio' && (
+    <g>
+      <rect x='5' y='2' width='6' height='3' fill='#3a2a14' />
+      <rect x='6' y='3' width='4' height='2' fill='#c9cdd2' />
+      <rect x='1' y='5' width='14' height='9' fill='#3a2a14' />
+      <rect x='2' y='6' width='12' height='7' fill='#8b5a2b' />
+      <rect x='2' y='9' width='12' height='1' fill='#5e3b1a' />
+      <rect x='7' y='8' width='2' height='3' fill='#f2c94c' />
+    </g>
+  )}
+  {name === 'links' && (
+    <g>
+      <rect x='2' y='2' width='12' height='12' fill='#1b1d20' />
+      <rect x='3' y='3' width='10' height='10' fill='#3f8fd6' />
+      <rect x='5' y='4' width='3' height='3' fill='#3aa35a' />
+      <rect x='8' y='8' width='4' height='3' fill='#3aa35a' />
+      <rect x='4' y='9' width='2' height='2' fill='#3aa35a' />
+      <rect x='3' y='7' width='10' height='1' fill='#a9d3f5' />
+      <rect x='7' y='3' width='1' height='10' fill='#a9d3f5' />
+    </g>
+  )}
+  {name === 'rss' && (
+    <g>
+      <rect x='2' y='2' width='12' height='12' fill='#a3480f' />
+      <rect x='3' y='3' width='10' height='10' fill='#e8761e' />
+      <rect x='4' y='10' width='2' height='2' fill='#ffffff' />
+      <rect x='4' y='7' width='3' height='1' fill='#ffffff' />
+      <rect x='7' y='8' width='1' height='4' fill='#ffffff' />
+      <rect x='4' y='4' width='5' height='1' fill='#ffffff' />
+      <rect x='9' y='5' width='1' height='2' fill='#ffffff' />
+      <rect x='10' y='7' width='1' height='5' fill='#ffffff' />
+    </g>
+  )}
+  {name === 'github' && (
+    <g>
+      <rect x='1' y='3' width='14' height='10' fill='#1b1d20' />
+      <rect x='2' y='4' width='12' height='8' fill='#2b2f36' />
+      <rect x='3' y='6' width='1' height='1' fill='#7ee08f' />
+      <rect x='4' y='7' width='1' height='1' fill='#7ee08f' />
+      <rect x='3' y='8' width='1' height='1' fill='#7ee08f' />
+      <rect x='6' y='8' width='4' height='1' fill='#7ee08f' />
+    </g>
+  )}
+  {name === 'help' && (
+    <g>
+      <rect x='2' y='2' width='12' height='12' fill='#0c2c5e' />
+      <rect x='3' y='3' width='10' height='10' fill='#2f5ea6' />
+      <rect x='6' y='4' width='4' height='1' fill='#ffffff' />
+      <rect x='10' y='5' width='1' height='2' fill='#ffffff' />
+      <rect x='8' y='7' width='2' height='1' fill='#ffffff' />
+      <rect x='7' y='8' width='2' height='2' fill='#ffffff' />
+      <rect x='7' y='11' width='2' height='1' fill='#ffffff' />
+    </g>
+  )}
+  {name === 'exec' && (
+    <g>
+      <rect x='1' y='3' width='14' height='10' fill='#1b1d20' />
+      <rect x='2' y='4' width='12' height='8' fill='#ffffff' />
+      <rect x='2' y='4' width='12' height='2' fill='#0c2c5e' />
+      <rect x='4' y='8' width='1' height='1' fill='#1b1d20' />
+      <rect x='5' y='9' width='1' height='1' fill='#1b1d20' />
+      <rect x='4' y='10' width='1' height='1' fill='#1b1d20' />
+      <rect x='7' y='10' width='3' height='1' fill='#1b1d20' />
+    </g>
+  )}
+  {name === 'logo' && (
+    <g>
+      <rect x='1' y='1' width='14' height='14' fill='#0c2c5e' />
+      <rect x='2' y='2' width='6' height='6' fill='#e8761e' />
+      <rect x='8' y='2' width='6' height='6' fill='#f2c94c' />
+      <rect x='2' y='8' width='6' height='6' fill='#2f7f86' />
+      <rect x='8' y='8' width='6' height='6' fill='#e3e6ea' />
+      <rect x='4' y='4' width='2' height='2' fill='#0c2c5e' />
+      <rect x='10' y='10' width='2' height='2' fill='#0c2c5e' />
+    </g>
+  )}
+  {name === 'error' && (
+    <g>
+      <rect x='3' y='1' width='10' height='14' fill='#7a1216' />
+      <rect x='1' y='3' width='14' height='10' fill='#7a1216' />
+      <rect x='4' y='2' width='8' height='12' fill='#c0262d' />
+      <rect x='2' y='4' width='12' height='8' fill='#c0262d' />
+      <rect x='5' y='5' width='2' height='2' fill='#ffffff' />
+      <rect x='9' y='5' width='2' height='2' fill='#ffffff' />
+      <rect x='7' y='7' width='2' height='2' fill='#ffffff' />
+      <rect x='5' y='9' width='2' height='2' fill='#ffffff' />
+      <rect x='9' y='9' width='2' height='2' fill='#ffffff' />
+    </g>
+  )}
+  {name === 'info' && (
+    <g>
+      <rect x='3' y='1' width='10' height='14' fill='#0c2c5e' />
+      <rect x='1' y='3' width='14' height='10' fill='#0c2c5e' />
+      <rect x='4' y='2' width='8' height='12' fill='#ffffff' />
+      <rect x='2' y='4' width='12' height='8' fill='#ffffff' />
+      <rect x='7' y='3' width='2' height='2' fill='#0c2c5e' />
+      <rect x='7' y='6' width='2' height='6' fill='#0c2c5e' />
+    </g>
+  )}
+</svg>
+
+<style>
+  .icon {
+    display: inline-block;
+    flex-shrink: 0;
+    vertical-align: middle;
+    image-rendering: pixelated;
+  }
+</style>

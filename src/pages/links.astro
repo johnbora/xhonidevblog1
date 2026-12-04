@@ -1,6 +1,5 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import NoteHeader from '@/components/NoteHeader.astro';
 import DitheredImage from '@/components/DitheredImage.astro';
 import { SITE_AVATAR, SITE_DESCRIPTION, SITE_DESCRIPTION_ZH, SITE_TITLE, SITE_URL } from '@/consts';
 import linksData from '@/data/links.json';
@@ -22,8 +21,7 @@ const links = await Promise.all(
 );
 ---
 
-<BaseLayout headProps={{ title: 'Links', titleZh: '友链', titleEn: 'Links', description: 'Friends, inspirations, and link exchange.', image: '/og/links.png' }}>
-  <NoteHeader title="Links" titleZh="友链" titleEn="Links" />
+<BaseLayout title='Links' titleZh='友链' titleEn='Links' icon='links' headProps={{ title: 'Links', titleZh: '友链', titleEn: 'Links', description: 'Friends, inspirations, and link exchange.', image: '/og/links.png' }}>
 
   <section class="links-section">
     <ul class="links-list">
@@ -137,7 +135,7 @@ const links = await Promise.all(
 
   .exchange-section h2 {
     font-size: 1.15em;
-    font-weight: 400;
+    color: var(--heading);
   }
 
   .exchange-section h3 {
@@ -154,19 +152,23 @@ const links = await Promise.all(
   }
 
   code {
-    padding: 0.2rem 0.33rem;
-    margin-inline: -0.125em;
-    font-family: inherit;
+    padding: 0.1rem 0.3rem;
     font-size: 0.85em;
-    background-color: var(--theme-code-block);
+    background-color: var(--field-ro);
+    border: 1px solid var(--grid-line);
   }
 
   pre {
     margin-block: 1.25em;
-    padding: 1.25rem;
+    padding: 1rem;
     overflow: auto hidden;
-    font-family: inherit;
-    background-color: var(--theme-code-block);
+    font-size: 13px;
+    background-color: var(--field-ro);
+    box-shadow:
+      inset -1px -1px var(--hilite),
+      inset 1px 1px var(--shadow),
+      inset -2px -2px var(--light),
+      inset 2px 2px var(--dark);
   }
 
   pre > code {

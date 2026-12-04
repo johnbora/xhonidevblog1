@@ -1,0 +1,210 @@
+---
+import Icon from '@/components/desktop/Icon.astro';
+import { SITE_TITLE } from '@/consts';
+import { getNoteBilingualTitle, getNotes, getNoteTranslations } from '@/lib/notes';
+import { getProjects } from '@/lib/projects';
+
+const path = Astro.url.pathname;
+const notes = await getNotes();
+const translations = await getNoteTranslations();
+const projects = await getProjects();
+const notesByYear = [...Map.groupBy(notes, (n) => n.data.pubDate.getUTCFullYear())];
+
+const current = (href: string) => (path === href ? 'page' : undefined);
+const inSection = (prefix: string) => path.startsWith(prefix);
+const hasExtra = Astro.slots.has('default');
+---
+
+<nav class='navigator' aria-label='Site navigator'>
+  <div class='nav-head'>
+    <span>Navigator</span>
+  </div>
+  <ul class='tree' role='list'>
+    <li>
+      <details open>
+        <summary><Icon name='home' /> {SITE_TITLE}</summary>
+        <ul role='list'>
+          <li>
+            <a href='/' aria-current={current('/')}><Icon name='home' /> Desktop</a>
+          </li>
+          <li>
+            <details open={inSection('/notes/') || path === '/'}>
+              <summary><Icon name='folder' /> <a href='/notes/' aria-current={current('/notes/')}>Articles</a></summary>
+              <ul role='list'>
+                {notesByYear.map(([year, list], i) => (
+                  <li>
+                    <details open={i === 0 || list.some((n) => path === `/notes/${n.id}/`)}>
+                      <summary><Icon name='folder' /> {year}</summary>
+                      <ul role='list'>
+                        {list.map((note) => {
+                          const t = getNoteBilingualTitle(note, translations);
+                          const href = `/notes/${note.id}/`;
+                          return (
+                            <li>
+                              <a href={href} aria-current={current(href)}>
+                                <Icon name='doc' />
+                                {t ? (
+                                  <>
+                                    <span data-lang-only='zh'>{t.zh}</span>
+                                    <span data-lang-only='en'>{t.en}</span>
+                                  </>
+                                ) : (
+                                  <span>{note.data.title}</span>
+                                )}
+                              </a>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </details>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </li>
+          <li>
+            <details open={inSection('/portfolio/') || path === '/'}>
+              <summary><Icon name='folder' /> <a href='/portfolio/' aria-current={current('/portfolio/')}>Portfolio</a></summary>
+              <ul role='list'>
+                {projects.map((p) => {
+                  const href = `/portfolio/${p.id}/`;
+                  return (
+                    <li>
+                      <a href={href} aria-current={current(href)}><Icon name='portfolio' /> <span>{p.data.title}</span></a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          </li>
+          <li>
+            <a href='/links/' aria-current={current('/links/')}><Icon name='links' /> Links</a>
+          </li>
+          <li>
+            <a href='/rss.xml'><Icon name='rss' /> RSS feed</a>
+          </li>
+        </ul>
+      </details>
+    </li>
+  </ul>
+
+  {hasExtra && (
+    <div class='nav-extra'>
+      <slot />
+    </div>
+  )}
+</nav>
+
+<style>
+  .navigator {
+    min-width: 0;
+    padding: 2px;
+    background: var(--tree-bg);
+    font-size: 13px;
+    box-shadow:
+      inset -1px -1px var(--hilite),
+      inset 1px 1px var(--shadow),
+      inset -2px -2px var(--light),
+      inset 2px 2px var(--dark);
+  }
+
+  .nav-head {
+    padding: 3px 6px;
+    margin: 0 0 4px;
+    background: var(--grid-head);
+    font-weight: 700;
+    box-shadow:
+      inset -1px -1px var(--shadow),
+      inset 1px 1px var(--hilite);
+  }
+
+  .navigator :global(.tree),
+  .navigator :global(.tree ul) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .navigator :global(.tree ul) {
+    margin-left: 8px;
+    padding-left: 10px;
+    border-left: 1px dotted var(--shadow);
+  }
+
+  .navigator :global(.tree li) {
+    position: relative;
+  }
+
+  .navigator :global(.tree ul > li::before) {
+    content: '';
+    position: absolute;
+    left: -10px;
+    top: 11px;
+    width: 8px;
+    border-top: 1px dotted var(--shadow);
+  }
+
+  .navigator :global(summary) {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 2px;
+    cursor: pointer;
+    list-style: none;
+    white-space: nowrap;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::before {
+      content: '+';
+      display: inline-grid;
+      place-items: center;
+      width: 9px;
+      height: 9px;
+      font: 9px/1 var(--font-mono);
+      color: var(--text);
+      background: var(--field);
+      border: 1px solid var(--shadow);
+      flex-shrink: 0;
+    }
+  }
+
+  .navigator :global(details[open] > summary::before) {
+    content: '\2212';
+  }
+
+  .navigator :global(.tree a) {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 1px 3px;
+    color: var(--text);
+    text-decoration: none;
+
+    & > span {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &[aria-current='page'] {
+      background: var(--sel-bg);
+      color: var(--sel-fg);
+    }
+  }
+
+  .navigator :global(summary a) {
+    padding: 0 2px;
+  }
+
+  .nav-extra {
+    margin-top: 10px;
+  }
+</style>

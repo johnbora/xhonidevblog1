@@ -20,52 +20,93 @@
   font-display: fallback;
 }
 
+/*
+ * XB/OS palette.
+ * Chrome: 1990s desktop bevels (light face, white highlight, dark shadow).
+ * Content: classic enterprise-GUI tones (blue-grey grids, navy screen titles, status lights).
+ */
 :root {
-  --color-sky: #e6effb;
-  --color-sky-medium: #d4e1f3;
-  --color-sky-gray: #526077;
-  --color-sky-ink: #142033;
-  --color-klein: #0a2675;
-  --color-klein-medium: #163488;
-  --color-klein-light: #1f3fa3;
-  --color-klein-gray: #aaa597;
-  --color-klein-white: #ddd8cc;
-}
+  --font-ui: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", Tahoma, Verdana, "IBM Plex Sans SC", sans-serif;
+  --font-mono: "IBM Plex Mono", "Courier New", monospace;
 
-:root {
-  --theme-bg: light-dark(var(--color-sky), var(--color-klein));
-  --theme-text: light-dark(var(--color-sky-ink), var(--color-klein-white));
-  --theme-sub-text: light-dark(var(--color-sky-gray), var(--color-klein-gray));
-  --theme-link-underline: var(--theme-sub-text);
-  --theme-code-block: light-dark(var(--color-sky-medium), var(--color-klein-medium));
+  /* Standard scheme */
+  --desk: #2e6b70;
+  --desk-pattern: #2a6267;
+  --face: #c9cdd2;
+  --face-alt: #bcc2c9;
+  --hilite: #ffffff;
+  --light: #e3e6ea;
+  --shadow: #80868d;
+  --dark: #121417;
+  --text: #121417;
+  --sub-text: #4b5560;
+  --title-bg: #0c2c5e;
+  --title-bg-2: #24508f;
+  --title-fg: #ffffff;
+  --title-inactive: #7f8893;
+  --field: #ffffff;
+  --field-ro: #eef1f4;
+  --sel-bg: #0c2c5e;
+  --sel-fg: #ffffff;
+  --link: #0a3c99;
+  --link-visited: #5b2a86;
+  --grid-head: #b4c0cd;
+  --grid-alt: #edf1f5;
+  --grid-line: #9aa5b1;
+  --tree-bg: #f7f8fa;
+  --appbar-bg: #dfe5ec;
+  --ok: #1f8a3a;
+  --warn: #c98a00;
+  --err: #c0262d;
+  --tooltip: #fffbd0;
+  --heading: #0c2c5e;
 
-  color-scheme: light dark;
-  color: var(--theme-text);
+  --theme-bg: var(--field);
+  --theme-text: var(--text);
+  --theme-sub-text: var(--sub-text);
+  --theme-code-block: var(--field-ro);
 
-  font-family: "IBM Plex Mono", "IBM Plex Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace;
-  line-height: 1.7;
+  color-scheme: light;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
-  hyphens: auto;
-  text-wrap-style: pretty;
 }
 
-:root[data-theme='light'] {
-  color-scheme: light;
-}
-
+/* Night-shift scheme */
 :root[data-theme='dark'] {
+  --desk: #0f1d24;
+  --desk-pattern: #12232b;
+  --face: #3a4048;
+  --face-alt: #333941;
+  --hilite: #646c76;
+  --light: #4a515a;
+  --shadow: #22262b;
+  --dark: #08090a;
+  --text: #e5e8eb;
+  --sub-text: #a6afb9;
+  --title-bg: #1d3f78;
+  --title-bg-2: #2f5ea6;
+  --title-inactive: #4d5560;
+  --field: #1d2126;
+  --field-ro: #262b31;
+  --sel-bg: #2f5ea6;
+  --link: #8cb6ff;
+  --link-visited: #c4a3ef;
+  --grid-head: #2c3540;
+  --grid-alt: #23282e;
+  --grid-line: #49525c;
+  --tree-bg: #1d2126;
+  --appbar-bg: #2c333b;
+  --ok: #4cc46a;
+  --warn: #e0a92a;
+  --err: #ef5a5f;
+  --tooltip: #3b3a22;
+  --heading: #8cb6ff;
+
   color-scheme: dark;
-}
-
-::selection {
-  background-color: light-dark(var(--color-sky-medium), var(--color-klein-light));
-}
-
-code::selection,
-code ::selection {
-  background-color: var(--theme-bg);
 }
 
 * {
@@ -73,71 +114,164 @@ code ::selection {
   margin: 0;
 }
 
-@view-transition {
-  navigation: auto;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.25s;
-  animation-timing-function: ease;
+html {
+  background: var(--desk);
 }
 
 body {
-  background: var(--theme-bg);
-
-  font-size: 14px;
-  max-width: 60em;
-  padding: 7em;
+  min-height: 100vh;
+  padding-bottom: 34px; /* taskbar */
+  background-color: var(--desk);
+  background-image:
+    radial-gradient(var(--desk-pattern) 1px, transparent 1px);
+  background-size: 4px 4px;
 }
 
-@media (width <= 480px) {
-  body {
-    max-width: 100%;
-    padding: 3em 1em 1em;
-  }
+::selection {
+  background: var(--sel-bg);
+  color: var(--sel-fg);
 }
 
 h1,
 h2,
 h3 {
-  text-wrap-style: balance;
+  text-wrap: balance;
 }
 
 a {
-  color: var(--theme-text);
-  font-weight: 400;
-
-  text-decoration-color: var(--theme-link-underline);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+  color: var(--link);
+  text-underline-offset: 2px;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  a:hover {
-    color: var(--theme-text);
-    text-decoration-color: currentColor;
-    text-decoration-thickness: 2px;
-  }
+a:visited {
+  color: var(--link-visited);
 }
 
-/* Transparent outline stays visible in forced-colors mode, where backgrounds are dropped */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible {
+  outline: 1px dotted var(--text);
+  outline-offset: -4px;
+}
+
 a:focus-visible {
-  outline: 2px solid transparent;
-  background-color: var(--theme-text);
-  box-shadow: 0 0 0 2px var(--theme-text);
-  color: var(--theme-bg);
-  text-decoration-color: transparent;
-
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
+  outline-offset: 1px;
 }
 
 hr {
-  background-color: var(--theme-sub-text);
+  height: 2px;
+  border: 0;
+  box-shadow: inset 0 1px var(--shadow), inset 0 -1px var(--hilite);
+}
 
-  border-color: transparent;
-  border-bottom: none;
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--font-mono);
+}
+
+/* ---------- Bevel primitives ---------- */
+
+.raised {
+  background: var(--face);
+  box-shadow:
+    inset -1px -1px var(--dark),
+    inset 1px 1px var(--hilite),
+    inset -2px -2px var(--shadow),
+    inset 2px 2px var(--light);
+}
+
+.sunken {
+  box-shadow:
+    inset -1px -1px var(--hilite),
+    inset 1px 1px var(--shadow),
+    inset -2px -2px var(--light),
+    inset 2px 2px var(--dark);
+}
+
+.btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 23px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+  color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--face);
+  box-shadow:
+    inset -1px -1px var(--dark),
+    inset 1px 1px var(--hilite),
+    inset -2px -2px var(--shadow),
+    inset 2px 2px var(--light);
+
+  &:visited {
+    color: var(--text);
+  }
+
+  &:active,
+  &[aria-pressed='true'] {
+    box-shadow:
+      inset -1px -1px var(--hilite),
+      inset 1px 1px var(--dark),
+      inset -2px -2px var(--light),
+      inset 2px 2px var(--shadow);
+    padding: 3px 9px 1px 11px;
+  }
+}
+
+.field {
+  appearance: none;
+  min-height: 21px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+  color: var(--text);
+  background: var(--field);
+  box-shadow:
+    inset -1px -1px var(--hilite),
+    inset 1px 1px var(--shadow),
+    inset -2px -2px var(--light),
+    inset 2px 2px var(--dark);
+}
+
+/* Group box, the classic labelled frame */
+.groupbox {
+  margin: 14px 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--shadow);
+  box-shadow:
+    1px 1px var(--hilite),
+    inset 1px 1px var(--hilite);
+
+  & > legend {
+    padding: 0 4px;
+    margin-left: -2px;
+    font-weight: 700;
+  }
+}
+
+/* Classic scrollbars inside panes */
+.pane,
+.navigator {
+  scrollbar-color: var(--shadow) var(--light);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .contains-task-list {
@@ -148,4 +282,16 @@ hr {
 :root[data-lang='en'] [data-lang-only='zh'],
 :root:not([data-lang='en']) [data-lang-only='en'] {
   display: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.12s;
+    animation-timing-function: steps(3);
+  }
 }
