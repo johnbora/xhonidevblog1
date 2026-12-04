@@ -94,6 +94,8 @@ const path = Astro.url.pathname;
             <span class='status-light' data-status-light></span>
             <span data-status-text>Ready</span>
           </span>
+          <span class='status-cell status-progress' data-progress hidden>READ 0%</span>
+          <span class='status-cell status-coord' data-coord aria-hidden='true'>X 0000 Y 0000</span>
           <span class='status-cell'>{SYSTEM_ID} (1) 100</span>
           <span class='status-cell status-path'>{path}</span>
           <span class='status-cell'>INS</span>
@@ -287,6 +289,26 @@ const path = Astro.url.pathname;
     text-overflow: ellipsis;
   }
 
+  .status-coord {
+    display: none;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :global(:root[data-theme='survey']) .status-coord {
+    display: inline-flex;
+  }
+
+  .status-progress {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    min-width: 10ch;
+  }
+
+  .status-progress[hidden] {
+    display: none;
+  }
+
   .status-light {
     width: 9px;
     height: 9px;
@@ -324,7 +346,7 @@ const path = Astro.url.pathname;
       padding: 14px 14px 20px;
     }
 
-    .statusbar .status-cell:not(.status-msg) {
+    .statusbar .status-cell:not(.status-msg, .status-progress) {
       display: none;
     }
 
@@ -379,6 +401,39 @@ const path = Astro.url.pathname;
       setHidden(true);
     }
   });
+
+  // Pointer coordinates (shown in the Survey scheme)
+  const coord = document.querySelector<HTMLElement>('[data-coord]');
+  let coordFrame = 0;
+  window.addEventListener(
+    'pointermove',
+    (event) => {
+      if (!coord || coordFrame) return;
+      coordFrame = requestAnimationFrame(() => {
+        const pad = (n: number) => String(Math.max(0, Math.round(n))).padStart(4, '0');
+        coord.textContent = `X ${pad(event.pageX)} Y ${pad(event.pageY)}`;
+        coordFrame = 0;
+      });
+    },
+    { passive: true },
+  );
+
+  // Reading progress for pages with an article
+  const article = document.querySelector<HTMLElement>('main article');
+  const progress = document.querySelector<HTMLElement>('[data-progress]');
+  if (article && progress) {
+    progress.hidden = false;
+    const update = () => {
+      const rect = article.getBoundingClientRect();
+      const total = rect.height - window.innerHeight * 0.6;
+      const seen = Math.min(Math.max(-rect.top + window.innerHeight * 0.4, 0), Math.max(total, 1));
+      const pct = total <= 0 ? 100 : Math.round((seen / total) * 100);
+      progress.textContent = `READ ${Math.min(pct, 100)}%`;
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+  }
 
   taskBtn?.addEventListener('click', () => setHidden(!win?.hidden));
 </script>

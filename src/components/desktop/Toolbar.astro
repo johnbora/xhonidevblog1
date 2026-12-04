@@ -1,6 +1,6 @@
 ---
 import Icon from '@/components/desktop/Icon.astro';
-import { COMMANDS } from '@/consts';
+import { COMMANDS, SCHEMES } from '@/consts';
 
 const path = Astro.url.pathname;
 const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
@@ -24,7 +24,10 @@ const shortcuts = COMMANDS.filter((c) => c.code !== 'RSS');
   <details class='menu'>
     <summary><u>V</u>iew</summary>
     <ul class='menu-list raised'>
-      <li><button type='button' class='theme-toggle' data-action='theme'>Night shift</button></li>
+      {SCHEMES.map((sc) => (
+        <li><button type='button' class='scheme-opt' data-set-scheme={sc.id} aria-pressed='false'>{sc.label}</button></li>
+      ))}
+      <li class='menu-sep' aria-hidden='true'></li>
       <li><button type='button' class='lang-toggle' data-action='lang'>中文 / English</button></li>
     </ul>
   </details>
@@ -94,9 +97,9 @@ const shortcuts = COMMANDS.filter((c) => c.code !== 'RSS');
 
   <span class='spacer'></span>
 
-  <button type='button' class='btn tool-btn theme-toggle' data-action='theme' aria-label='Switch colour scheme'>
-    <span class='opt' data-theme-opt='light'>Night</span>
-    <span class='opt' data-theme-opt='dark'>Day</span>
+  <button type='button' class='btn tool-btn theme-toggle' data-action='theme' aria-label='Next colour scheme'>
+    <span class='scheme-swatch' aria-hidden='true'></span>
+    <span data-scheme-label>Scheme</span>
   </button>
   <button type='button' class='btn tool-btn lang-toggle' data-action='lang' aria-label='Switch language'>
     <span class='opt' data-lang-opt='zh'>EN</span>
@@ -250,8 +253,37 @@ const shortcuts = COMMANDS.filter((c) => c.code !== 'RSS');
     flex: 1;
   }
 
-  :global(:root[data-theme='dark']) .opt[data-theme-opt='light'],
-  :global(:root:not([data-theme='dark'])) .opt[data-theme-opt='dark'],
+  .scheme-swatch {
+    width: 10px;
+    height: 10px;
+    background: linear-gradient(135deg, var(--desk) 50%, var(--title-bg) 50%);
+    outline: 1px solid var(--dark);
+  }
+
+  .scheme-opt {
+    justify-content: flex-start !important;
+    padding-left: 22px !important;
+    position: relative;
+
+    &[aria-pressed='true']::before {
+      content: '';
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      width: 5px;
+      height: 5px;
+      margin-top: -2px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+  }
+
+  .menu-sep {
+    height: 2px;
+    margin: 3px 2px;
+    box-shadow: inset 0 1px var(--shadow), inset 0 -1px var(--hilite);
+  }
+
   :global(:root[data-lang='en']) .opt[data-lang-opt='zh'],
   :global(:root:not([data-lang='en'])) .opt[data-lang-opt='en'] {
     display: none;
@@ -273,7 +305,7 @@ const shortcuts = COMMANDS.filter((c) => c.code !== 'RSS');
 </style>
 
 <script>
-  import { COMMANDS } from '@/consts';
+  import { COMMANDS, SCHEMES } from '@/consts';
 
   const setStatus = (text: string, kind: 'ok' | 'warn' | 'error' = 'ok') => {
     const cell = document.querySelector<HTMLElement>('[data-status]');
@@ -323,22 +355,56 @@ const shortcuts = COMMANDS.filter((c) => c.code !== 'RSS');
 
   // Theme and language
   const getLang = (): 'zh' | 'en' => (document.documentElement.dataset.lang === 'zh' ? 'zh' : 'en');
-  const getTheme = (): 'light' | 'dark' =>
-    document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  const schemeIds = SCHEMES.map((sc) => sc.id) as string[];
+  const getTheme = (): string => {
+    const t = document.documentElement.dataset.theme ?? 'light';
+    return schemeIds.includes(t) ? t : 'light';
+  };
+  const labelOf = (id: string) => SCHEMES.find((sc) => sc.id === id)?.label ?? id;
+
+  const syncSchemeUi = () => {
+    const current = getTheme();
+    document.querySelectorAll<HTMLElement>('[data-set-scheme]').forEach((el) =>
+      el.setAttribute('aria-pressed', String(el.dataset.setScheme === current)),
+    );
+    document.querySelectorAll<HTMLElement>('[data-scheme-label]').forEach((el) => (el.textContent = labelOf(current)));
+  };
+
+  const applyScheme = (next: string) => {
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem('theme', next);
+    } catch {
+      // Ignore storage write errors
+    }
+    syncSchemeUi();
+    setStatus(`${labelOf(next)} scheme active`);
+    window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: next } }));
+  };
+
+  syncSchemeUi();
+  window.addEventListener('themechange', syncSchemeUi);
 
   document.querySelectorAll('[data-action="theme"]').forEach((btn) =>
     btn.addEventListener('click', () => {
-      const next = getTheme() === 'dark' ? 'light' : 'dark';
-      document.documentElement.dataset.theme = next;
-      try {
-        localStorage.setItem('theme', next);
-      } catch {
-        // Ignore storage write errors
-      }
-      setStatus(next === 'dark' ? 'Night shift scheme active' : 'Standard scheme active');
-      window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: next } }));
+      const i = schemeIds.indexOf(getTheme());
+      applyScheme(schemeIds[(i + 1) % schemeIds.length]);
     }),
   );
+
+  document.querySelectorAll<HTMLElement>('[data-set-scheme]').forEach((btn) =>
+    btn.addEventListener('click', () => applyScheme(btn.dataset.setScheme ?? 'light')),
+  );
+
+  // "/" focuses the command field, as in many terminals and docs sites
+  document.addEventListener('keydown', (event) => {
+    const target = event.target as HTMLElement;
+    if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    event.preventDefault();
+    field?.focus();
+    field?.select();
+  });
 
   document.querySelectorAll('[data-action="lang"]').forEach((btn) =>
     btn.addEventListener('click', () => {

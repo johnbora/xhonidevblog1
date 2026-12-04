@@ -109,6 +109,85 @@
   color-scheme: dark;
 }
 
+/*
+ * Survey scheme. Inspired by the Landfall blog (landfall.com/blog):
+ * near-black ground (#0a0b0c, their theme colour), one warm accent,
+ * small uppercase mono labels, cartographic contour lines.
+ * Values other than #0a0b0c are our own.
+ */
+:root[data-theme='survey'] {
+  --desk: #0a0b0c;
+  --desk-pattern: #0a0b0c;
+  --face: #141619;
+  --face-alt: #1b1e22;
+  --hilite: #34393f;
+  --light: #22262b;
+  --shadow: #050606;
+  --dark: #000000;
+  --text: #e9e7e2;
+  --sub-text: #8b9198;
+  --title-bg: #0a0b0c;
+  --title-bg-2: #0a0b0c;
+  --title-fg: #e9e7e2;
+  --title-inactive: #34393f;
+  --field: #0e1012;
+  --field-ro: #16191c;
+  --sel-bg: #e9e7e2;
+  --sel-fg: #0a0b0c;
+  --link: #e9e7e2;
+  --link-visited: #b9b6ae;
+  --grid-head: #1b1e22;
+  --grid-alt: #121417;
+  --grid-line: #2a2e33;
+  --tree-bg: #0e1012;
+  --appbar-bg: #101214;
+  --ok: #7bd88f;
+  --warn: #f0b44c;
+  --err: #ff6b5e;
+  --tooltip: #16191c;
+  --heading: #ff7a3d;
+  --accent: #ff7a3d;
+
+  color-scheme: dark;
+}
+
+:root[data-theme='survey'] body {
+  background-color: var(--desk);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cg fill='none' stroke='%23181b1f' stroke-width='1'%3E%3Cpath d='M0 40C70 10 140 75 210 45S300 20 320 40'/%3E%3Cpath d='M0 70C60 45 130 105 200 80S290 50 320 70'/%3E%3Cpath d='M0 110C80 85 150 140 230 115S300 95 320 110'/%3E%3Cpath d='M0 170C50 150 120 200 190 175S280 150 320 170'/%3E%3Cpath d='M0 205C70 185 140 235 210 210S290 190 320 205'/%3E%3Cpath d='M0 260C60 240 140 290 220 265S300 245 320 260'/%3E%3Cpath d='M0 295C80 280 150 320 230 300S300 285 320 295'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(var(--desk), var(--desk));
+  background-size: 320px 320px, auto;
+}
+
+:where(:root[data-theme='survey']) a {
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+
+:where(:root[data-theme='survey']) a:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+/* Labels go small, uppercase and monospaced in the Survey scheme */
+:root[data-theme='survey'] :is(.titlebar, .menubar summary, .screen-title h1, .statusbar, .btn, .nav-head, .taskbar, legend, th) {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+:root[data-theme='survey'] :is(.titlebar, .statusbar, .btn, .taskbar, th, .nav-head) {
+  font-size: 11px;
+}
+
+:root[data-theme='survey'] .screen-title h1 {
+  font-size: 13px;
+  color: var(--accent);
+}
+
+:root[data-theme='survey'] .titlebar {
+  border-bottom: 1px solid var(--hilite);
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
