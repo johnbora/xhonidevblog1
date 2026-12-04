@@ -1,0 +1,200 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { TRACKS } from '@/consts';
+import { formatMonth } from '@/lib/date';
+import { getTrackCounts, getTrackNotes } from '@/lib/tracks';
+
+const counts = await getTrackCounts();
+const latest = new Map(
+  await Promise.all(TRACKS.map(async (t) => [t.id, (await getTrackNotes(t.id))[0]] as const)),
+);
+const doneCount = TRACKS.filter((t) => t.done).length;
+---
+
+<BaseLayout
+  title='DevOps Vol. 1'
+  icon='folder'
+  headProps={{ title: 'DevOps Vol. 1', description: 'Five tracks I am learning and writing up: AWS, Azure, GCP, Kubernetes and Linux.' }}
+>
+  <!-- The Vol. 1 title card: one bracket box per track, ticked when the track is done -->
+  <ol class='card' role='list'>
+    {TRACKS.map((t) => (
+      <li style={`--track: ${t.color}`}>
+        <a href={`/tracks/${t.id}/`}>
+          <span class='box' aria-hidden='true'>[{t.done ? 'x' : ' '}]</span>
+          <span class='name'>{t.label}</span>
+          <span class='visually-hidden'>{t.done ? '(complete)' : '(in progress)'}</span>
+        </a>
+        <span class='n'>{counts.get(t.id)} {counts.get(t.id) === 1 ? 'article' : 'articles'}</span>
+      </li>
+    ))}
+  </ol>
+
+  <fieldset class='groupbox'>
+    <legend>Tracks</legend>
+    <div class='grid-wrap'>
+      <table class='grid'>
+        <thead>
+          <tr>
+            <th scope='col'>Track</th>
+            <th scope='col'>Code</th>
+            <th scope='col'>Covers</th>
+            <th scope='col'>Articles</th>
+            <th scope='col'>Latest</th>
+          </tr>
+        </thead>
+        <tbody>
+          {TRACKS.map((t) => {
+            const last = latest.get(t.id);
+            return (
+              <tr>
+                <td><a href={`/tracks/${t.id}/`} style={`--track: ${t.color}`} class='swatch-link'><span class='swatch'></span>{t.label}</a></td>
+                <td class='mono'>{t.code}</td>
+                <td>{t.blurb}</td>
+                <td class='mono'>{counts.get(t.id)}</td>
+                <td>{last ? <a href={`/notes/${last.id}/`}>{formatMonth(last.data.pubDate)}</a> : <span class='sub'>None yet</span>}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+    <p class='count'>{doneCount} of {TRACKS.length} tracks complete</p>
+  </fieldset>
+
+  <fieldset class='groupbox'>
+    <legend>How articles get here</legend>
+    <p class='how'>
+      Each track is a folder in an Obsidian vault where I take study notes and run labs. When a draft in
+      the vault's <code>70_Posts</code> folder is ready, <code>pnpm vault:publish</code> converts it to an
+      article and files it under its track.
+    </p>
+  </fieldset>
+</BaseLayout>
+
+<style>
+  .card {
+    display: grid;
+    gap: 4px;
+    margin: 0 0 18px;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+    }
+
+    a {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 12px;
+      color: var(--track);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: clamp(26px, 5vw, 40px);
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+
+      &:hover .name {
+        text-decoration: underline;
+      }
+    }
+
+    .box {
+      font-family: var(--font-mono);
+      white-space: pre;
+    }
+
+    .n {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--sub-text);
+    }
+  }
+
+  :global([data-theme='dark']) .card a,
+  :global([data-theme='survey']) .card a,
+  :global([data-theme='dark']) .swatch-link,
+  :global([data-theme='survey']) .swatch-link {
+    --track-fg: color-mix(in srgb, var(--track) 55%, white);
+    color: var(--track-fg);
+  }
+
+  .grid-wrap {
+    overflow-x: auto;
+    padding: 2px;
+    box-shadow:
+      inset -1px -1px var(--hilite),
+      inset 1px 1px var(--shadow),
+      inset -2px -2px var(--light),
+      inset 2px 2px var(--dark);
+  }
+
+  .grid {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  th {
+    padding: 3px 8px;
+    text-align: left;
+    white-space: nowrap;
+    background: var(--grid-head);
+    box-shadow: inset -1px -1px var(--shadow), inset 1px 1px var(--hilite);
+  }
+
+  td {
+    padding: 5px 8px;
+    vertical-align: top;
+    border-bottom: 1px solid var(--grid-line);
+    border-right: 1px solid var(--grid-line);
+  }
+
+  td:last-child {
+    border-right: 0;
+    white-space: nowrap;
+  }
+
+  tbody tr:nth-child(even) {
+    background: var(--grid-alt);
+  }
+
+  .swatch-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+  }
+
+  .swatch {
+    width: 10px;
+    height: 10px;
+    background: var(--track);
+    border: 1px solid var(--dark);
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .sub,
+  .count {
+    color: var(--sub-text);
+  }
+
+  .count {
+    margin-top: 4px;
+    font-size: 12px;
+  }
+
+  .how {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+</style>

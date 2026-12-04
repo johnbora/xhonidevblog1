@@ -324,6 +324,8 @@ samp {
 
 /* Group box, the classic labelled frame */
 .groupbox {
+  /* Fieldsets default to min-content width; let wide tables scroll inside instead */
+  min-inline-size: 0;
   margin: 14px 0;
   padding: 10px 12px 12px;
   border: 1px solid var(--shadow);

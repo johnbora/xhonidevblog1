@@ -4,7 +4,7 @@ import { COLOPHON, COMMANDS, SCHEMES } from '@/consts';
 
 const path = Astro.url.pathname;
 const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
-const shortcuts = COMMANDS.filter((c) => c.code !== 'RSS');
+const shortcuts = COMMANDS.filter((c) => c.toolbar !== false);
 ---
 
 <div class='menubar' aria-label='Window menu'>
@@ -93,7 +93,7 @@ const shortcuts = COMMANDS.filter((c) => c.code !== 'RSS');
         aria-current={isActive(c.href) ? 'page' : undefined}
         aria-pressed={isActive(c.href) ? 'true' : undefined}
       >
-        <Icon name={c.code === 'HOME' ? 'home' : c.code === 'NOTES' ? 'doc' : c.code === 'PORT' ? 'portfolio' : 'links'} />
+        <Icon name={c.code === 'HOME' ? 'home' : c.code === 'NOTES' ? 'doc' : c.code === 'PORT' ? 'portfolio' : c.code === 'DEVOPS' ? 'folder' : 'links'} />
         <span class='tool-label'>{c.label}</span>
       </a>
     ))}

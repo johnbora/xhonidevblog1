@@ -19,15 +19,35 @@ export const LINKS: { label: string; labelZh?: string; href: string }[] = [
 ];
 
 /**
+ * DevOps Vol. 1 learning tracks. Each one is a folder in the Obsidian vault
+ * ("C:\\Users\\xhoni\\Vaults\\XhoniBora.com [Blog]", e.g. 10_AWS) and a `track`
+ * value in article frontmatter. Colours match the Vol. 1 title card.
+ * Set `done: true` to tick the track's box on /tracks/.
+ */
+export const TRACKS = [
+  { id: 'aws', code: 'AWS', label: 'AWS', color: '#67663c', folder: '10_AWS', done: false, blurb: 'Accounts, IAM, S3, CloudFront, EC2, VPC, Lambda, CloudFormation.' },
+  { id: 'azure', code: 'AZURE', label: 'Azure', color: '#0070c0', folder: '20_Azure', done: false, blurb: 'Entra ID, resource groups, Storage, App Service, VNets, Bicep.' },
+  { id: 'gcp', code: 'GCP', label: 'GCP', color: '#1e4e79', folder: '30_GCP', done: false, blurb: 'Projects, IAM, Cloud Storage, Cloud Run, VPC, GKE, Terraform.' },
+  { id: 'kubernetes', code: 'K8S', label: 'Kubernetes', color: '#757070', folder: '40_Kubernetes', done: false, blurb: 'Pods, Deployments, Services, Ingress, config, storage, Helm.' },
+  { id: 'linux', code: 'LINUX', label: 'Linux', color: '#b2a1c7', folder: '50_Linux', done: false, blurb: 'Shell, files and permissions, processes, systemd, networking, SSH.' },
+] as const;
+
+export type TrackId = (typeof TRACKS)[number]['id'];
+export const TRACK_IDS = TRACKS.map((t) => t.id) as [TrackId, ...TrackId[]];
+
+/**
  * Command-field codes. Type one into the toolbar field and press Enter.
  * A leading "/n" is accepted, as in classic enterprise GUIs.
  */
-export const COMMANDS: { code: string; href: string; label: string }[] = [
+export const COMMANDS: { code: string; href: string; label: string; toolbar?: boolean }[] = [
   { code: 'HOME', href: '/', label: 'Desktop' },
   { code: 'NOTES', href: '/notes/', label: 'Articles' },
+  { code: 'DEVOPS', href: '/tracks/', label: 'DevOps Vol. 1' },
   { code: 'PORT', href: '/portfolio/', label: 'Portfolio' },
   { code: 'LINKS', href: '/links/', label: 'Links' },
-  { code: 'RSS', href: '/rss.xml', label: 'RSS feed' },
+  { code: 'RSS', href: '/rss.xml', label: 'RSS feed', toolbar: false },
+  // One code per learning track; kept off the toolbar to save room
+  ...TRACKS.map((t) => ({ code: t.code, href: `/tracks/${t.id}/`, label: `${t.label} track`, toolbar: false })),
 ];
 
 /** Colour schemes, in the order the toolbar button cycles through them */

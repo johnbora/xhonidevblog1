@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { TRACK_IDS } from './consts';
 
 // A `slug` in frontmatter overrides the entry id, which is the note's URL
 const notes = defineCollection({
@@ -24,6 +25,11 @@ const notes = defineCollection({
     published: z.boolean().default(false),
     lang: z.enum(['zh', 'en']).optional(),
     translationOf: z.string().optional(),
+    /** DevOps Vol. 1 track this article belongs to (see TRACKS in consts.ts) */
+    track: z.enum(TRACK_IDS).optional(),
+    tags: z.array(z.string()).default([]),
+    /** Vault note this article was published from; written by `pnpm vault:publish` */
+    vaultSource: z.string().optional(),
   }),
 });
 

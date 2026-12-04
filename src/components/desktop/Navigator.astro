@@ -1,6 +1,6 @@
 ---
 import Icon from '@/components/desktop/Icon.astro';
-import { SITE_TITLE } from '@/consts';
+import { SITE_TITLE, TRACKS } from '@/consts';
 import { getNoteBilingualTitle, getNotes, getNoteTranslations } from '@/lib/notes';
 import { getProjects } from '@/lib/projects';
 
@@ -59,6 +59,21 @@ const hasExtra = Astro.slots.has('default');
                     </details>
                   </li>
                 ))}
+              </ul>
+            </details>
+          </li>
+          <li>
+            <details open={inSection('/tracks/')}>
+              <summary><Icon name='folder' /> <a href='/tracks/' aria-current={current('/tracks/')}>DevOps Vol. 1</a></summary>
+              <ul role='list'>
+                {TRACKS.map((t) => {
+                  const href = `/tracks/${t.id}/`;
+                  return (
+                    <li>
+                      <a href={href} aria-current={current(href)}><Icon name='folder' /> <span>{t.label}</span></a>
+                    </li>
+                  );
+                })}
               </ul>
             </details>
           </li>

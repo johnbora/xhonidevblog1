@@ -1,4 +1,5 @@
 ---
+import TrackChip from '@/components/TrackChip.astro';
 import { formatMonth, formatStamp } from '@/lib/date';
 import { getNoteBilingualTitle, getNotes, getNoteTranslations } from '@/lib/notes';
 
@@ -38,7 +39,13 @@ const translations = await getNoteTranslations();
               <span class='stamp-month'>{formatMonth(note.data.pubDate)}</span>
             </time>
             <span class='body'>
-              {note.data.kicker && <span class='kicker'>{note.data.kicker}</span>}
+              {(note.data.kicker || note.data.track) && (
+                <span class='kicker'>
+                  <TrackChip track={note.data.track} />
+                  {note.data.track && note.data.kicker && ' / '}
+                  {note.data.kicker}
+                </span>
+              )}
               <span class='title'>
                 {t ? (
                   <>

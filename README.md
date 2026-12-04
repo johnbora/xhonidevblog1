@@ -55,6 +55,8 @@ pnpm dev
 | `src/consts.ts` | Site title, description, canonical URL, portrait, and footer links |
 | `src/content/intro.mdx` & `intro.en.mdx` | Bilingual homepage introduction |
 | `src/content/notes/` | Markdown & MDX notes (drafts with `published: false` show only in dev) |
+| `src/content/notes/vault/` | Articles generated from the Obsidian vault by `pnpm vault:publish`. Do not edit by hand |
+| `TRACKS` in `src/consts.ts` | DevOps Vol. 1 learning tracks: ids, colours, command codes. See [docs/vault.md](docs/vault.md) |
 | `src/data/links.json` | Entries rendered on `/links` |
 | `src/styles/global.css` | Color palette variables and base typography |
 
@@ -67,6 +69,8 @@ pnpm preview                                # preview production build locally
 pnpm run note:create "Title" "Description"  # scaffold a draft note
 pnpm run portrait:create photo.jpg          # create dithered portrait (transparent PNG or macOS Vision cutout)
 pnpm run image:dither photo.jpg             # manually generate light/dark dithered WebP pair
+pnpm vault:publish -- --vault "<vault>"     # copy ready posts from the Obsidian vault (see docs/vault.md)
+pnpm test                                   # unit tests for the vault converter
 ```
 
 ## Credits & License
