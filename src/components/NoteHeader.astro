@@ -39,6 +39,8 @@ const {
           <span>UPDATED <time datetime={updatedDate.toISOString()}>{formatStamp(updatedDate)}</time></span>
         </>
       )}
+      <span aria-hidden='true'> / </span>
+      <button type='button' class='share' data-share>COPY LINK</button>
     </p>
   )}
 
@@ -101,6 +103,23 @@ const {
     color: var(--sub-text);
   }
 
+  .share {
+    appearance: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    letter-spacing: inherit;
+    color: var(--sub-text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--link);
+    }
+  }
+
   .kicker {
     margin-top: 14px;
     font-size: 11px;
@@ -124,3 +143,25 @@ const {
     color: var(--sub-text);
   }
 </style>
+
+<script>
+  document.querySelector('[data-share]')?.addEventListener('click', async () => {
+    const label = document.querySelector<HTMLElement>('[data-status-text]');
+    const cell = document.querySelector<HTMLElement>('[data-status]');
+    const say = (text: string, kind = 'ok') => {
+      if (label) label.textContent = text;
+      if (cell) cell.dataset.status = kind;
+    };
+    const url = location.href.split('#')[0];
+    try {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+        await navigator.share({ title: document.title, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      say('Link copied to clipboard');
+    } catch {
+      say(`Copy this link: ${url}`, 'warn');
+    }
+  });
+</script>

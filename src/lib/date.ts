@@ -13,4 +13,11 @@ function formatStamp(date: Date): string {
   return `${day} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
 
-export { formatDate, formatStamp };
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Archive-style month, e.g. "Nov 2026" (UTC) */
+function formatMonth(date: Date): string {
+  return `${MONTHS_SHORT[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+}
+
+export { formatDate, formatMonth, formatStamp };

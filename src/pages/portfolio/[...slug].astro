@@ -11,7 +11,7 @@ export async function getStaticPaths() {
 
 const { project } = Astro.props;
 const { Content, headings } = await render(project);
-const { title, description, year, role, stack, url, repo, status } = project.data;
+const { title, description, year, role, stack, url, repo, status, image, imageAlt } = project.data;
 const statusLabel = { live: 'Live', 'in-progress': 'In progress', archived: 'Archived' } as const;
 ---
 
@@ -31,6 +31,12 @@ const statusLabel = { live: 'Live', 'in-progress': 'In progress', archived: 'Arc
       {url && <a class='btn' href={url} target='_blank' rel='noopener'>Open live site</a>}
       {repo && <a class='btn' href={repo} target='_blank' rel='noopener'>View source</a>}
     </p>
+  )}
+
+  {image && (
+    <figure class='shot'>
+      <img src={image} alt={imageAlt ?? `Screenshot of ${title}`} loading='lazy' decoding='async' />
+    </figure>
   )}
 
   <article class='project-body'>
@@ -80,6 +86,24 @@ const statusLabel = { live: 'Live', 'in-progress': 'In progress', archived: 'Arc
     gap: 6px;
     margin-bottom: 18px;
     font-size: 13px;
+  }
+
+  .shot {
+    max-width: 72ch;
+    margin: 0 0 20px;
+    padding: 3px;
+    background: var(--face);
+    box-shadow:
+      inset -1px -1px var(--hilite),
+      inset 1px 1px var(--shadow),
+      inset -2px -2px var(--light),
+      inset 2px 2px var(--dark);
+
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
   }
 
   .project-body {

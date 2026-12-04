@@ -1,6 +1,6 @@
 ---
 import Icon from '@/components/desktop/Icon.astro';
-import { COMMANDS, SCHEMES } from '@/consts';
+import { COLOPHON, COMMANDS, SCHEMES } from '@/consts';
 
 const path = Astro.url.pathname;
 const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
@@ -46,6 +46,10 @@ const shortcuts = COMMANDS.filter((c) => c.code !== 'RSS');
           ))}
         </tbody>
       </table>
+      <p class='help-sep'><strong>Keys</strong></p>
+      <p><kbd>/</kbd> focus the command field, <kbd>Esc</kbd> close menus.</p>
+      <p class='help-sep'><strong>About this site</strong></p>
+      <p>Built with {COLOPHON.join(', ')}.</p>
     </div>
   </details>
 </div>
@@ -174,6 +178,17 @@ const shortcuts = COMMANDS.filter((c) => c.code !== 'RSS');
     font-family: var(--font-mono);
     font-size: 11px;
     opacity: 0.8;
+  }
+
+  .help-sep {
+    margin-top: 10px;
+  }
+
+  kbd {
+    padding: 0 4px;
+    font-size: 11px;
+    border: 1px solid var(--shadow);
+    background: var(--field);
   }
 
   .menu-help {

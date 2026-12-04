@@ -6,6 +6,8 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import NoteHeader from '@/components/NoteHeader.astro';
 import NoteNav from '@/components/NoteNav.astro';
 import ContentsTree from '@/components/desktop/ContentsTree.astro';
+import { formatStamp } from '@/lib/date';
+import { COLOPHON } from '@/consts';
 
 export interface Props {
   frontmatter: CollectionEntry<'notes'>['data'];
@@ -51,6 +53,10 @@ const {
   <article>
     <slot />
   </article>
+
+  <p class='colophon'>
+    <span>UPDATED {formatStamp(updatedDate ?? pubDate)} / BUILT WITH {COLOPHON.join(', ').toUpperCase()}</span>
+  </p>
 
   <NoteNav {prev} {next} />
 </BaseLayout>
@@ -240,6 +246,20 @@ const {
 
     :global(pre > code) {
       all: unset;
+    }
+  }
+
+  .colophon {
+    max-width: 68ch;
+    margin-top: 36px;
+    padding-top: 10px;
+    border-top: 1px solid var(--grid-line);
+    color: var(--sub-text);
+
+    span {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
     }
   }
 
