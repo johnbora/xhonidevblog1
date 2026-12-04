@@ -17,6 +17,8 @@ const notes = defineCollection({
     description_en: z.string().optional(),
     /** Short overline shown above the article title, e.g. "Field notes" */
     kicker: z.string().optional(),
+    /** List on the desktop's Featured panel */
+    featured: z.boolean().default(false),
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
     published: z.boolean().default(false),
@@ -40,6 +42,10 @@ const projects = defineCollection({
     url: z.url().optional(),
     repo: z.url().optional(),
     status: z.enum(['live', 'in-progress', 'archived']).default('live'),
+    /** Screenshot path under /public, e.g. /projects/site.png */
+    image: z.string().optional(),
+    imageAlt: z.string().optional(),
+    featured: z.boolean().default(false),
     order: z.number().default(0),
     published: z.boolean().default(false),
   }),

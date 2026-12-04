@@ -39,5 +39,8 @@ export const SCHEMES = [
 
 export type SchemeId = (typeof SCHEMES)[number]['id'];
 
+/** Shown under Help > About this site */
+export const COLOPHON = ['Astro', 'Trebuchet MS', 'IBM Plex Mono'];
+
 /** Short system id shown in the status bar */
 export const SYSTEM_ID = 'XB1';

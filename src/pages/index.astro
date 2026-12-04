@@ -6,7 +6,25 @@ import Intro from '@/components/Intro.astro';
 import ProjectIcons from '@/components/ProjectIcons.astro';
 import DitheredImage from '@/components/DitheredImage.astro';
 import Icon from '@/components/desktop/Icon.astro';
-import { PORTRAIT } from '@/consts';
+import { LINKS, PORTRAIT } from '@/consts';
+import { formatMonth } from '@/lib/date';
+import { getNotes } from '@/lib/notes';
+import { getProjects } from '@/lib/projects';
+
+// Featured items: notes and projects flagged `featured: true`, newest first
+const featured = [
+  ...(await getNotes())
+    .filter((n) => n.data.featured)
+    .map((n) => ({ href: `/notes/${n.id}/`, title: n.data.title_en ?? n.data.title, when: formatMonth(n.data.pubDate), kind: 'Article', sort: n.data.pubDate.valueOf() })),
+  ...(await getProjects())
+    .filter((p) => p.data.featured)
+    .map((p) => ({ href: `/portfolio/${p.id}/`, title: p.data.title, when: String(p.data.year), kind: 'Project', sort: Date.UTC(p.data.year, 0) })),
+].sort((a, b) => b.sort - a.sort);
+
+const contact = [
+  ...LINKS.map((l) => ({ label: l.label, href: l.href, external: l.href.startsWith('http') })),
+  { label: 'RSS', href: '/rss.xml', external: false },
+];
 ---
 
 <BaseLayout title='Welcome' icon='home' headProps={{ image: '/og/index.png' }}>
@@ -22,6 +40,21 @@ import { PORTRAIT } from '@/consts';
     </div>
   </div>
 
+  {featured.length > 0 && (
+    <fieldset class='groupbox'>
+      <legend>Featured</legend>
+      <ul class='featured' role='list'>
+        {featured.map((f) => (
+          <li>
+            <span class='f-when'>{f.when}</span>
+            <a href={f.href}>{f.title}</a>
+            <span class='f-kind'>{f.kind}</span>
+          </li>
+        ))}
+      </ul>
+    </fieldset>
+  )}
+
   <fieldset class='groupbox'>
     <legend>Recent articles</legend>
     <Notes limit={5} />
@@ -33,6 +66,14 @@ import { PORTRAIT } from '@/consts';
     <ProjectIcons />
     <p class='actions'><a class='btn' href='/portfolio/'>Open portfolio</a></p>
   </fieldset>
+  <p class='contact'>
+    {contact.map((c, i) => (
+      <>
+        {i > 0 && <span aria-hidden='true'> / </span>}
+        <a href={c.href} target={c.external ? '_blank' : undefined} rel={c.external ? 'me noopener' : undefined}>{c.label}</a>
+      </>
+    ))}
+  </p>
 </BaseLayout>
 
 <style>
@@ -58,6 +99,40 @@ import { PORTRAIT } from '@/consts';
 
   .tip :global(section) {
     margin: 0;
+  }
+
+  .featured {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+
+    li {
+      display: grid;
+      grid-template-columns: 9ch minmax(0, 1fr) auto;
+      gap: 12px;
+      padding: 4px 2px;
+      border-bottom: 1px dotted var(--grid-line);
+    }
+  }
+
+  .f-when,
+  .f-kind,
+  .contact {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--sub-text);
+  }
+
+  .f-kind {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 11px;
+  }
+
+  .contact {
+    margin-top: 18px;
+    letter-spacing: 0.04em;
   }
 
   .actions {

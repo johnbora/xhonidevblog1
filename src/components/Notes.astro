@@ -1,20 +1,29 @@
 ---
-import { formatStamp } from '@/lib/date';
+import { formatMonth, formatStamp } from '@/lib/date';
 import { getNoteBilingualTitle, getNotes, getNoteTranslations } from '@/lib/notes';
 
 export interface Props {
   /** Show only the newest N notes */
   limit?: number;
+  /** Show the Details / List view switch */
+  switchable?: boolean;
 }
 
-const { limit } = Astro.props;
+const { limit, switchable = false } = Astro.props;
 const all = await getNotes();
 const notes = limit ? all.slice(0, limit) : all;
 const translations = await getNoteTranslations();
 ---
 
 <!-- Text-first index: stamp date, optional kicker, title, one-line summary -->
-<div class='index-wrap'>
+{switchable && (
+  <div class='view-switch' role='group' aria-label='View'>
+    <span class='view-label'>View:</span>
+    <button type='button' class='btn' data-view-btn='details' aria-pressed='true'>Details</button>
+    <button type='button' class='btn' data-view-btn='list' aria-pressed='false'>List</button>
+  </div>
+)}
+<div class='index-wrap' data-notes-view='details'>
   <ol class='index' role='list'>
     {notes.map((note) => {
       const t = getNoteBilingualTitle(note, translations);
@@ -24,7 +33,10 @@ const translations = await getNoteTranslations();
       return (
         <li>
           <a class='entry' href={`/notes/${note.id}/`}>
-            <time class='stamp' datetime={note.data.pubDate.toISOString()}>{formatStamp(note.data.pubDate)}</time>
+            <time class='stamp' datetime={note.data.pubDate.toISOString()}>
+              <span class='stamp-full'>{formatStamp(note.data.pubDate)}</span>
+              <span class='stamp-month'>{formatMonth(note.data.pubDate)}</span>
+            </time>
             <span class='body'>
               {note.data.kicker && <span class='kicker'>{note.data.kicker}</span>}
               <span class='title'>
@@ -145,6 +157,50 @@ const translations = await getNoteTranslations();
     color: var(--sub-text);
   }
 
+  .view-switch {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+
+  .view-label {
+    margin-right: 4px;
+    color: var(--sub-text);
+  }
+
+  .stamp-month {
+    display: none;
+  }
+
+  /* Compact archive: "Mon YYYY  Title", one line per entry */
+  [data-notes-view='list'] {
+    .entry {
+      grid-template-columns: 9ch minmax(0, 1fr);
+      padding: 5px 12px;
+    }
+
+    .stamp {
+      padding-top: 1px;
+    }
+
+    .stamp-full,
+    .kicker,
+    .desc {
+      display: none;
+    }
+
+    .stamp-month {
+      display: inline;
+    }
+
+    .title {
+      font-size: 14px;
+      font-weight: 400;
+    }
+  }
+
   .count {
     margin-top: 4px;
     font-size: 12px;
@@ -161,3 +217,31 @@ const translations = await getNoteTranslations();
     }
   }
 </style>
+
+<script>
+  const wrap = document.querySelector<HTMLElement>('[data-notes-view]');
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-view-btn]')];
+
+  const setView = (view: string, save = true) => {
+    if (!wrap || !buttons.length) return;
+    wrap.dataset.notesView = view;
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.viewBtn === view)));
+    if (save) {
+      try {
+        localStorage.setItem('notes-view', view);
+      } catch {
+        // Ignore storage write errors
+      }
+    }
+  };
+
+  if (buttons.length) {
+    try {
+      const saved = localStorage.getItem('notes-view');
+      if (saved === 'list' || saved === 'details') setView(saved, false);
+    } catch {
+      // Storage unavailable; keep Details
+    }
+    buttons.forEach((b) => b.addEventListener('click', () => setView(b.dataset.viewBtn ?? 'details')));
+  }
+</script>

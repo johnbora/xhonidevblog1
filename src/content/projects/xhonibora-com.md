@@ -7,6 +7,9 @@ stack: ["Astro", "AWS", "Headless CMS"]
 repo: "https://github.com/johnbora/xhonidevblog1"
 status: "in-progress"
 order: 1
+featured: true
+image: "/projects/xhonibora-com.png"
+imageAlt: "The XhoniBora.com desktop in the Standard scheme"
 published: true
 ---
 
