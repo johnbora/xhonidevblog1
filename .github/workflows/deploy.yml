@@ -1,0 +1,85 @@
+# Build on every pull request. Build and deploy to S3 + CloudFront on every push to main.
+#
+# AWS login uses GitHub OIDC: no AWS keys are stored in GitHub.
+# The deploy job is skipped until these repository VARIABLES exist
+# (Settings > Secrets and variables > Actions > Variables):
+#   AWS_DEPLOY_ROLE_ARN, SITE_BUCKET, DISTRIBUTION_ID
+# They are printed by scripts/60-github-deployer.ps1 in the AWS CLI deploy lesson.
+
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm build
+        env:
+          SITE_URL: https://xhonibora.com
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 3
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write   # request the OIDC token
+      contents: read
+    env:
+      BUCKET: ${{ vars.SITE_BUCKET }}
+      DISTRIBUTION_ID: ${{ vars.DISTRIBUTION_ID }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: Log in to AWS with OIDC
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
+      # Hashed file names change on every build, so they can be cached for a year.
+      # Upload them first so new HTML never points at a missing asset.
+      - name: "Pass 1: hashed assets (immutable)"
+        run: >
+          aws s3 sync dist "s3://$BUCKET"
+          --exclude "*" --include "_astro/*" --include "fonts/*"
+          --cache-control "public,max-age=31536000,immutable"
+
+      - name: "Pass 2: pages, feeds, images (revalidate) + prune"
+        run: >
+          aws s3 sync dist "s3://$BUCKET"
+          --exclude "_astro/*" --exclude "fonts/*"
+          --cache-control "public,max-age=0,must-revalidate"
+          --delete
+
+      - name: "Pass 3: invalidate CloudFront"
+        run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*"
