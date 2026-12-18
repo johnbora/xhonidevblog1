@@ -11,7 +11,7 @@ tags: ["ai-agents", "orchestration", "cost-engineering", "node"]
 
 Most production AI agent prototypes fail for a mundane reason: teams pay frontier reasoning models to perform deterministic file loops, regex parsing, and template generation.
 
-Across `IVUDEA-OS`—my Git-synced knowledge base consolidating 16 legacy vaults and 2,177 technical PDFs—I enforce one operational law for every coding agent:
+Across `regnum-os`—my Git-synced knowledge base consolidating 16 legacy vaults and 2,177 technical PDFs—I enforce one operational law for every coding agent:
 
 > **Code handles volume, repetition, math, files, and formatting (`$0`).**
 > **LLMs handle ambiguity, judgment, architecture, and synthesis (`$$`).**

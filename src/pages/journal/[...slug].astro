@@ -6,7 +6,9 @@ import { formatStamp } from '@/lib/date';
 import { getJournalEntries } from '@/lib/journal';
 
 export async function getStaticPaths() {
-  const entries = await getJournalEntries();
+  const entries = (await getJournalEntries()).filter(
+    (e) => Boolean(e.data.image || e.data.video || e.data.youtubeId || e.data.tweetUrl),
+  );
   return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
 }
 
@@ -15,23 +17,17 @@ const { Content } = await render(entry);
 const { title, date, kind, summary, image, imageAlt, video, poster, youtubeId, tweetUrl, tools, tags } = entry.data;
 ---
 
-<BaseLayout title={title} headProps={{ title, description: summary, image: image ?? '/og/journal.png' }}>
-  <div class="container journal-single">
-    <p class="crumb mono"><a href="/journal/">&larr; Visual Journal</a></p>
-
+<BaseLayout title={title} breadcrumb={`/04_MEDIA/${entry.id.toUpperCase()}`} headProps={{ title, description: summary, image: image ?? '/og/journal.png' }}>
+  <div class="j-single">
     <header class="j-head">
       <div class="j-meta mono">
-        <span class="pill pill-brass">{kind}</span>
+        <span class="tag tag-amber">{kind}</span>
         <time datetime={date.toISOString()}>{formatStamp(date)}</time>
+        {tools.map((t) => <span class="tag">{t}</span>)}
+        {tags.map((t) => <span class="tag">#{t}</span>)}
       </div>
       <h1>{title}</h1>
       <p class="lead">{summary}</p>
-      {(tools.length > 0 || tags.length > 0) && (
-        <div class="chips">
-          {tools.map((t) => <span class="pill pill-accent">{t}</span>)}
-          {tags.map((t) => <span class="pill">#{t}</span>)}
-        </div>
-      )}
     </header>
 
     {video && (
@@ -62,75 +58,56 @@ const { title, date, kind, summary, image, imageAlt, video, poster, youtubeId, t
       <Content />
     </article>
 
-    <p class="back-row">
-      <a class="btn" href="/journal/">&larr; Back to Visual Journal</a>
-    </p>
+    <p class="back-row"><a class="btn" href="/journal/">&larr; Media Archive</a></p>
   </div>
 </BaseLayout>
 
 <style>
-  .journal-single {
+  .j-single {
     max-width: 860px;
   }
 
-  .crumb {
-    margin-bottom: 18px;
-    font-size: 12px;
-    color: var(--muted);
-  }
-
-  .crumb a {
-    text-decoration: none;
-  }
-
   .j-head {
-    margin-bottom: 28px;
-    padding-bottom: 22px;
-    border-bottom: 1px solid var(--border);
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-strong);
   }
 
   .j-meta {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
-    font-size: 12px;
+    gap: 6px;
+    font-size: 11px;
     color: var(--muted);
-    margin-bottom: 12px;
-  }
-
-  h1 {
-    font-size: clamp(28px, 4.5vw, 40px);
     margin-bottom: 10px;
   }
 
-  .lead {
-    font-size: 16.5px;
-    color: var(--ink-secondary);
+  h1 {
+    font-size: clamp(20px, 3vw, 28px);
+    text-transform: uppercase;
+    margin-bottom: 6px;
   }
 
-  .chips {
-    margin-top: 14px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+  .lead {
+    font-size: 14px;
+    color: var(--ink-secondary);
   }
 
   .media-frame,
   .embed-frame {
-    margin-bottom: 28px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    background: var(--surface);
+    margin-bottom: 22px;
+    border: 1px solid var(--border-strong);
+    background: #060709;
   }
 
-  .media-frame video,
-  .media-frame img {
+  .media-frame img,
+  .media-frame video {
     width: 100%;
     height: auto;
   }
 
   .back-row {
-    margin-top: 40px;
+    margin-top: 28px;
   }
 </style>

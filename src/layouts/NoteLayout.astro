@@ -13,22 +13,30 @@ export interface Props {
   next?: CollectionEntry<'notes'>;
 }
 
-const {
-  frontmatter: { title, description, pubDate, updatedDate, kicker, track, tags },
-  image,
-  headings = [],
-  prev,
-  next,
-} = Astro.props;
-
+const { frontmatter, image, headings = [], prev, next } = Astro.props;
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const crumb = frontmatter.cipherSeries && frontmatter.cipherBigram
+  ? `/03_WRITING/${frontmatter.cipherSeries}/${frontmatter.cipherBigram}`
+  : `/03_WRITING/${frontmatter.title.slice(0, 24).toUpperCase()}`;
 ---
 
-<BaseLayout title={title} headProps={{ title, description, image }}>
-  <div class="container article-shell">
+<BaseLayout title={frontmatter.title} breadcrumb={crumb} headProps={{ title: frontmatter.title, description: frontmatter.description, image }}>
+  <div class="article-grid">
     <div class="article-main">
-      <p class="crumb mono"><a href="/notes/">&larr; All Writing</a></p>
-      <NoteHeader {title} {description} {kicker} {pubDate} {updatedDate} {track} {tags} />
+      <NoteHeader
+        title={frontmatter.title}
+        description={frontmatter.description}
+        kicker={frontmatter.kicker}
+        pubDate={frontmatter.pubDate}
+        updatedDate={frontmatter.updatedDate}
+        track={frontmatter.track}
+        tags={frontmatter.tags}
+        cipherSeries={frontmatter.cipherSeries}
+        cipherBigram={frontmatter.cipherBigram}
+        cipherPos={frontmatter.cipherPos}
+        cipherTotal={frontmatter.cipherTotal}
+        specimenId={frontmatter.specimenId}
+      />
 
       <article class="prose">
         <slot />
@@ -38,84 +46,61 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
     </div>
 
     {toc.length > 0 && (
-      <aside class="article-toc" aria-label="On this page">
-        <div class="toc-inner">
-          <div class="toc-title mono">Contents</div>
-          <ol>
-            {toc.map((h) => (
-              <li class:list={[`d-${h.depth}`]}>
-                <a href={`#${h.slug}`}>{h.text}</a>
-              </li>
-            ))}
-          </ol>
-        </div>
+      <aside class="article-toc mono" aria-label="Contents">
+        <div class="toc-title">CONTENTS</div>
+        <ol>
+          {toc.map((h) => (
+            <li class:list={[`d-${h.depth}`]}>
+              <a href={`#${h.slug}`}>{h.text}</a>
+            </li>
+          ))}
+        </ol>
       </aside>
     )}
   </div>
 </BaseLayout>
 
 <style>
-  .article-shell {
+  .article-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 230px;
-    gap: 48px;
+    grid-template-columns: minmax(0, 1fr) 210px;
+    gap: 32px;
     align-items: start;
-  }
-
-  .crumb {
-    margin-bottom: 18px;
-    font-size: 12px;
-    color: var(--muted);
-  }
-
-  .crumb a {
-    text-decoration: none;
   }
 
   .article-toc {
     position: sticky;
-    top: calc(var(--nav-h) + 24px);
-  }
-
-  .toc-inner {
-    padding-left: 14px;
+    top: calc(var(--rail-h) + 18px);
+    padding-left: 12px;
     border-left: 1px solid var(--border);
+    font-size: 11px;
   }
 
   .toc-title {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
     color: var(--muted);
-    margin-bottom: 10px;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
   }
 
-  .toc-inner ol {
+  .article-toc ol {
     list-style: none;
     padding: 0;
     display: grid;
-    gap: 7px;
+    gap: 6px;
   }
 
-  .toc-inner a {
-    font-size: 12.5px;
-    line-height: 1.4;
+  .article-toc a {
     color: var(--muted);
     text-decoration: none;
   }
 
-  .toc-inner a:hover {
+  .article-toc a:hover {
     color: var(--accent);
   }
 
-  .toc-inner li.d-3 {
-    padding-left: 12px;
-    font-size: 12px;
-  }
-
   @media (width <= 960px) {
-    .article-shell {
-      grid-template-columns: minmax(0, 1fr);
+    .article-grid {
+      grid-template-columns: 1fr;
     }
 
     .article-toc {

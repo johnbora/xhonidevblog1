@@ -11,19 +11,28 @@ export interface Props {
   updatedDate?: Date;
   track?: TrackId;
   tags?: string[];
+  cipherSeries?: string;
+  cipherBigram?: string;
+  cipherPos?: number;
+  cipherTotal?: number;
+  specimenId?: string;
 }
 
-const { title, description, kicker, pubDate, updatedDate, track, tags = [] } = Astro.props;
+const { title, description, kicker, pubDate, updatedDate, track, tags = [], cipherSeries, cipherBigram, cipherPos, cipherTotal, specimenId } = Astro.props;
 ---
 
 <header class="note-header">
   <div class="note-meta mono">
-    {kicker && <span class="kicker">{kicker}</span>}
+    {cipherSeries && cipherBigram && (
+      <span class="tag tag-amber">
+        CIPHER RING · {cipherSeries} [{cipherBigram}{cipherPos && cipherTotal ? ` · ${String(cipherPos).padStart(2, '0')}/${String(cipherTotal).padStart(2, '0')}` : ''}]
+      </span>
+    )}
+    {kicker && <span class="tag">{kicker}</span>}
     {track && <TrackChip track={track} />}
     <time datetime={pubDate.toISOString()}>{formatStamp(pubDate)}</time>
-    {updatedDate && (
-      <span class="updated">Updated {formatStamp(updatedDate)}</span>
-    )}
+    {updatedDate && <span>REV {formatStamp(updatedDate)}</span>}
+    {specimenId && <a class="btn" href={`/?spec=${specimenId}`}>Mount Specimen &rarr;</a>}
   </div>
 
   <h1>{title}</h1>
@@ -31,46 +40,44 @@ const { title, description, kicker, pubDate, updatedDate, track, tags = [] } = A
 
   {tags.length > 0 && (
     <div class="note-tags">
-      {tags.map((tag) => (
-        <span class="pill">#{tag}</span>
-      ))}
+      {tags.map((t) => <span class="tag">#{t}</span>)}
     </div>
   )}
 </header>
 
 <style>
   .note-header {
-    max-width: 72ch;
-    margin-bottom: 32px;
-    padding-bottom: 24px;
-    border-bottom: 1px solid var(--border);
+    max-width: 74ch;
+    margin-bottom: 22px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border-strong);
   }
 
   .note-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    margin-bottom: 14px;
-    font-size: 12px;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 11px;
     color: var(--muted);
   }
 
   h1 {
-    font-size: clamp(28px, 4.5vw, 42px);
-    margin-bottom: 12px;
+    font-size: clamp(22px, 3.2vw, 30px);
+    text-transform: uppercase;
+    margin-bottom: 8px;
   }
 
   .lead {
-    font-size: 17px;
+    font-size: 14.5px;
     color: var(--ink-secondary);
-    line-height: 1.55;
   }
 
   .note-tags {
+    margin-top: 12px;
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 16px;
+    gap: 5px;
   }
 </style>

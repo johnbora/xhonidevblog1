@@ -1,7 +1,7 @@
 # Obsidian vault and DevOps Tracks (Vol. 1 & Vol. 2)
 
-Study notes and post drafts live inside the unified `IVUDEA-OS` Obsidian vault on Xhoni's PC:
-`C:\Users\xhoni\Vaults\IVUDEA-OS\20_Ventures\XhoniBora_Blog`. The site never reads the vault at build time.
+Study notes and post drafts live inside the unified `regnum-os` Obsidian vault on Xhoni's PC:
+`C:\Users\xhoni\Vaults\regnum-os\20_Ventures\XhoniBora_Blog`. The site never reads the vault at build time.
 `pnpm vault:publish` copies finished posts into this repo, and they are committed like any other change.
 
 ## Tracks
@@ -40,13 +40,13 @@ Set `done: true` on a track to tick its box on `/tracks/`.
 ## Publishing from the vault
 
 ```powershell
-# Defaults to C:\Users\xhoni\Vaults\IVUDEA-OS\20_Ventures\XhoniBora_Blog when present
+# Defaults to C:\Users\xhoni\Vaults\regnum-os\20_Ventures\XhoniBora_Blog when present
 pnpm vault:publish -- --dry-run   # print what would change
 pnpm vault:publish                # write src/content/notes/vault/<slug>.md and assets/
 pnpm vault:publish -- --prune     # also delete articles whose vault note is gone
 
 # Or override explicitly:
-$env:VAULT_DIR = "C:\Users\xhoni\Vaults\IVUDEA-OS\20_Ventures\XhoniBora_Blog"
+$env:VAULT_DIR = "C:\Users\xhoni\Vaults\regnum-os\20_Ventures\XhoniBora_Blog"
 ```
 
 Needs Node 22.6 or later (the script runs TypeScript with `--experimental-strip-types`).

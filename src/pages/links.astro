@@ -4,114 +4,123 @@ import linkGroups from '@/data/links.json';
 ---
 
 <BaseLayout
-  title="Links & Live Deployments"
+  title="Live Endpoints"
+  breadcrumb="/06_ENDPOINTS/NET"
   headProps={{
-    title: 'Links & Live Deployments',
-    description: 'Profiles, RSS feed, and live Vercel & GitHub Pages production deployments by Xhoni Bora.',
+    title: 'Live Endpoints',
+    description: 'Verified Vercel and GitHub Pages deployments, repositories, and RSS feed.',
     image: '/og/links.png',
   }}
 >
-  <div class="container links-page">
-    <header class="page-head">
-      <div class="kicker">Directory &amp; Endpoints</div>
-      <h1>Links &amp; Live Deployments</h1>
-      <p class="page-lead">
-        Direct links to profiles, feeds, and every live Vercel and GitHub Pages build referenced in the Proof-of-Work Ledger.
-      </p>
-    </header>
+  <header class="head-bar">
+    <div class="kicker">06_ENDPOINTS // LIVE DEPLOYMENTS &amp; PROFILES</div>
+    <h1>Verified Endpoints</h1>
+    <p class="sub">Clicking any deployment opens it inside the In-Workbench Preview Drawer so you never lose your spot. Ctrl/Cmd-click opens in a new tab.</p>
+  </header>
 
-    {linkGroups.map((group) => (
-      <section class="group">
-        <h2 class="group-title mono">{group.group}</h2>
-        <ul class="link-list">
-          {group.items.map((item) => {
-            const ext = item.url.startsWith('http');
-            return (
-              <li>
-                <a class="link-row" href={item.url} target={ext ? '_blank' : undefined} rel={ext ? 'noopener noreferrer' : undefined}>
-                  <div class="row-top">
-                    <span class="row-name">{item.name}</span>
-                    <span class="row-url mono">{item.url.replace(/^https?:\/\//, '')} {ext ? '↗' : '→'}</span>
-                  </div>
-                  <p>{item.description}</p>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-    ))}
-  </div>
+  {linkGroups.map((group) => (
+    <section class="ep-sec">
+      <div class="ep-bar mono">{group.group.toUpperCase()}</div>
+      <ul class="ep-list">
+        {group.items.map((item) => {
+          const isWebDeploy = item.url.startsWith('https://') && !item.url.includes('github.com/johnbora');
+          return (
+            <li>
+              <a
+                href={item.url}
+                data-preview-url={isWebDeploy ? item.url : undefined}
+                data-preview-title={isWebDeploy ? item.name : undefined}
+                target={!isWebDeploy && item.url.startsWith('http') ? '_blank' : undefined}
+                rel={!isWebDeploy && item.url.startsWith('http') ? 'noopener noreferrer' : undefined}
+              >
+                <span class="ep-name">{item.name}</span>
+                <span class="ep-desc">{item.description}</span>
+                <span class="ep-url mono">{item.url.replace(/^https?:\/\//, '')} {isWebDeploy ? '[PREVIEW]' : '↗'}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  ))}
 </BaseLayout>
 
 <style>
-  .links-page {
-    max-width: 860px;
+  .head-bar {
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border-strong);
   }
 
-  .page-head {
-    margin-bottom: 36px;
+  h1 {
+    font-size: 20px;
+    margin: 4px 0 6px;
   }
 
-  .page-head h1 {
-    font-size: clamp(28px, 4.5vw, 44px);
-    margin: 8px 0 12px;
-  }
-
-  .page-lead {
+  .sub {
+    font-size: 13px;
     color: var(--ink-secondary);
   }
 
-  .group + .group {
-    margin-top: 38px;
+  .ep-sec + .ep-sec {
+    margin-top: 20px;
   }
 
-  .group-title {
-    font-size: 12px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--accent-2);
-    margin-bottom: 12px;
+  .ep-bar {
+    padding: 6px 10px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-bottom: 0;
   }
 
-  .link-list {
+  .ep-list {
     list-style: none;
     padding: 0;
-    border-top: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
   }
 
-  .link-row {
+  .ep-list li a {
     display: grid;
-    gap: 4px;
-    padding: 15px 8px;
+    grid-template-columns: 220px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: baseline;
+    padding: 9px 10px;
     border-bottom: 1px solid var(--border);
     text-decoration: none;
+    font-size: 12.5px;
   }
 
-  .link-row:hover {
+  .ep-list li:last-child a {
+    border-bottom: 0;
+  }
+
+  .ep-list li a:hover {
     background: var(--surface);
   }
 
-  .row-top {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .row-name {
+  .ep-name {
     font-weight: 600;
-    font-size: 16px;
     color: var(--ink);
   }
 
-  .row-url {
-    font-size: 12px;
-    color: var(--accent);
+  .ep-desc {
+    color: var(--ink-secondary);
   }
 
-  .link-row p {
-    font-size: 14px;
-    color: var(--ink-secondary);
+  .ep-url {
+    font-size: 11px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  @media (width <= 860px) {
+    .ep-list li a {
+      grid-template-columns: 1fr;
+      gap: 3px;
+    }
   }
 </style>

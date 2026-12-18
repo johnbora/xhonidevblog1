@@ -1,219 +1,207 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import ProjectCard from '@/components/ProjectCard.astro';
 import { PROJECT_PILLARS } from '@/consts';
 import { getProjects } from '@/lib/projects';
 
 const projects = await getProjects();
-const liveCount = projects.filter((p) => Boolean(p.data.url)).length;
 ---
 
 <BaseLayout
-  title="Proof-of-Work Ledger"
+  title="Project Ledger"
+  breadcrumb="/02_LEDGER/INDEX.TBL"
   headProps={{
-    title: 'Proof-of-Work Ledger',
-    description: 'Verified Forward Deployed Engineer portfolio: custom MCP servers, full-stack Vercel deployments, enterprise workbenches, and interactive 3D systems.',
+    title: 'Project Ledger',
+    description: 'Verified engineering builds: MCP servers, production web systems, CAD/3D pipelines, and cloud infrastructure.',
     image: '/og/portfolio.png',
   }}
 >
-  <div class="container">
-    <header class="page-head">
-      <div class="kicker">Proof-of-Work Ledger</div>
-      <h1>Shipped Systems &amp; Architecture Dossiers</h1>
-      <p class="page-lead">
-        {projects.length} documented engineering builds across AI/MCP tooling, customer-embedded web platforms, interactive 3D, and cloud publishing—including <strong>{liveCount} live production URLs</strong>.
-      </p>
-
-      <div class="filter-bar" role="toolbar" aria-label="Filter projects by pillar">
-        <button type="button" class="filter-btn mono" data-filter="all" aria-pressed="true">
-          All ({projects.length})
-        </button>
-        {PROJECT_PILLARS.map((pillar) => {
-          const count = projects.filter((p) => p.data.pillar === pillar.id).length;
-          return (
-            <button type="button" class="filter-btn mono" data-filter={pillar.id} aria-pressed="false">
-              {pillar.label} ({count})
-            </button>
-          );
-        })}
-      </div>
-    </header>
-
-    <div class="projects-grid" id="projects-grid">
-      {projects.map((project) => (
-        <ProjectCard project={project} />
-      ))}
+  <header class="head-bar">
+    <div>
+      <div class="kicker">02_LEDGER // PROOF OF WORK</div>
+      <h1>Project Ledger ({projects.length})</h1>
     </div>
 
-    <section class="compact-ledger">
-      <div class="kicker">Quick Reference Index</div>
-      <h2>Full Project Ledger</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Project</th>
-              <th>Pillar</th>
-              <th>Year</th>
-              <th>Stack</th>
-              <th>Deployment</th>
+    <div class="filter-bar mono" role="toolbar" aria-label="Filter projects by pillar">
+      <button type="button" class="btn is-active" data-filter="all" aria-pressed="true">ALL ({projects.length})</button>
+      {PROJECT_PILLARS.map((pillar) => {
+        const count = projects.filter((p) => p.data.pillar === pillar.id).length;
+        return (
+          <button type="button" class="btn" data-filter={pillar.id} aria-pressed="false">
+            {pillar.short} ({count})
+          </button>
+        );
+      })}
+    </div>
+  </header>
+
+  <div class="table-wrap">
+    <table class="ledger-tbl" id="ledger-tbl">
+      <thead>
+        <tr class="mono">
+          <th>DOC</th>
+          <th>PROJECT</th>
+          <th>YEAR</th>
+          <th>PILLAR</th>
+          <th>VERIFIED PROOF</th>
+          <th>ACTION</th>
+        </tr>
+      </thead>
+      <tbody>
+        {projects.map((p) => {
+          const pillarObj = PROJECT_PILLARS.find((x) => x.id === p.data.pillar);
+          return (
+            <tr data-pillar={p.data.pillar}>
+              <td class="mono muted">{p.data.docCode ?? String(p.data.order).padStart(2, '0')}</td>
+              <td class="name-col">
+                <a href={`/portfolio/${p.id}/`}>{p.data.title}</a>
+                <div class="stack mono">{p.data.stack.join(' · ')}</div>
+              </td>
+              <td class="mono muted">{p.data.year}</td>
+              <td class="mono"><span class="tag">{pillarObj?.short ?? p.data.pillar}</span></td>
+              <td class="proof-col">{p.data.impact ?? p.data.description}</td>
+              <td class="mono act-col">
+                <a href={`/portfolio/${p.id}/`}>DOSSIER</a>
+                {p.data.specimenId && <a href={`/?spec=${p.data.specimenId}`} class="spec-a">[MOUNT]</a>}
+                {p.data.url && (
+                  <a href={p.data.url} data-preview-url={p.data.url} data-preview-title={p.data.title} class="live-a">PREVIEW ↗</a>
+                )}
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {projects.map((p) => {
-              const pillarObj = PROJECT_PILLARS.find((x) => x.id === p.data.pillar);
-              return (
-                <tr>
-                  <td><a href={`/portfolio/${p.id}/`} class="row-title">{p.data.title}</a></td>
-                  <td class="mono muted">{pillarObj?.short ?? p.data.pillar}</td>
-                  <td class="mono muted">{p.data.year}</td>
-                  <td class="muted">{p.data.stack.slice(0, 4).join(', ')}</td>
-                  <td class="mono">
-                    {p.data.url ? (
-                      <a href={p.data.url} target="_blank" rel="noopener noreferrer">Live ↗</a>
-                    ) : p.data.repo ? (
-                      <a href={p.data.repo} target="_blank" rel="noopener noreferrer">Repo ↗</a>
-                    ) : (
-                      <span class="muted">Private Lab</span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </section>
+          );
+        })}
+      </tbody>
+    </table>
   </div>
 </BaseLayout>
 
 <script>
-  const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
-  const cards = [...document.querySelectorAll<HTMLElement>('#projects-grid [data-pillar]')];
+  import { playKey } from '@/lib/kinetic';
 
-  buttons.forEach((btn) => {
+  const btns = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+  const rows = [...document.querySelectorAll<HTMLTableRowElement>('#ledger-tbl tbody tr')];
+
+  btns.forEach((btn) => {
     btn.addEventListener('click', () => {
+      playKey();
       const target = btn.dataset.filter || 'all';
-      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-      cards.forEach((c) => {
-        c.hidden = target !== 'all' && c.dataset.pillar !== target;
+      btns.forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      rows.forEach((r) => {
+        r.hidden = target !== 'all' && r.dataset.pillar !== target;
       });
     });
   });
 </script>
 
 <style>
-  .page-head {
-    max-width: 78ch;
-    margin-bottom: 32px;
+  .head-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-strong);
   }
 
-  .page-head h1 {
-    font-size: clamp(28px, 4.5vw, 44px);
-    margin: 8px 0 12px;
-  }
-
-  .page-lead {
-    font-size: 16.5px;
-    color: var(--ink-secondary);
-    margin-bottom: 22px;
+  h1 {
+    font-size: 20px;
+    margin-top: 4px;
   }
 
   .filter-bar {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .filter-btn {
-    padding: 7px 12px;
-    font-size: 12px;
-    color: var(--ink-secondary);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-  }
-
-  .filter-btn:hover {
-    border-color: var(--accent);
-    color: var(--ink);
-  }
-
-  .filter-btn[aria-pressed='true'] {
-    color: var(--bg);
-    background: var(--accent);
-    border-color: var(--accent);
-    font-weight: 600;
-  }
-
-  .projects-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
-  }
-
-  .projects-grid :global([hidden]) {
-    display: none;
-  }
-
-  .compact-ledger {
-    margin-top: 56px;
-    padding-top: 32px;
-    border-top: 1px solid var(--border);
-  }
-
-  .compact-ledger h2 {
-    font-size: 22px;
-    margin: 6px 0 16px;
+    gap: 5px;
   }
 
   .table-wrap {
     overflow-x: auto;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--surface);
-  }
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13.5px;
-  }
-
-  th,
-  td {
-    padding: 11px 14px;
-    text-align: left;
-    border-bottom: 1px solid var(--border);
-    white-space: nowrap;
-  }
-
-  th {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
+    border: 1px solid var(--border-strong);
     background: var(--bg-elevated);
   }
 
-  tbody tr:last-child td {
+  .ledger-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  .ledger-tbl th,
+  .ledger-tbl td {
+    padding: 9px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  .ledger-tbl th:last-child,
+  .ledger-tbl td:last-child {
+    border-right: 0;
+  }
+
+  .ledger-tbl tbody tr:last-child td {
     border-bottom: 0;
   }
 
-  .row-title {
+  .ledger-tbl tbody tr[hidden] {
+    display: none;
+  }
+
+  .ledger-tbl th {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    background: var(--bg);
+  }
+
+  .ledger-tbl tbody tr:hover {
+    background: var(--surface);
+  }
+
+  .name-col {
+    min-width: 200px;
+  }
+
+  .name-col a {
     font-weight: 600;
+    color: var(--ink);
     text-decoration: none;
+  }
+
+  .stack {
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  .proof-col {
+    min-width: 240px;
+    color: var(--ink-secondary);
+  }
+
+  .act-col {
+    white-space: nowrap;
+    font-size: 11px;
+    display: flex;
+    gap: 10px;
+  }
+
+  .act-col a {
+    text-decoration: none;
+  }
+
+  .spec-a,
+  .live-a {
+    color: var(--accent);
   }
 
   .muted {
     color: var(--muted);
-  }
-
-  @media (width <= 860px) {
-    .projects-grid {
-      grid-template-columns: 1fr;
-    }
   }
 </style>

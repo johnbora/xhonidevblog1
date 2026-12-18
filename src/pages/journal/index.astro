@@ -3,93 +3,80 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import { formatStamp } from '@/lib/date';
 import { getJournalEntries } from '@/lib/journal';
 
-const entries = await getJournalEntries();
+// Strict No-Fake-Placeholder Rule: only render entries that carry real visual media or embeds
+const entries = (await getJournalEntries()).filter(
+  (e) => Boolean(e.data.image || e.data.video || e.data.youtubeId || e.data.tweetUrl),
+);
 const kinds = ['render', 'video', 'study', 'photo', 'embed'] as const;
-const kindLabels: Record<(typeof kinds)[number], string> = {
-  render: '3D & Renders',
-  video: 'Video / Turntables',
-  study: 'UI & Shader Studies',
-  photo: 'Photography',
-  embed: 'YouTube & X Embeds',
-};
 ---
 
 <BaseLayout
-  title="Visual Journal"
+  title="Visual Media Archive"
+  breadcrumb="/04_MEDIA/PLATES"
   headProps={{
-    title: 'Visual Journal',
-    description: 'Visual field log of 3D renders, WebGL shader experiments, video turntables, UI architecture studies, and curated media embeds.',
+    title: 'Visual Media Archive',
+    description: 'Real 3D renders, VFX studies, posters, video turntables, and YouTube/X embeds.',
     image: '/og/journal.png',
   }}
 >
-  <div class="container">
-    <header class="page-head">
-      <div class="kicker">Visual Journal &amp; Media Plates</div>
-      <h1>Renders, Motion Studies &amp; Field Log</h1>
-      <p class="page-lead">
-        Full-color visual plates for 3D environments, shader experiments, `.mp4`/`.webm` turntables, UI architecture, and embedded YouTube or X/Twitter breakdowns.
-      </p>
-
-      <div class="filter-bar" role="toolbar" aria-label="Filter visual journal by type">
-        <button type="button" class="filter-btn mono" data-jfilter="all" aria-pressed="true">
-          All ({entries.length})
-        </button>
-        {kinds.map((k) => {
-          const count = entries.filter((e) => e.data.kind === k).length;
-          return count > 0 ? (
-            <button type="button" class="filter-btn mono" data-jfilter={k} aria-pressed="false">
-              {kindLabels[k]} ({count})
-            </button>
-          ) : null;
-        })}
-      </div>
-    </header>
-
-    <div class="journal-grid" id="journal-grid">
-      {entries.map((entry) => (
-        <a class="j-card" href={`/journal/${entry.id}/`} data-jkind={entry.data.kind}>
-          <div class="j-media" style={`aspect-ratio: ${entry.data.aspect.replace('/', ' / ')}`}>
-            {entry.data.video ? (
-              <video src={entry.data.video} poster={entry.data.poster} muted loop playsinline autoplay preload="metadata" />
-            ) : entry.data.image ? (
-              <img src={entry.data.image} alt={entry.data.imageAlt ?? entry.data.title} loading="lazy" decoding="async" />
-            ) : (
-              <div class="j-plate mono">
-                <span class="plate-kind">{entry.data.kind.toUpperCase()} PLATE</span>
-                <span class="plate-title">{entry.data.title}</span>
-                {entry.data.tools.length > 0 && (
-                  <span class="plate-tools">{entry.data.tools.join(' · ')}</span>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div class="j-body">
-            <div class="j-meta mono">
-              <span class="pill pill-brass">{entry.data.kind}</span>
-              <time datetime={entry.data.date.toISOString()}>{formatStamp(entry.data.date)}</time>
-            </div>
-            <h2>{entry.data.title}</h2>
-            <p>{entry.data.summary}</p>
-            {entry.data.tools.length > 0 && (
-              <div class="j-tools">
-                {entry.data.tools.map((t) => <span class="pill">{t}</span>)}
-              </div>
-            )}
-          </div>
-        </a>
-      ))}
+  <header class="head-bar">
+    <div>
+      <div class="kicker">04_MEDIA // REAL RENDERS, VFX &amp; EMBEDS</div>
+      <h1>Visual Media Archive ({entries.length})</h1>
     </div>
+
+    <div class="filter-bar mono" role="toolbar" aria-label="Filter media">
+      <button type="button" class="btn is-active" data-jfilter="all" aria-pressed="true">ALL ({entries.length})</button>
+      {kinds.map((k) => {
+        const count = entries.filter((e) => e.data.kind === k).length;
+        return count > 0 ? (
+          <button type="button" class="btn" data-jfilter={k} aria-pressed="false">{k.toUpperCase()} ({count})</button>
+        ) : null;
+      })}
+    </div>
+  </header>
+
+  <div class="media-grid" id="journal-grid">
+    {entries.map((entry) => (
+      <a class="plate-card" href={`/journal/${entry.id}/`} data-jkind={entry.data.kind}>
+        <div class="plate-frame" style={`aspect-ratio: ${entry.data.aspect.replace('/', ' / ')}`}>
+          {entry.data.video ? (
+            <video src={entry.data.video} poster={entry.data.poster} muted loop playsinline autoplay preload="metadata" />
+          ) : entry.data.image ? (
+            <img src={entry.data.image} alt={entry.data.imageAlt ?? entry.data.title} loading="lazy" decoding="async" />
+          ) : null}
+        </div>
+
+        <div class="plate-meta">
+          <div class="pm-top mono">
+            <span class="tag tag-amber">{entry.data.kind}</span>
+            <time datetime={entry.data.date.toISOString()}>{formatStamp(entry.data.date)}</time>
+          </div>
+          <h2>{entry.data.title}</h2>
+          <p>{entry.data.summary}</p>
+          {entry.data.tools.length > 0 && (
+            <div class="pm-tools mono">{entry.data.tools.join(' · ')}</div>
+          )}
+        </div>
+      </a>
+    ))}
   </div>
 </BaseLayout>
 
 <script>
+  import { playKey } from '@/lib/kinetic';
+
   const btns = [...document.querySelectorAll<HTMLButtonElement>('[data-jfilter]')];
   const cards = [...document.querySelectorAll<HTMLElement>('#journal-grid [data-jkind]')];
   btns.forEach((btn) => {
     btn.addEventListener('click', () => {
+      playKey();
       const target = btn.dataset.jfilter || 'all';
-      btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      btns.forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
       cards.forEach((c) => {
         c.hidden = target !== 'all' && c.dataset.jkind !== target;
       });
@@ -98,146 +85,97 @@ const kindLabels: Record<(typeof kinds)[number], string> = {
 </script>
 
 <style>
-  .page-head {
-    max-width: 72ch;
-    margin-bottom: 32px;
+  .head-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-strong);
   }
 
-  .page-head h1 {
-    font-size: clamp(28px, 4.5vw, 44px);
-    margin: 8px 0 12px;
-  }
-
-  .page-lead {
-    color: var(--ink-secondary);
-    margin-bottom: 20px;
+  h1 {
+    font-size: 20px;
+    margin-top: 4px;
   }
 
   .filter-bar {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 5px;
   }
 
-  .filter-btn {
-    padding: 7px 12px;
-    font-size: 12px;
-    color: var(--ink-secondary);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-  }
-
-  .filter-btn[aria-pressed='true'] {
-    color: var(--bg);
-    background: var(--accent);
-    border-color: var(--accent);
-    font-weight: 600;
-  }
-
-  .journal-grid {
+  .media-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
+    gap: 14px;
   }
 
-  .journal-grid :global([hidden]) {
+  .media-grid :global([hidden]) {
     display: none;
   }
 
-  .j-card {
+  .plate-card {
     display: flex;
     flex-direction: column;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    overflow: hidden;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
     text-decoration: none;
-    box-shadow: var(--shadow-card);
   }
 
-  .j-card:hover {
+  .plate-card:hover {
     border-color: var(--accent);
   }
 
-  .j-media {
+  .plate-frame {
     width: 100%;
-    background: var(--bg-elevated);
+    background: #060709;
     border-bottom: 1px solid var(--border);
     overflow: hidden;
   }
 
-  .j-media img,
-  .j-media video {
+  .plate-frame img,
+  .plate-frame video {
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
 
-  .j-plate {
-    width: 100%;
-    height: 100%;
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    background:
-      radial-gradient(circle at 80% 25%, var(--accent-soft), transparent 55%),
-      radial-gradient(circle at 20% 80%, var(--accent-2-soft), transparent 55%),
-      var(--bg-elevated);
-  }
-
-  .plate-kind {
-    font-size: 11px;
-    letter-spacing: 0.14em;
-    color: var(--accent);
-  }
-
-  .plate-title {
-    font-family: var(--font-display);
-    font-size: 20px;
-    color: var(--ink);
-  }
-
-  .plate-tools {
-    font-size: 11px;
-    color: var(--muted);
-  }
-
-  .j-body {
-    padding: 18px;
+  .plate-meta {
+    padding: 12px;
     display: grid;
-    gap: 8px;
-  }
-
-  .j-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 11.5px;
-    color: var(--muted);
-  }
-
-  .j-body h2 {
-    font-size: 18px;
-  }
-
-  .j-body p {
-    font-size: 14px;
-    color: var(--ink-secondary);
-    line-height: 1.55;
-  }
-
-  .j-tools {
-    margin-top: 4px;
-    display: flex;
-    flex-wrap: wrap;
     gap: 6px;
   }
 
-  @media (width <= 800px) {
-    .journal-grid {
+  .pm-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+
+  .plate-meta h2 {
+    font-size: 14px;
+    text-transform: uppercase;
+  }
+
+  .plate-meta p {
+    font-size: 12.5px;
+    color: var(--ink-secondary);
+  }
+
+  .pm-tools {
+    font-size: 10.5px;
+    color: var(--muted);
+    padding-top: 4px;
+    border-top: 1px solid var(--border);
+  }
+
+  @media (width <= 760px) {
+    .media-grid {
       grid-template-columns: 1fr;
     }
   }

@@ -1,458 +1,498 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import FieldCanvas from '@/components/FieldCanvas.astro';
-import ProjectCard from '@/components/ProjectCard.astro';
-import TrackChip from '@/components/TrackChip.astro';
-import { SITE_BRAND, SITE_DESCRIPTION, SITE_TITLE, TRACKS } from '@/consts';
+import LoudounDeckCad from '@/components/specimens/LoudounDeckCad.astro';
+import ThreeViewport from '@/components/specimens/ThreeViewport.astro';
+import SwitchgearTerminal from '@/components/specimens/SwitchgearTerminal.astro';
+import { PROJECT_PILLARS, SITE_BRAND, SITE_DESCRIPTION, SPECIMENS } from '@/consts';
 import { formatMonth } from '@/lib/date';
 import { getProjects } from '@/lib/projects';
 import { getNotes } from '@/lib/notes';
-import { getJournalEntries } from '@/lib/journal';
 
-const [projects, notes, journal] = await Promise.all([
-  getProjects(),
-  getNotes(),
-  getJournalEntries(),
-]);
-
-const featured = projects.filter((p) => p.data.featured).slice(0, 4);
-const liveCount = projects.filter((p) => Boolean(p.data.url)).length;
-const recentNotes = notes.slice(0, 5);
-const recentJournal = journal.slice(0, 3);
+const [projects, notes] = await Promise.all([getProjects(), getNotes()]);
 ---
 
-<BaseLayout title={SITE_BRAND} fullBleedHero headProps={{ title: SITE_BRAND, description: SITE_DESCRIPTION, image: '/og/index.png' }}>
-  <!-- HERO WITH PROCEDURAL WEBGL2 TOPOGRAPHIC FIELD -->
-  <section class="hero">
-    <FieldCanvas />
-    <div class="container hero-inner">
-      <div class="hero-copy">
-        <div class="hero-eyebrow">
-          <span class="pill pill-accent"><span class="status-dot"></span> Forward Deployed Engineer</span>
-          <span class="pill mono">AI Systems · Full-Stack · 3D</span>
-        </div>
-
-        <h1>
-          I build production AI tooling, messy enterprise integrations, and shipped web &amp; 3D systems.
-        </h1>
-
-        <p class="hero-sub">
-          I'm <strong>{SITE_TITLE}</strong>. I specialize in 0&rarr;1 customer-embedded engineering: custom Model Context Protocol (MCP) servers, cost-engineered multi-agent pipelines, high-density operator interfaces, and interactive WebGL/3D systems—shipped to live URLs.
-        </p>
-
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="/portfolio/">Explore Proof-of-Work Ledger &rarr;</a>
-          <a class="btn" href="/notes/">Read Architecture Notes</a>
-          <a class="btn" href="/journal/">Visual Journal</a>
-        </div>
-      </div>
-
-      <!-- LIVE PROOF TELEMETRY STRIP -->
-      <dl class="proof-strip">
-        <div class="proof-cell">
-          <dt class="mono">Shipped Projects</dt>
-          <dd class="mono">{projects.length} Dossiers</dd>
-          <span class="proof-note">{liveCount} live production URLs</span>
-        </div>
-        <div class="proof-cell">
-          <dt class="mono">Custom MCP Servers</dt>
-          <dd class="mono">2 Production</dd>
-          <span class="proof-note">OneNote Graph/COM + 3D Visual QA</span>
-        </div>
-        <div class="proof-cell">
-          <dt class="mono">Agent Economics</dt>
-          <dd class="mono">&gt;90% Saved</dd>
-          <span class="proof-note">5-Tier deterministic compute ladder</span>
-        </div>
-        <div class="proof-cell">
-          <dt class="mono">Cloud &amp; DevOps</dt>
-          <dd class="mono">{TRACKS.length} Tracks</dd>
-          <span class="proof-note">Vol. 1 Cloud + Vol. 2 Delivery/Sec</span>
-        </div>
-      </dl>
+<BaseLayout title={SITE_BRAND} breadcrumb="/01_SPECIMENS/RCD-STD-003" headProps={{ title: SITE_BRAND, description: SITE_DESCRIPTION, image: '/og/index.png' }}>
+  <!-- TIGHT 3-LINE SPECIALIST HEADER (ZERO MARKETING HERO) -->
+  <section class="id-strip mono">
+    <div class="id-line">
+      <strong class="id-name">XHONI BORA</strong>
+      <span class="sep">//</span>
+      <span>FORWARD DEPLOYED ENGINEER · VIRGINIA</span>
+      <span class="sep">//</span>
+      <span class="id-meta">AI TOOLING · FULL-STACK OPS · 3D &amp; CAD</span>
     </div>
+    <p class="id-summary">
+      Working specimens mounted directly below. Switch cartridges with tabs, left tree, or <code>/nRCD3</code> · <code>/n3D</code> · <code>/nTERM</code>. Toggle <code>SFX</code> in the top rail for mechanical audio feedback.
+    </p>
   </section>
 
-  <!-- FEATURED FDE CASE STUDIES -->
-  <section class="section">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <div class="kicker section-kicker">01 / Proof of Work</div>
-          <h2>Flagship Engineering Dossiers</h2>
-        </div>
-        <a class="more-link mono" href="/portfolio/">All {projects.length} projects &rarr;</a>
-      </div>
+  <!-- KINETIC SPECIMEN CARTRIDGE BAY -->
+  <section class="cartridge-bay" aria-label="Interactive proof-of-work specimens">
+    <div class="cart-tabs mono" role="tablist" aria-label="Mountable specimens">
+      {SPECIMENS.map((s, i) => (
+        <button
+          type="button"
+          role="tab"
+          class:list={['cart-tab', { 'is-mounted': i === 0 }]}
+          data-spec-tab={s.id}
+          aria-selected={i === 0 ? 'true' : 'false'}
+        >
+          <span class="ct-top">
+            <span class="ct-code">[{s.code}]</span>
+            <span class="ct-rev">{s.rev}</span>
+          </span>
+          <span class="ct-title">{s.label}</span>
+          <span class="ct-sub">{s.discipline}</span>
+        </button>
+      ))}
+    </div>
 
-      <div class="card-grid">
-        {featured.map((project) => (
-          <ProjectCard project={project} />
-        ))}
+    <div class="cart-stage" id="xb-cart-stage">
+      <div class="cart-slot" data-spec-panel="rcd3">
+        <LoudounDeckCad />
+      </div>
+      <div class="cart-slot" data-spec-panel="3d" hidden>
+        <ThreeViewport />
+      </div>
+      <div class="cart-slot" data-spec-panel="term" hidden>
+        <SwitchgearTerminal />
       </div>
     </div>
   </section>
 
-  <!-- FDE CAPABILITY MATRIX -->
-  <section class="section section-alt">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <div class="kicker section-kicker">02 / Capabilities</div>
-          <h2>Forward Deployed Engineering Stack</h2>
-        </div>
-        <span class="mono sub-hint">Built for ambiguous 0&rarr;1 customer delivery</span>
-      </div>
+  <!-- RAZOR-DENSE PROOF-OF-WORK LEDGER TABLE (ZERO FAKE KPI STRIP / ZERO GIMMICK LEDS) -->
+  <section class="ledger-sec">
+    <div class="sec-bar mono">
+      <span>02_LEDGER // SHIPPED SYSTEMS &amp; ARCHITECTURE DOSSIERS ({projects.length})</span>
+      <a href="/portfolio/">FILTERED VIEW &rarr;</a>
+    </div>
 
-      <div class="cap-grid">
-        <div class="cap-card">
-          <div class="cap-idx mono">P1</div>
-          <h3>AI Agent &amp; MCP Tooling</h3>
-          <p>Zero-dependency MCP servers, surgical DOM/format adapters for legacy enterprise tools (OneNote Graph &amp; Windows COM), headless visual QA agents, and Tier-0 deterministic pre-passes that slash LLM token spend.</p>
-        </div>
-        <div class="cap-card">
-          <div class="cap-idx mono">P2</div>
-          <h3>Production Full-Stack &amp; Ops</h3>
-          <p>End-to-end customer web platforms, serverless intake &amp; Postgres/Notion pipelines, Rust/Tauri local-first apps, and high-density SAP-inspired operator workbenches deployed on Vercel and Cloudflare.</p>
-        </div>
-        <div class="cap-card">
-          <div class="cap-idx mono">P3</div>
-          <h3>Interactive 3D &amp; Technical Art</h3>
-          <p>Custom WebGL2/GLSL shaders, Three.js + GSAP interactive ledgers, Blender-to-WebGL asset validation pipelines, and technical portfolio breakdowns.</p>
-        </div>
-        <div class="cap-card">
-          <div class="cap-idx mono">P4</div>
-          <h3>Cloud, DevOps &amp; Publishing</h3>
-          <p>AWS S3/CloudFront/OIDC, Vercel edge delivery, Cloudflare Workers/D1, automated Obsidian-to-Astro AST compilers, and structured 10-track cloud/security execution.</p>
-        </div>
-      </div>
+    <div class="table-wrap">
+      <table class="ledger-tbl">
+        <thead>
+          <tr class="mono">
+            <th>DOC</th>
+            <th>PROJECT</th>
+            <th>DOMAIN</th>
+            <th>PROOF / SPEC</th>
+            <th>ENDPOINT</th>
+          </tr>
+        </thead>
+        <tbody>
+          {projects.map((p) => {
+            const pillarObj = PROJECT_PILLARS.find((x) => x.id === p.data.pillar);
+            return (
+              <tr>
+                <td class="mono muted">{p.data.docCode ?? String(p.data.order).padStart(2, '0')}</td>
+                <td class="proj-cell">
+                  <a href={`/portfolio/${p.id}/`}>{p.data.title}</a>
+                  <span class="proj-stack mono">{p.data.stack.slice(0, 4).join(' · ')}</span>
+                </td>
+                <td class="mono muted">{pillarObj?.short ?? p.data.pillar}</td>
+                <td class="proof-cell">{p.data.impact ?? p.data.description}</td>
+                <td class="mono ep-cell">
+                  {p.data.specimenId ? (
+                    <button type="button" class="inline-cmd" data-jump-spec={p.data.specimenId}>[MOUNT]</button>
+                  ) : null}
+                  {p.data.url ? (
+                    <a
+                      href={p.data.url}
+                      data-preview-url={p.data.url}
+                      data-preview-title={p.data.title}
+                    >
+                      PREVIEW ↗
+                    </a>
+                  ) : p.data.repo ? (
+                    <a href={p.data.repo} target="_blank" rel="noopener noreferrer">REPO ↗</a>
+                  ) : (
+                    <a href={`/portfolio/${p.id}/`}>DOSSIER &rarr;</a>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   </section>
 
-  <!-- RECENT WRITING + VISUAL JOURNAL -->
-  <section class="section">
-    <div class="container split-grid">
-      <div>
-        <div class="section-head compact">
-          <div>
-            <div class="kicker section-kicker">03 / Writing</div>
-            <h2>Engineering Notes</h2>
-          </div>
-          <a class="more-link mono" href="/notes/">All notes &rarr;</a>
-        </div>
-
-        <ol class="ledger-list">
-          {recentNotes.map((note) => (
-            <li>
-              <a class="ledger-row" href={`/notes/${note.id}/`}>
-                <time class="mono" datetime={note.data.pubDate.toISOString()}>{formatMonth(note.data.pubDate)}</time>
-                <div class="ledger-main">
-                  <span class="ledger-title">{note.data.title}</span>
-                  {note.data.description && <span class="ledger-desc">{note.data.description}</span>}
-                </div>
-                {note.data.track && <TrackChip track={note.data.track} link={false} />}
-              </a>
-            </li>
-          ))}
-        </ol>
-      </div>
-
-      <div>
-        <div class="section-head compact">
-          <div>
-            <div class="kicker section-kicker">04 / Visual Journal</div>
-            <h2>Renders, Video &amp; Field Plates</h2>
-          </div>
-          <a class="more-link mono" href="/journal/">Open journal &rarr;</a>
-        </div>
-
-        <div class="journal-mini-list">
-          {recentJournal.map((entry) => (
-            <a class="j-mini" href={`/journal/${entry.id}/`}>
-              <div class="j-mini-meta mono">
-                <span class="pill pill-brass">{entry.data.kind}</span>
-                <time datetime={entry.data.date.toISOString()}>{formatMonth(entry.data.date)}</time>
-              </div>
-              <h4>{entry.data.title}</h4>
-              <p>{entry.data.summary}</p>
-            </a>
-          ))}
-        </div>
-      </div>
+  <!-- COMPACT WRITING & CIPHER INDEX -->
+  <section class="notes-sec">
+    <div class="sec-bar mono">
+      <span>03_WRITING // TECHNICAL NOTES &amp; CIPHER SERIES ({notes.length})</span>
+      <a href="/notes/">ALL WRITING &rarr;</a>
     </div>
+    <ol class="notes-tbl">
+      {notes.map((n) => (
+        <li>
+          <a href={`/notes/${n.id}/`}>
+            <span class="mono muted">{formatMonth(n.data.pubDate)}</span>
+            <span class="mono tag">{n.data.cipherBigram ? `${n.data.cipherSeries}:${n.data.cipherBigram}` : (n.data.kicker ?? 'NOTE')}</span>
+            <span class="nt-title">{n.data.title}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
   </section>
 </BaseLayout>
 
+<script>
+  import { loadMemory, playLatch, saveMemory, setTelemetryStatus } from '@/lib/kinetic';
+
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-spec-tab]')];
+  const panels = [...document.querySelectorAll<HTMLElement>('[data-spec-panel]')];
+  const stage = document.getElementById('xb-cart-stage');
+  const crumb = document.getElementById('xb-crumb');
+
+  const LABELS: Record<string, string> = {
+    rcd3: '/01_SPECIMENS/RCD-STD-003',
+    '3d': '/01_SPECIMENS/XB-3D-001',
+    term: '/01_SPECIMENS/CC-OPS-005',
+  };
+
+  function mountSpec(spec: string, silent = false) {
+    const valid = ['rcd3', '3d', 'term'].includes(spec) ? spec : 'rcd3';
+
+    tabs.forEach((t) => {
+      const on = t.dataset.specTab === valid;
+      t.classList.toggle('is-mounted', on);
+      t.setAttribute('aria-selected', String(on));
+    });
+
+    panels.forEach((p) => {
+      p.hidden = p.dataset.specPanel !== valid;
+    });
+
+    document.querySelectorAll<HTMLAnchorElement>('[data-tree-spec]').forEach((a) => {
+      a.classList.toggle('is-mounted', a.dataset.treeSpec === valid);
+    });
+
+    if (crumb) crumb.textContent = LABELS[valid] ?? '/01_SPECIMENS';
+
+    if (!silent) {
+      playLatch();
+      stage?.classList.remove('mount-snap');
+      void stage?.offsetWidth;
+      stage?.classList.add('mount-snap');
+      setTelemetryStatus(`MOUNTED ${LABELS[valid]} [OK]`);
+    }
+
+    // Persist in URL + sessionStorage memory
+    const u = new URL(location.href);
+    u.searchParams.set('spec', valid);
+    history.replaceState(null, '', u.toString());
+    saveMemory({ spec: valid });
+
+    window.dispatchEvent(new CustomEvent('xb-spec-visible', { detail: { spec: valid } }));
+  }
+
+  tabs.forEach((t) => {
+    t.addEventListener('click', () => {
+      if (t.dataset.specTab) mountSpec(t.dataset.specTab, false);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-jump-spec]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const s = btn.dataset.jumpSpec;
+      if (s) {
+        mountSpec(s, false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+  });
+
+  window.addEventListener('xb-mount-spec', (e) => {
+    const s = (e as CustomEvent<{ spec: string }>).detail?.spec;
+    if (s) mountSpec(s, false);
+  });
+
+  // Restore initial specimen from URL param or sessionStorage memory
+  const urlSpec = new URLSearchParams(location.search).get('spec');
+  const initial = urlSpec || loadMemory().spec || 'rcd3';
+  mountSpec(initial, true);
+</script>
+
 <style>
-  .hero {
-    position: relative;
-    overflow: hidden;
-    padding-block: clamp(52px, 8vw, 96px) clamp(36px, 5vw, 56px);
-    border-bottom: 1px solid var(--border);
+  .id-strip {
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    border-left: 3px solid var(--accent);
+    font-size: 11.5px;
   }
 
-  .hero-inner {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    gap: clamp(32px, 5vw, 48px);
-  }
-
-  .hero-copy {
-    max-width: 760px;
-  }
-
-  .hero-eyebrow {
+  .id-line {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-bottom: 20px;
-  }
-
-  .hero h1 {
-    font-size: clamp(32px, 5.2vw, 54px);
-    line-height: 1.08;
-    margin-bottom: 18px;
-  }
-
-  .hero-sub {
-    max-width: 64ch;
-    font-size: clamp(16px, 2vw, 18px);
-    line-height: 1.62;
+    margin-bottom: 5px;
     color: var(--ink-secondary);
-    margin-bottom: 26px;
   }
 
-  .hero-sub strong {
+  .id-name {
     color: var(--ink);
+    letter-spacing: 0.08em;
   }
 
-  .hero-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-
-  .proof-strip {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1px;
-    background: var(--border);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-  }
-
-  .proof-cell {
-    padding: 16px 18px;
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-    backdrop-filter: blur(8px);
-    display: grid;
-    gap: 3px;
-  }
-
-  .proof-cell dt {
-    font-size: 10.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
+  .sep,
+  .id-meta {
     color: var(--muted);
   }
 
-  .proof-cell dd {
-    font-size: 20px;
+  .id-summary {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--ink-secondary);
+  }
+
+  .id-summary code {
+    font-size: 11.5px;
+    color: var(--accent);
+  }
+
+  /* CARTRIDGE BAY */
+  .cartridge-bay {
+    margin-bottom: 24px;
+  }
+
+  .cart-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 1px solid var(--border-strong);
+    border-bottom: 0;
+    background: var(--bg);
+  }
+
+  .cart-tab {
+    padding: 9px 11px;
+    text-align: left;
+    border: 0;
+    border-right: 1px solid var(--border);
+    border-top: 2px solid transparent;
+    background: var(--bg-elevated);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    cursor: pointer;
+    display: grid;
+    gap: 2px;
+    transition: background-color 0.08s var(--snap), border-color 0.08s var(--snap), transform 0.06s var(--snap);
+  }
+
+  .cart-tab:last-child {
+    border-right: 0;
+  }
+
+  .cart-tab:hover {
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  .cart-tab:active {
+    transform: translateY(1px);
+  }
+
+  .cart-tab.is-mounted {
+    background: var(--surface);
+    color: var(--ink);
+    border-top-color: var(--accent);
+  }
+
+  .ct-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+  }
+
+  .ct-code {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .ct-rev {
+    color: var(--muted);
+  }
+
+  .ct-title {
+    font-size: 12px;
     font-weight: 600;
     color: var(--ink);
   }
 
-  .proof-note {
-    font-size: 12px;
+  .ct-sub {
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .cart-slot[hidden] {
+    display: none;
+  }
+
+  /* LEDGER & NOTES SECTIONS */
+  .ledger-sec,
+  .notes-sec {
+    margin-top: 22px;
+  }
+
+  .sec-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-bottom: 0;
+    font-size: 11px;
+    letter-spacing: 0.08em;
     color: var(--ink-secondary);
   }
 
-  .section {
-    padding-block: clamp(44px, 6vw, 72px);
-  }
-
-  .section-alt {
-    background: var(--bg-elevated);
-    border-block: 1px solid var(--border);
-  }
-
-  .section-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 24px;
-  }
-
-  .section-head.compact {
-    margin-bottom: 18px;
-  }
-
-  .section-head h2 {
-    font-size: clamp(22px, 3vw, 28px);
-    margin-top: 4px;
-  }
-
-  .more-link {
-    font-size: 12px;
-    font-weight: 600;
+  .sec-bar a {
     color: var(--accent);
     text-decoration: none;
   }
 
-  .sub-hint {
-    font-size: 12px;
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+  }
+
+  .ledger-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  .ledger-tbl th,
+  .ledger-tbl td {
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  .ledger-tbl th:last-child,
+  .ledger-tbl td:last-child {
+    border-right: 0;
+  }
+
+  .ledger-tbl tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .ledger-tbl th {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    background: var(--bg);
+  }
+
+  .ledger-tbl tbody tr:hover {
+    background: var(--surface);
+  }
+
+  .proj-cell {
+    min-width: 190px;
+  }
+
+  .proj-cell a {
+    display: block;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .proj-cell a:hover {
+    color: var(--accent);
+  }
+
+  .proj-stack {
+    display: block;
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .proof-cell {
+    color: var(--ink-secondary);
+    min-width: 240px;
+    font-size: 12.5px;
+  }
+
+  .ep-cell {
+    white-space: nowrap;
+    font-size: 11px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .ep-cell a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .inline-cmd {
+    border: 1px solid var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 1px 5px;
+    cursor: pointer;
+  }
+
+  .muted {
     color: var(--muted);
   }
 
-  .card-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
-  }
-
-  .cap-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-  }
-
-  .cap-card {
-    padding: 18px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    display: grid;
-    align-content: start;
-    gap: 8px;
-  }
-
-  .cap-idx {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--accent-2);
-  }
-
-  .cap-card h3 {
-    font-size: 16px;
-  }
-
-  .cap-card p {
-    font-size: 13.5px;
-    line-height: 1.55;
-    color: var(--ink-secondary);
-  }
-
-  .split-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    gap: 36px;
-    align-items: start;
-  }
-
-  .ledger-list {
+  .notes-tbl {
     list-style: none;
     padding: 0;
-    border-top: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
   }
 
-  .ledger-row {
+  .notes-tbl li a {
     display: grid;
-    grid-template-columns: 84px minmax(0, 1fr) auto;
-    gap: 14px;
+    grid-template-columns: 78px auto minmax(0, 1fr);
+    gap: 12px;
     align-items: baseline;
-    padding: 14px 4px;
+    padding: 9px 10px;
     border-bottom: 1px solid var(--border);
     text-decoration: none;
+    font-size: 13px;
   }
 
-  .ledger-row:hover {
+  .notes-tbl li:last-child a {
+    border-bottom: 0;
+  }
+
+  .notes-tbl li a:hover {
     background: var(--surface);
   }
 
-  .ledger-row time {
-    font-size: 12px;
-    color: var(--muted);
-  }
-
-  .ledger-main {
-    display: grid;
-    gap: 3px;
-  }
-
-  .ledger-title {
-    font-weight: 600;
-    font-size: 15px;
+  .nt-title {
     color: var(--ink);
+    font-weight: 500;
   }
 
-  .ledger-desc {
-    font-size: 13px;
-    color: var(--muted);
-    line-height: 1.45;
-  }
-
-  .journal-mini-list {
-    display: grid;
-    gap: 12px;
-  }
-
-  .j-mini {
-    padding: 15px 16px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    text-decoration: none;
-    display: grid;
-    gap: 6px;
-  }
-
-  .j-mini:hover {
-    border-color: var(--accent);
-  }
-
-  .j-mini-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 11px;
-    color: var(--muted);
-  }
-
-  .j-mini h4 {
-    font-size: 15px;
-    color: var(--ink);
-  }
-
-  .j-mini p {
-    font-size: 13px;
-    color: var(--ink-secondary);
-    line-height: 1.48;
-  }
-
-  @media (width <= 960px) {
-    .proof-strip,
-    .cap-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .card-grid,
-    .split-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  @media (width <= 560px) {
-    .proof-strip,
-    .cap-grid {
+  @media (width <= 760px) {
+    .cart-tabs {
       grid-template-columns: 1fr;
     }
 
-    .ledger-row {
+    .cart-tab {
+      border-right: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .notes-tbl li a {
       grid-template-columns: 1fr;
-      gap: 6px;
+      gap: 4px;
     }
   }
 </style>

@@ -5,125 +5,146 @@ import { formatStamp } from '@/lib/date';
 import { getNotes } from '@/lib/notes';
 
 const notes = await getNotes();
-const byYear = [...Map.groupBy(notes, (n) => n.data.pubDate.getUTCFullYear())];
 ---
 
 <BaseLayout
-  title="Engineering Writing"
+  title="Technical Writing"
+  breadcrumb="/03_WRITING/INDEX"
   headProps={{
-    title: 'Engineering Writing',
-    description: 'Architecture write-ups, AI systems engineering notes, and DevOps lab logs synced from Obsidian.',
+    title: 'Technical Writing',
+    description: 'Long-form engineering essays (3,500-5,000w Proof-of-Work standard), Two-Letter Cipher Ring series, and DevOps lab notes.',
     image: '/og/notes.png',
   }}
 >
-  <div class="container">
-    <header class="page-head">
-      <div class="kicker">Writing &amp; Field Notes</div>
-      <h1>Engineering Notes</h1>
-      <p class="page-lead">
-        Long-form technical write-ups on AI agent architecture, MCP tooling, cloud infrastructure, and lessons from building real production systems. Published directly from my Obsidian vault via <code>pnpm vault:publish</code>.
+  <header class="head-bar">
+    <div>
+      <div class="kicker">03_WRITING // PROOF-OF-WORK ESSAYS &amp; CIPHER RINGS</div>
+      <h1>Engineering Writing ({notes.length})</h1>
+      <p class="sub">
+        Synced from <code>regnum-os/20_Ventures/XhoniBora_Blog</code> via <code>pnpm vault:publish</code>. Full expertise essays target 3,500–5,000 words under the Proof-of-Work Standard and overlapping Two-Letter Ring Cipher framework.
       </p>
-    </header>
+    </div>
+  </header>
 
-    {byYear.map(([year, list]) => (
-      <section class="year-group">
-        <h2 class="year-label mono">{year}</h2>
-        <ol class="notes-list">
-          {list.map((note) => (
-            <li>
-              <a class="note-row" href={`/notes/${note.id}/`}>
-                <time class="mono" datetime={note.data.pubDate.toISOString()}>{formatStamp(note.data.pubDate)}</time>
-                <div class="note-main">
-                  <div class="note-top">
-                    {note.data.kicker && <span class="kicker">{note.data.kicker}</span>}
-                    {note.data.track && <TrackChip track={note.data.track} link={false} />}
-                  </div>
-                  <h3>{note.data.title}</h3>
-                  {note.data.description && <p>{note.data.description}</p>}
-                </div>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </section>
-    ))}
+  <div class="table-wrap">
+    <table class="notes-tbl">
+      <thead>
+        <tr class="mono">
+          <th>DATE</th>
+          <th>SERIES / TAG</th>
+          <th>TITLE &amp; SUMMARY</th>
+          <th>TRACK</th>
+        </tr>
+      </thead>
+      <tbody>
+        {notes.map((note) => (
+          <tr>
+            <td class="mono muted date-col">{formatStamp(note.data.pubDate)}</td>
+            <td class="mono">
+              {note.data.cipherSeries && note.data.cipherBigram ? (
+                <span class="tag tag-amber">{note.data.cipherSeries} · {note.data.cipherBigram}</span>
+              ) : (
+                <span class="tag">{note.data.kicker ?? 'NOTE'}</span>
+              )}
+            </td>
+            <td>
+              <a class="n-link" href={`/notes/${note.id}/`}>{note.data.title}</a>
+              {note.data.description && <div class="n-desc">{note.data.description}</div>}
+            </td>
+            <td>{note.data.track ? <TrackChip track={note.data.track} /> : <span class="mono muted">—</span>}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   </div>
 </BaseLayout>
 
 <style>
-  .page-head {
-    max-width: 70ch;
-    margin-bottom: 36px;
+  .head-bar {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-strong);
   }
 
-  .page-head h1 {
-    font-size: clamp(28px, 4.5vw, 44px);
-    margin: 8px 0 12px;
+  h1 {
+    font-size: 20px;
+    margin: 4px 0 6px;
   }
 
-  .page-lead {
+  .sub {
+    max-width: 74ch;
+    font-size: 13px;
     color: var(--ink-secondary);
-    font-size: 16px;
   }
 
-  .year-group + .year-group {
-    margin-top: 36px;
+  .sub code {
+    font-size: 11.5px;
+    color: var(--accent);
   }
 
-  .year-label {
-    font-size: 12px;
-    color: var(--accent-2);
-    letter-spacing: 0.12em;
-    margin-bottom: 10px;
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
   }
 
-  .notes-list {
-    list-style: none;
-    padding: 0;
-    border-top: 1px solid var(--border);
+  .notes-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
   }
 
-  .note-row {
-    display: grid;
-    grid-template-columns: 120px minmax(0, 1fr);
-    gap: 18px;
-    padding: 20px 10px;
+  .notes-tbl th,
+  .notes-tbl td {
+    padding: 9px 10px;
+    text-align: left;
     border-bottom: 1px solid var(--border);
-    text-decoration: none;
+    border-right: 1px solid var(--border);
+    vertical-align: top;
   }
 
-  .note-row:hover {
+  .notes-tbl th:last-child,
+  .notes-tbl td:last-child {
+    border-right: 0;
+  }
+
+  .notes-tbl tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .notes-tbl th {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    background: var(--bg);
+  }
+
+  .notes-tbl tbody tr:hover {
     background: var(--surface);
   }
 
-  .note-row time {
-    font-size: 12px;
+  .date-col {
+    white-space: nowrap;
+    font-size: 11.5px;
+  }
+
+  .n-link {
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .n-link:hover {
+    color: var(--accent);
+  }
+
+  .n-desc {
+    margin-top: 3px;
+    font-size: 12.5px;
     color: var(--muted);
-    padding-top: 3px;
   }
 
-  .note-top {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 6px;
-  }
-
-  .note-main h3 {
-    font-size: 20px;
-    margin-bottom: 6px;
-  }
-
-  .note-main p {
-    font-size: 14.5px;
-    color: var(--ink-secondary);
-    max-width: 64ch;
-  }
-
-  @media (width <= 640px) {
-    .note-row {
-      grid-template-columns: 1fr;
-      gap: 6px;
-    }
+  .muted {
+    color: var(--muted);
   }
 </style>

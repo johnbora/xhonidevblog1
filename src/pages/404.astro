@@ -2,14 +2,14 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="404 — Not Found" headProps={{ title: '404 — Not Found' }}>
-  <div class="container err-box">
-    <div class="kicker">HTTP 404</div>
-    <h1>Route not found.</h1>
-    <p>The page you requested does not exist on XhoniBora.com. Use the navigation above or press <kbd>⌘K</kbd> to jump anywhere.</p>
+<BaseLayout title="404 — Not Found" breadcrumb="/ERR/404" headProps={{ title: '404 — Not Found' }}>
+  <div class="err-box mono">
+    <div class="kicker">HTTP 404 // ROUTE NOT MOUNTED</div>
+    <h1>ADDRESS NOT FOUND</h1>
+    <p>Use the specialist folder tree, type a transaction code (<code>RCD3</code>, <code>3D</code>, <code>TERM</code>, <code>WORK</code>), or press <kbd>⌘K</kbd>.</p>
     <div class="actions">
-      <a class="btn btn-primary" href="/">Return Home</a>
-      <a class="btn" href="/portfolio/">Proof-of-Work Ledger</a>
+      <a class="btn btn-primary" href="/">Mount Workbench</a>
+      <a class="btn" href="/portfolio/">Project Ledger</a>
     </div>
   </div>
 </BaseLayout>
@@ -17,21 +17,25 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 <style>
   .err-box {
     max-width: 60ch;
-    padding-block: 48px;
+    padding: 20px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
   }
 
   h1 {
-    font-size: 38px;
-    margin: 8px 0 12px;
+    font-size: 22px;
+    margin: 8px 0 10px;
   }
 
   p {
+    font-family: var(--font-sans);
+    font-size: 13.5px;
     color: var(--ink-secondary);
-    margin-bottom: 24px;
+    margin-bottom: 18px;
   }
 
   .actions {
     display: flex;
-    gap: 10px;
+    gap: 8px;
   }
 </style>

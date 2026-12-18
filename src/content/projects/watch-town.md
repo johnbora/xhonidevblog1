@@ -3,6 +3,8 @@ title: "Watch Town"
 subtitle: "Interactive 3D pearlescent watch-time ledger built with Three.js and GSAP"
 description: "Real-time WebGL 3D experience featuring custom pearlescent material studies, dynamic lighting transitions, and choreographed camera motion powered by Three.js and GSAP."
 pillar: "spatial-3d"
+docCode: "WT-008"
+specimenId: "3d"
 year: 2026
 role: "3D & Creative Engineer"
 impact: "Live 60fps Three.js + GSAP WebGL build on GitHub Pages (200 OK)"

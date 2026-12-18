@@ -1,0 +1,426 @@
+---
+/**
+ * SPECIMEN 02 — XB-3D-001 (Lazy-Loaded Three.js GLB & Shader Pass Inspector)
+ * Dynamically imports Three.js + GLTFLoader + OrbitControls ONLY when mounted.
+ * Loads real /models/bora-mark.glb (91 KB) + procedural Watch-Town pearlescent calibre.
+ * Passes: PBR | WIREFRAME | NORMALS | CLAY + live FPS / TRIS / CAMERA telemetry.
+ */
+---
+
+<section class="v3d-shell" id="xb-3d-root">
+  <div class="spec-bar mono">
+    <div class="spec-id">
+      <span class="tag tag-amber">XB-3D-001</span>
+      <strong>THREE.JS GLB &amp; RENDER PASS INSPECTOR</strong>
+      <span class="spec-sub">LAZY-LOADED · BORA-MARK.GLB + WATCH-TOWN CALIBRE</span>
+    </div>
+    <div class="spec-bar-actions">
+      <button type="button" class="btn is-active" data-3d-asset="bora" aria-pressed="true">BORA-MARK.GLB (91 KB)</button>
+      <button type="button" class="btn" data-3d-asset="calibre" aria-pressed="false">PEARLESCENT CALIBRE</button>
+      <a class="btn" href="https://johnbora.github.io/watch-town/" data-preview-url="https://johnbora.github.io/watch-town/" data-preview-title="Watch Town 3D">Watch Town ↗</a>
+    </div>
+  </div>
+
+  <div class="v3d-toolbar mono">
+    <div class="pass-group">
+      <span class="lbl">PASS:</span>
+      <button type="button" class="btn is-active" data-3d-pass="pbr" aria-pressed="true">PBR</button>
+      <button type="button" class="btn" data-3d-pass="wire" aria-pressed="false">WIREFRAME</button>
+      <button type="button" class="btn" data-3d-pass="normal" aria-pressed="false">NORMALS</button>
+      <button type="button" class="btn" data-3d-pass="clay" aria-pressed="false">CLAY</button>
+    </div>
+    <div class="cam-group">
+      <button type="button" class="btn is-active" id="v3d-spin" aria-pressed="true">ORBIT: AUTO</button>
+      <button type="button" class="btn" id="v3d-reset">RESET CAM</button>
+    </div>
+  </div>
+
+  <div class="v3d-stage" id="v3d-stage">
+    <div class="v3d-overlay mono" id="v3d-loader">STANDBY — CLICK OR MOUNT TO INITIALIZE THREE.JS</div>
+    <div class="v3d-hud mono">
+      <span id="hud-asset">ASSET: BORA-MARK.GLB</span>
+      <span id="hud-tris">TRIS: --</span>
+      <span id="hud-fps">FPS: --</span>
+      <span id="hud-cam">AZ 000° EL 00°</span>
+    </div>
+    <div class="v3d-hint mono">DRAG TO ORBIT · SCROLL TO ZOOM</div>
+  </div>
+</section>
+
+<style>
+  .v3d-shell {
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+  }
+
+  .spec-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-strong);
+    font-size: 11.5px;
+  }
+
+  .spec-id {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .spec-sub {
+    color: var(--muted);
+    font-size: 10.5px;
+  }
+
+  .spec-bar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .v3d-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-elevated);
+    font-size: 11px;
+  }
+
+  .pass-group,
+  .cam-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .lbl {
+    color: var(--muted);
+    margin-right: 4px;
+  }
+
+  .v3d-stage {
+    position: relative;
+    height: clamp(340px, 54vh, 520px);
+    background:
+      radial-gradient(circle at 50% 45%, #161b22 0%, #090b0e 72%);
+    overflow: hidden;
+  }
+
+  .v3d-stage :global(canvas) {
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+    cursor: grab;
+  }
+
+  .v3d-stage :global(canvas:active) {
+    cursor: grabbing;
+  }
+
+  .v3d-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    font-size: 11.5px;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    background: rgba(10, 11, 12, 0.86);
+    pointer-events: none;
+  }
+
+  .v3d-overlay[hidden] {
+    display: none;
+  }
+
+  .v3d-hud {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 5px 8px;
+    font-size: 10.5px;
+    color: var(--ink-secondary);
+    background: rgba(10, 11, 12, 0.78);
+    border: 1px solid var(--border);
+    pointer-events: none;
+  }
+
+  .v3d-hint {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 2;
+    padding: 4px 8px;
+    font-size: 10px;
+    color: var(--muted);
+    background: rgba(10, 11, 12, 0.72);
+    border: 1px solid var(--border);
+    pointer-events: none;
+  }
+</style>
+
+<script>
+  import { loadMemory, playBreaker, playLatch, saveMemory, setTelemetryStatus } from '@/lib/kinetic';
+
+  const stage = document.getElementById('v3d-stage');
+  const loaderEl = document.getElementById('v3d-loader');
+  const hudAsset = document.getElementById('hud-asset');
+  const hudTris = document.getElementById('hud-tris');
+  const hudFps = document.getElementById('hud-fps');
+  const hudCam = document.getElementById('hud-cam');
+
+  let booted = false;
+  let activeAsset: 'bora' | 'calibre' = loadMemory().viewport3d?.asset ?? 'bora';
+  let activePass: 'pbr' | 'wire' | 'normal' | 'clay' = loadMemory().viewport3d?.pass ?? 'pbr';
+  let autoSpin = true;
+
+  async function bootThree() {
+    if (booted || !stage) return;
+    booted = true;
+    if (loaderEl) loaderEl.textContent = 'LOADING THREE.JS + BORA-MARK.GLB (91 KB)...';
+
+    const [THREE, { OrbitControls }, { GLTFLoader }] = await Promise.all([
+      import('three'),
+      import('three/examples/jsm/controls/OrbitControls.js'),
+      import('three/examples/jsm/loaders/GLTFLoader.js'),
+    ]);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, Math.max(stage.clientWidth, 1) / Math.max(stage.clientHeight, 1), 0.1, 100);
+    camera.position.set(2.4, 1.55, 3.3);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(stage.clientWidth, stage.clientHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    stage.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 1.5;
+    controls.maxDistance = 8.5;
+
+    // Architectural studio lighting (warm amber key + cool steel rim + subtle ground fill)
+    const amb = new THREE.AmbientLight(0xd6deeb, 0.55);
+    const key = new THREE.DirectionalLight(0xffb48a, 2.2);
+    key.position.set(4, 6, 4);
+    const rim = new THREE.DirectionalLight(0x7cc8ff, 1.6);
+    rim.position.set(-5, 3, -4);
+    const fill = new THREE.PointLight(0x6ee79c, 0.9, 12);
+    fill.position.set(0, -2.2, 2.2);
+    scene.add(amb, key, rim, fill);
+
+    // Subtle CAD floor reference grid
+    const grid = new THREE.GridHelper(8, 16, 0x3a424e, 0x1b2028);
+    grid.position.y = -1.15;
+    scene.add(grid);
+
+    const rootGroup = new THREE.Group();
+    scene.add(rootGroup);
+
+    // Pass materials
+    const pbrMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe3e7ee,
+      metalness: 0.55,
+      roughness: 0.22,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.12,
+      iridescence: 0.85,
+      iridescenceIOR: 1.35,
+    });
+    const wireMat = new THREE.MeshBasicMaterial({ color: 0xff7a3d, wireframe: true });
+    const normalMat = new THREE.MeshNormalMaterial({ flatShading: false });
+    const clayMat = new THREE.MeshStandardMaterial({ color: 0x9aa1ab, roughness: 0.85, metalness: 0.05 });
+
+    // Procedural Watch-Town Pearlescent Calibre study
+    function buildCalibreGroup() {
+      const g = new THREE.Group();
+      const outerBezel = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.14, 28, 84), pbrMat);
+      const innerRing = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.075, 22, 64), pbrMat);
+      innerRing.rotation.x = Math.PI / 3;
+      const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 2), pbrMat);
+      g.add(outerBezel, innerRing, core);
+
+      // 12 radial hour indices
+      const tickGeo = new THREE.BoxGeometry(0.04, 0.14, 0.05);
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const m = new THREE.Mesh(tickGeo, pbrMat);
+        m.position.set(Math.cos(a) * 0.86, Math.sin(a) * 0.86, 0.09);
+        m.rotation.z = a + Math.PI / 2;
+        g.add(m);
+      }
+      g.rotation.x = -0.35;
+      return g;
+    }
+
+    let boraGroup: import('three').Object3D | null = null;
+    const calibreGroup = buildCalibreGroup();
+
+    function applyPass(obj: import('three').Object3D) {
+      const mat = activePass === 'pbr' ? pbrMat : activePass === 'wire' ? wireMat : activePass === 'normal' ? normalMat : clayMat;
+      let tris = 0;
+      obj.traverse((child) => {
+        if ((child as import('three').Mesh).isMesh) {
+          const mesh = child as import('three').Mesh;
+          mesh.material = mat;
+          const geo = mesh.geometry;
+          if (geo.index) tris += geo.index.count / 3;
+          else if (geo.attributes.position) tris += geo.attributes.position.count / 3;
+        }
+      });
+      if (hudTris) hudTris.textContent = `TRIS: ${Math.round(tris).toLocaleString()}`;
+    }
+
+    function showAsset() {
+      rootGroup.clear();
+      const obj = activeAsset === 'bora' && boraGroup ? boraGroup : calibreGroup;
+      rootGroup.add(obj);
+      applyPass(obj);
+      if (hudAsset) hudAsset.textContent = `ASSET: ${activeAsset === 'bora' ? 'BORA-MARK.GLB' : 'PEARLESCENT CALIBRE'}`;
+      saveMemory({ viewport3d: { asset: activeAsset, pass: activePass } });
+    }
+
+    // Load real bora-mark.glb
+    const gltfLoader = new GLTFLoader();
+    try {
+      const gltf = await gltfLoader.loadAsync('/models/bora-mark.glb');
+      const model = gltf.scene;
+      const box = new THREE.Box3().setFromObject(model);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const s = 2.15 / maxDim;
+      model.scale.setScalar(s);
+      model.position.sub(center.multiplyScalar(s));
+      boraGroup = model;
+    } catch {
+      boraGroup = calibreGroup;
+    }
+
+    if (loaderEl) loaderEl.hidden = true;
+    showAsset();
+    setTelemetryStatus(`3D VIEWPORT READY · ${activeAsset.toUpperCase()} (${activePass.toUpperCase()})`);
+
+    // UI button bindings
+    document.querySelectorAll<HTMLButtonElement>('[data-3d-asset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeAsset = btn.dataset['3dAsset'] as 'bora' | 'calibre';
+        document.querySelectorAll<HTMLButtonElement>('[data-3d-asset]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        playLatch();
+        showAsset();
+        setTelemetryStatus(`3D ASSET MOUNTED: ${activeAsset.toUpperCase()}`);
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-3d-pass]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activePass = btn.dataset['3dPass'] as 'pbr' | 'wire' | 'normal' | 'clay';
+        document.querySelectorAll<HTMLButtonElement>('[data-3d-pass]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        playBreaker(true);
+        showAsset();
+        setTelemetryStatus(`RENDER PASS: ${activePass.toUpperCase()}`);
+      });
+    });
+
+    const spinBtn = document.getElementById('v3d-spin');
+    spinBtn?.addEventListener('click', () => {
+      autoSpin = !autoSpin;
+      spinBtn.textContent = autoSpin ? 'ORBIT: AUTO' : 'ORBIT: MANUAL';
+      spinBtn.classList.toggle('is-active', autoSpin);
+      spinBtn.setAttribute('aria-pressed', String(autoSpin));
+      playBreaker(autoSpin);
+    });
+
+    document.getElementById('v3d-reset')?.addEventListener('click', () => {
+      playLatch();
+      camera.position.set(2.4, 1.55, 3.3);
+      controls.target.set(0, 0, 0);
+      controls.update();
+    });
+
+    const ro = new ResizeObserver(() => {
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      if (w > 0 && h > 0) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+    });
+    ro.observe(stage);
+
+    let frames = 0;
+    let lastFps = performance.now();
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function tick(now: number) {
+      requestAnimationFrame(tick);
+      if (stage!.offsetParent === null) return; // pause when tab is hidden
+      if (autoSpin && !reduced) {
+        rootGroup.rotation.y += 0.0065;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+
+      frames++;
+      if (now - lastFps >= 500) {
+        const fps = Math.round((frames * 1000) / (now - lastFps));
+        if (hudFps) hudFps.textContent = `FPS: ${fps}`;
+        const az = ((Math.atan2(camera.position.x, camera.position.z) * 180) / Math.PI + 360) % 360;
+        const el = (Math.asin(Math.max(-1, Math.min(1, camera.position.y / camera.position.length()))) * 180) / Math.PI;
+        if (hudCam) hudCam.textContent = `AZ ${String(Math.round(az)).padStart(3, '0')}° EL ${Math.round(el)}°`;
+        frames = 0;
+        lastFps = now;
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // Sync initial button UI state
+  document.querySelectorAll<HTMLButtonElement>('[data-3d-asset]').forEach((b) => {
+    const on = b.dataset['3dAsset'] === activeAsset;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-3d-pass]').forEach((b) => {
+    const on = b.dataset['3dPass'] === activePass;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+
+  // Boot lazily as soon as specimen 3d is mounted or visible
+  window.addEventListener('xb-spec-visible', (e) => {
+    if ((e as CustomEvent<{ spec: string }>).detail?.spec === '3d') {
+      bootThree();
+    }
+  });
+  if (stage && stage.offsetParent !== null) {
+    bootThree();
+  }
+</script>

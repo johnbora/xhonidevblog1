@@ -11,266 +11,196 @@ export async function getStaticPaths() {
 
 const { project } = Astro.props;
 const { Content, headings } = await render(project);
-const { title, subtitle, description, pillar, year, role, impact, stack, url, repo, status, visibility, image, imageAlt } = project.data;
+const { title, docCode, subtitle, description, pillar, year, role, impact, stack, url, repo, specimenId, visibility, image, imageAlt } = project.data;
 const pillarObj = PROJECT_PILLARS.find((p) => p.id === pillar);
-const statusLabel = { live: 'Live Production', 'in-progress': 'Active Build', archived: 'Archived' } as const;
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const ogImage = /[^\x00-\x7F]/.test(title) ? '/og/portfolio.png' : `/og/work-${project.id}.png`;
 ---
 
-<BaseLayout title={title} headProps={{ title, description, image: ogImage }}>
-  <div class="container dossier-shell">
+<BaseLayout title={title} breadcrumb={`/02_LEDGER/${docCode ?? project.id.toUpperCase()}`} headProps={{ title, description, image: ogImage }}>
+  <div class="dossier-grid">
     <div class="dossier-main">
-      <p class="crumb mono"><a href="/portfolio/">&larr; Proof-of-Work Ledger</a></p>
-
       <header class="dossier-head">
-        <div class="dossier-badges">
-          <span class="pill pill-accent">{pillarObj?.label ?? pillar}</span>
-          <span class="pill">
-            <span class:list={['status-dot', status]}></span>
-            {statusLabel[status]}
-          </span>
-          {visibility === 'private-case-study' && <span class="pill">Private Codebase · Architecture Case Study</span>}
+        <div class="head-tags mono">
+          {docCode && <span class="tag tag-amber">{docCode}</span>}
+          <span class="tag">{pillarObj?.label ?? pillar}</span>
+          <span class="tag">{year}</span>
+          {visibility === 'private-case-study' && <span class="tag">PRIVATE REPO · ARCHITECTURE SPEC</span>}
         </div>
 
         <h1>{title}</h1>
         {subtitle && <p class="subtitle">{subtitle}</p>}
-        <p class="lead">{description}</p>
 
         {impact && (
-          <div class="impact-banner">
-            <span class="mono impact-kicker">VERIFIED PROOF / OUTCOME</span>
-            <p>{impact}</p>
+          <div class="proof-box mono">
+            <span class="p-lbl">VERIFIED SPEC //</span> {impact}
           </div>
         )}
 
-        <dl class="meta-grid">
-          <div>
-            <dt class="mono">Year</dt>
-            <dd class="mono">{year}</dd>
-          </div>
-          {role && (
-            <div>
-              <dt class="mono">Role</dt>
-              <dd>{role}</dd>
-            </div>
-          )}
-          <div class="wide">
-            <dt class="mono">Stack</dt>
-            <dd class="stack-row">
-              {stack.map((s) => <span class="pill">{s}</span>)}
-            </dd>
-          </div>
+        <dl class="meta-tbl mono">
+          {role && <div><dt>ROLE</dt><dd>{role}</dd></div>}
+          <div><dt>STACK</dt><dd>{stack.join(' · ')}</dd></div>
         </dl>
 
-        {(url || repo) && (
-          <div class="actions">
-            {url && <a class="btn btn-primary" href={url} target="_blank" rel="noopener noreferrer">Open Live Deployment ↗</a>}
-            {repo && <a class="btn" href={repo} target="_blank" rel="noopener noreferrer">View GitHub Repository ↗</a>}
-          </div>
-        )}
+        <div class="actions">
+          {specimenId && <a class="btn btn-primary" href={`/?spec=${specimenId}`}>Mount Live Specimen &rarr;</a>}
+          {url && (
+            <a class="btn btn-primary" href={url} data-preview-url={url} data-preview-title={title}>
+              Open Live Preview ↗
+            </a>
+          )}
+          {repo && <a class="btn" href={repo} target="_blank" rel="noopener noreferrer">Source Repo ↗</a>}
+          <a class="btn" href="/portfolio/">&larr; Ledger</a>
+        </div>
       </header>
 
       {image && (
-        <figure class="hero-shot">
-          <img src={image} alt={imageAlt ?? `Preview of ${title}`} loading="lazy" decoding="async" />
+        <figure class="shot">
+          <img src={image} alt={imageAlt ?? title} loading="lazy" decoding="async" />
         </figure>
       )}
 
       <article class="prose">
         <Content />
       </article>
-
-      <p class="back-row">
-        <a class="btn" href="/portfolio/">&larr; Back to Proof-of-Work Ledger</a>
-      </p>
     </div>
 
     {toc.length > 0 && (
-      <aside class="dossier-toc" aria-label="Case study sections">
-        <div class="toc-inner">
-          <div class="toc-title mono">Dossier Index</div>
-          <ol>
-            {toc.map((h) => (
-              <li class:list={[`d-${h.depth}`]}>
-                <a href={`#${h.slug}`}>{h.text}</a>
-              </li>
-            ))}
-          </ol>
-        </div>
+      <aside class="toc mono" aria-label="Sections">
+        <div class="toc-head">SECTIONS</div>
+        <ol>
+          {toc.map((h) => (
+            <li class:list={[`d-${h.depth}`]}><a href={`#${h.slug}`}>{h.text}</a></li>
+          ))}
+        </ol>
       </aside>
     )}
   </div>
 </BaseLayout>
 
 <style>
-  .dossier-shell {
+  .dossier-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 230px;
-    gap: 48px;
+    grid-template-columns: minmax(0, 1fr) 200px;
+    gap: 28px;
     align-items: start;
   }
 
-  .crumb {
-    margin-bottom: 18px;
-    font-size: 12px;
-    color: var(--muted);
-  }
-
-  .crumb a {
-    text-decoration: none;
-  }
-
   .dossier-head {
-    max-width: 72ch;
-    margin-bottom: 28px;
-    padding-bottom: 24px;
-    border-bottom: 1px solid var(--border);
+    max-width: 74ch;
+    padding-bottom: 18px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid var(--border-strong);
   }
 
-  .dossier-badges {
+  .head-tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 14px;
+    gap: 6px;
+    margin-bottom: 10px;
   }
 
   h1 {
-    font-size: clamp(28px, 4.5vw, 42px);
+    font-size: clamp(20px, 3vw, 28px);
+    text-transform: uppercase;
     margin-bottom: 6px;
   }
 
   .subtitle {
-    font-size: 15px;
-    color: var(--accent-2);
-    font-weight: 500;
+    color: var(--ink-secondary);
+    font-size: 14.5px;
     margin-bottom: 12px;
   }
 
-  .lead {
-    font-size: 17px;
-    color: var(--ink-secondary);
-    line-height: 1.55;
-  }
-
-  .impact-banner {
-    margin-top: 18px;
-    padding: 12px 15px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--accent-2);
-    border-radius: var(--radius-sm);
-  }
-
-  .impact-kicker {
-    display: block;
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    color: var(--accent-2);
-    margin-bottom: 4px;
-  }
-
-  .impact-banner p {
-    font-size: 14px;
-    color: var(--ink);
-  }
-
-  .meta-grid {
-    margin-top: 18px;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 20px;
-    padding: 14px 16px;
+  .proof-box {
+    padding: 8px 10px;
     background: var(--bg-elevated);
     border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-  }
-
-  .meta-grid .wide {
-    grid-column: 1 / -1;
-  }
-
-  dt {
-    font-size: 10.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--muted);
-    margin-bottom: 4px;
-  }
-
-  dd {
-    font-size: 14px;
+    border-left: 2px solid var(--accent-2);
+    font-size: 11.5px;
     color: var(--ink);
+    margin-bottom: 12px;
   }
 
-  .stack-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+  .p-lbl {
+    color: var(--accent-2);
+    font-weight: 600;
+  }
+
+  .meta-tbl {
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    margin-bottom: 14px;
+    font-size: 11.5px;
+  }
+
+  .meta-tbl > div {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .meta-tbl > div:last-child {
+    border-bottom: 0;
+  }
+
+  .meta-tbl dt {
+    color: var(--muted);
+  }
+
+  .meta-tbl dd {
+    color: var(--ink);
   }
 
   .actions {
-    margin-top: 18px;
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
   }
 
-  .hero-shot {
-    max-width: 72ch;
-    margin-bottom: 28px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    background: var(--surface);
+  .shot {
+    max-width: 74ch;
+    margin-bottom: 22px;
+    border: 1px solid var(--border-strong);
   }
 
-  .back-row {
-    margin-top: 40px;
-  }
-
-  .dossier-toc {
+  .toc {
     position: sticky;
-    top: calc(var(--nav-h) + 24px);
-  }
-
-  .toc-inner {
-    padding-left: 14px;
+    top: calc(var(--rail-h) + 18px);
+    padding-left: 12px;
     border-left: 1px solid var(--border);
-  }
-
-  .toc-title {
     font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--muted);
-    margin-bottom: 10px;
   }
 
-  .toc-inner ol {
+  .toc-head {
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+  }
+
+  .toc ol {
     list-style: none;
     padding: 0;
     display: grid;
-    gap: 7px;
+    gap: 6px;
   }
 
-  .toc-inner a {
-    font-size: 12.5px;
+  .toc a {
     color: var(--muted);
     text-decoration: none;
   }
 
-  .toc-inner a:hover {
+  .toc a:hover {
     color: var(--accent);
   }
 
   @media (width <= 960px) {
-    .dossier-shell {
+    .dossier-grid {
       grid-template-columns: 1fr;
     }
 
-    .dossier-toc {
+    .toc {
       display: none;
     }
   }

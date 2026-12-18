@@ -1,15 +1,15 @@
 /* ============================================================================
  * ARCHIVED THEME REFERENCES (NOT LOADED BY XHONIBORA.COM PRODUCTION)
  * Preserved from v2.0 design exploration for reuse across other ventures:
- *   1. instrument — IVUDEA Field Instrument (Dark Slate + Sea Glass + Brass)
- *   2. paper      — IVUDEA Drafting Paper (Warm Architectural Vellum Light)
+ *   1. instrument — Regnum Field Instrument (Dark Slate + Sea Glass + Brass)
+ *   2. paper      — Regnum Drafting Paper (Warm Architectural Vellum Light)
  *   3. monograph  — Swiss Editorial Monograph (Gallery Paper + Serif + Vermilion)
  *
  * Active production theme on XhoniBora.com is Telemetry (src/styles/global.css).
  * ============================================================================ */
 
-/* 1. INSTRUMENT — IVUDEA Field Instrument (Dark)
- * Best fit: Developer tools, IVUDEA-OS web companions, technical docs.
+/* 1. INSTRUMENT — Regnum Field Instrument (Dark)
+ * Best fit: Developer tools, regnum-os web companions, technical docs.
  * WebGL2 uniforms:
  *   bg:      vec3(0.043, 0.051, 0.063)  // #0b0d10
  *   accent:  vec3(0.459, 0.800, 0.737)  // #75ccbc (Sea Glass)
@@ -30,8 +30,8 @@
   --ink-secondary: #b2bcc9;
   --muted: #7f8b9c;
 
-  --accent: #75ccbc;        /* IVUDEA Sea Glass */
-  --accent-2: #dab464;      /* IVUDEA Brass Gold */
+  --accent: #75ccbc;        /* Sea Glass */
+  --accent-2: #dab464;      /* Brass Gold */
   --accent-3: #969cd0;      /* Soft Violet */
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
   --accent-2-soft: color-mix(in srgb, var(--accent-2) 14%, transparent);
@@ -49,7 +49,7 @@
   color-scheme: dark;
 }
 
-/* 2. PAPER — IVUDEA Drafting Paper (Warm Architectural Light)
+/* 2. PAPER — Regnum Drafting Paper (Warm Architectural Light)
  * Best fit: RoseCloud Design, architectural portfolios, client proposals.
  * WebGL2 uniforms:
  *   bg:      vec3(0.965, 0.957, 0.937)  // #f6f4ef

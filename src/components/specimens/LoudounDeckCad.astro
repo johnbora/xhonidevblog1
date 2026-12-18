@@ -1,0 +1,693 @@
+---
+/**
+ * SPECIMEN 01 — RCD-STD-003 (RoseCloud Design)
+ * Loudoun County, VA Residential Deck Prescriptive Checker, Permit Sketch S-1 & Plat Setback Tool.
+ * Pure vector CAD drafting sheet with live structural/code calculations and SVG export.
+ */
+---
+
+<section class="cad-shell" id="xb-cad-root">
+  <div class="spec-bar mono">
+    <div class="spec-id">
+      <span class="tag tag-amber">RCD-STD-003</span>
+      <strong>LOUDOUN CO. VA — DECK &amp; PERMIT SKETCH S-1</strong>
+      <span class="spec-sub">2021 VRC / LOUDOUN TYPICAL DECK DETAILS</span>
+    </div>
+    <div class="spec-bar-actions">
+      <button type="button" class="btn is-active" data-cad-mode="s1" aria-pressed="true">S-1 Framing Plan</button>
+      <button type="button" class="btn" data-cad-mode="plat" aria-pressed="false">Plat Setback</button>
+      <button type="button" class="btn" id="cad-export-svg">Export S-1 .SVG</button>
+      <a class="btn" href="https://rosecloud-web.vercel.app" data-preview-url="https://rosecloud-web.vercel.app" data-preview-title="RoseCloud Design">RoseCloud ↗</a>
+    </div>
+  </div>
+
+  <div class="cad-grid">
+    <!-- CONTROLS COLUMN -->
+    <div class="cad-controls mono">
+      <div class="ctrl-group">
+        <div class="ctrl-head">
+          <label for="cad-w">DECK WIDTH (ALONG HOUSE)</label>
+          <span class="val" id="cad-w-val">18 FT</span>
+        </div>
+        <input id="cad-w" type="range" min="8" max="32" step="1" value="18" />
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-head">
+          <label for="cad-d">DECK PROJECTION (DEPTH)</label>
+          <span class="val" id="cad-d-val">12 FT</span>
+        </div>
+        <input id="cad-d" type="range" min="6" max="20" step="1" value="12" />
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-head">
+          <label for="cad-h">ELEVATION ABOVE GRADE</label>
+          <span class="val" id="cad-h-val">4.5 FT</span>
+        </div>
+        <input id="cad-h" type="range" min="1" max="12" step="0.5" value="4.5" />
+      </div>
+
+      <div class="ctrl-row">
+        <div class="ctrl-label">JOIST SPACING</div>
+        <div class="seg-group">
+          <button type="button" class="btn" data-cad-oc="12" aria-pressed="false">12" OC</button>
+          <button type="button" class="btn is-active" data-cad-oc="16" aria-pressed="true">16" OC</button>
+          <button type="button" class="btn" data-cad-oc="24" aria-pressed="false">24" OC</button>
+        </div>
+      </div>
+
+      <div class="ctrl-row">
+        <div class="ctrl-label">ATTACHMENT</div>
+        <div class="seg-group">
+          <button type="button" class="btn is-active" data-cad-att="ledger" aria-pressed="true">LEDGER</button>
+          <button type="button" class="btn" data-cad-att="free" aria-pressed="false">FREESTANDING</button>
+        </div>
+      </div>
+
+      <div class="ctrl-row">
+        <div class="ctrl-label">STAIR FLIGHT</div>
+        <div class="seg-group">
+          <button type="button" class="btn is-active" data-cad-stairs="1" aria-pressed="true">INCLUDE STAIRS</button>
+          <button type="button" class="btn" data-cad-stairs="0" aria-pressed="false">NONE</button>
+        </div>
+      </div>
+
+      <!-- Plat setback sliders shown in Plat mode -->
+      <div class="plat-only" id="cad-plat-controls" hidden>
+        <div class="ctrl-group">
+          <div class="ctrl-head">
+            <label for="cad-sb-rear">REAR LOT LINE OFFSET</label>
+            <span class="val" id="cad-sb-rear-val">34 FT</span>
+          </div>
+          <input id="cad-sb-rear" type="range" min="14" max="50" step="1" value="34" />
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-head">
+            <label for="cad-sb-side">SIDE LOT OFFSET</label>
+            <span class="val" id="cad-sb-side-val">14 FT</span>
+          </div>
+          <input id="cad-sb-side" type="range" min="4" max="24" step="1" value="14" />
+        </div>
+      </div>
+
+      <!-- LIVE LOUDOUN VA CODE MATRIX -->
+      <div class="code-box">
+        <div class="code-box-head">LOUDOUN CO. PRESCRIPTIVE OUTPUT</div>
+        <dl class="code-table" id="cad-readout">
+          <div><dt>AREA</dt><dd id="out-area">216 SQ FT</dd></div>
+          <div><dt>JOIST SPEC</dt><dd id="out-joist">2x8 SYP #2 @ 16" OC</dd></div>
+          <div><dt>GIRDER BEAM</dt><dd id="out-beam">(2) 2x10 SYP #2</dd></div>
+          <div><dt>POSTS / FOOTINGS</dt><dd id="out-posts">3x 6x6 · Ø18" x 24" FROST</dd></div>
+          <div><dt>GUARDRAIL</dt><dd id="out-guard">REQ · 36" MIN HEIGHT</dd></div>
+          <div><dt>STAIRS</dt><dd id="out-stairs">8 RISERS @ 6.75"</dd></div>
+          <div><dt>PERMIT STATUS</dt><dd id="out-permit">PERMIT REQUIRED</dd></div>
+          <div><dt>SETBACK CHECK</dt><dd id="out-setback">PASS (22' REAR / 14' SIDE)</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <!-- DRAFTING SHEET VIEWPORT -->
+    <div class="cad-canvas-wrap">
+      <svg id="cad-svg" viewBox="0 0 760 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interactive Loudoun County Deck Permit Sketch S-1"></svg>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cad-shell {
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+  }
+
+  .spec-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-strong);
+    font-size: 11.5px;
+  }
+
+  .spec-id {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .spec-sub {
+    color: var(--muted);
+    font-size: 10.5px;
+  }
+
+  .spec-bar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .cad-grid {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+
+  .cad-controls {
+    padding: 12px;
+    border-right: 1px solid var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-size: 11px;
+    background: var(--bg-elevated);
+  }
+
+  .ctrl-group {
+    display: grid;
+    gap: 5px;
+  }
+
+  .ctrl-head {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+  }
+
+  .ctrl-head .val {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    height: 4px;
+    background: var(--border);
+  }
+
+  .ctrl-row {
+    display: grid;
+    gap: 5px;
+  }
+
+  .ctrl-label {
+    color: var(--muted);
+    font-size: 10.5px;
+  }
+
+  .seg-group {
+    display: flex;
+    gap: 4px;
+  }
+
+  .seg-group .btn {
+    flex: 1;
+    padding: 5px 6px;
+    font-size: 10.5px;
+  }
+
+  .code-box {
+    margin-top: auto;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  .code-box-head {
+    padding: 5px 8px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .code-table {
+    display: grid;
+  }
+
+  .code-table > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 10.5px;
+  }
+
+  .code-table > div:last-child {
+    border-bottom: 0;
+  }
+
+  .code-table dt {
+    color: var(--muted);
+  }
+
+  .code-table dd {
+    color: var(--ink);
+    text-align: right;
+    font-weight: 600;
+  }
+
+  .code-table dd.fail {
+    color: var(--err);
+  }
+
+  .code-table dd.pass {
+    color: var(--accent-2);
+  }
+
+  .cad-canvas-wrap {
+    padding: 12px;
+    background: #080a0d;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+
+  #cad-svg {
+    width: 100%;
+    height: auto;
+    max-height: 540px;
+    border: 1px solid var(--border);
+    background: #0a0d12;
+  }
+
+  @media (width <= 860px) {
+    .cad-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .cad-controls {
+      border-right: 0;
+      border-bottom: 1px solid var(--border-strong);
+      order: 2;
+    }
+
+    .cad-canvas-wrap {
+      order: 1;
+      padding: 8px;
+    }
+  }
+</style>
+
+<script>
+  import { loadMemory, playBreaker, playDetent, playLatch, saveMemory, setTelemetryStatus } from '@/lib/kinetic';
+
+  const svg = document.getElementById('cad-svg') as SVGSVGElement | null;
+  if (svg) {
+    const wEl = document.getElementById('cad-w') as HTMLInputElement;
+    const dEl = document.getElementById('cad-d') as HTMLInputElement;
+    const hEl = document.getElementById('cad-h') as HTMLInputElement;
+    const sbRearEl = document.getElementById('cad-sb-rear') as HTMLInputElement;
+    const sbSideEl = document.getElementById('cad-sb-side') as HTMLInputElement;
+    const platControls = document.getElementById('cad-plat-controls');
+
+    const mem = loadMemory().cad;
+    const url = new URLSearchParams(location.search);
+
+    const state = {
+      w: Number(url.get('w')) || mem?.w || 18,
+      d: Number(url.get('d')) || mem?.d || 12,
+      h: Number(url.get('h')) || mem?.h || 4.5,
+      oc: Number(url.get('oc')) || mem?.oc || 16,
+      att: ((url.get('att') as 'ledger' | 'free') || mem?.att || 'ledger'),
+      stairs: mem?.stairs ?? true,
+      mode: ((url.get('cadMode') as 's1' | 'plat') || mem?.mode || 's1'),
+      setbackRear: mem?.setbackRear ?? 34,
+      setbackSide: mem?.setbackSide ?? 14,
+    };
+
+    wEl.value = String(state.w);
+    dEl.value = String(state.d);
+    hEl.value = String(state.h);
+    sbRearEl.value = String(state.setbackRear);
+    sbSideEl.value = String(state.setbackSide);
+
+    // Real Loudoun County VA prescriptive sizing logic (SYP #2, 40 psf LL + 10 psf DL)
+    function computeCode() {
+      const area = state.w * state.d;
+      const cantilever = state.d >= 10 ? 2 : 1.5;
+      const joistSpan = state.d - cantilever;
+
+      let joistSize = '2x6';
+      const maxSpan2x6 = state.oc === 12 ? 9.5 : state.oc === 16 ? 8.5 : 7.0;
+      const maxSpan2x8 = state.oc === 12 ? 12.5 : state.oc === 16 ? 11.2 : 9.2;
+      const maxSpan2x10 = state.oc === 12 ? 15.8 : state.oc === 16 ? 14.0 : 11.5;
+
+      if (joistSpan <= maxSpan2x6) joistSize = '2x6';
+      else if (joistSpan <= maxSpan2x8) joistSize = '2x8';
+      else if (joistSpan <= maxSpan2x10) joistSize = '2x10';
+      else joistSize = '2x12';
+
+      const postCount = Math.max(2, Math.ceil(state.w / 8) + 1);
+      const beamSpan = state.w / (postCount - 1);
+      const beamSpec = beamSpan > 7 || state.d > 14 ? '(3) 2x10 SYP #2' : '(2) 2x10 SYP #2';
+      const footingRows = state.att === 'free' ? 2 : 1;
+      const totalPosts = postCount * footingRows;
+      const tribArea = beamSpan * (state.d / 2);
+      const footDia = tribArea > 65 ? 21 : tribArea > 45 ? 18 : 16;
+
+      const guardReq = state.h >= 2.5; // 30 inches = 2.5 ft
+      const risers = Math.max(2, Math.ceil((state.h * 12) / 7.75));
+      const actualRise = ((state.h * 12) / risers).toFixed(2);
+      const permitReq = area > 256 || guardReq || state.att === 'ledger';
+
+      const rearRemaining = state.setbackRear - state.d;
+      const rearPass = rearRemaining >= 15; // Loudoun R-1/R-2 typical 15' deck projection rear min
+      const sidePass = state.setbackSide >= 8;
+
+      return {
+        area, cantilever, joistSpan, joistSize, postCount, totalPosts,
+        footingRows, beamSpec, footDia, guardReq, risers, actualRise,
+        permitReq, rearRemaining, rearPass, sidePass,
+      };
+    }
+
+    function render() {
+      const c = computeCode();
+
+      document.getElementById('cad-w-val')!.textContent = `${state.w} FT`;
+      document.getElementById('cad-d-val')!.textContent = `${state.d} FT`;
+      document.getElementById('cad-h-val')!.textContent = `${state.h.toFixed(1)} FT`;
+      document.getElementById('cad-sb-rear-val')!.textContent = `${state.setbackRear} FT`;
+      document.getElementById('cad-sb-side-val')!.textContent = `${state.setbackSide} FT`;
+
+      document.getElementById('out-area')!.textContent = `${c.area} SQ FT`;
+      document.getElementById('out-joist')!.textContent = `${c.joistSize} SYP #2 @ ${state.oc}" OC`;
+      document.getElementById('out-beam')!.textContent = `${c.footingRows}x ${c.beamSpec}`;
+      document.getElementById('out-posts')!.textContent = `${c.totalPosts}x 6x6 · Ø${c.footDia}" x 24"`;
+
+      const guardEl = document.getElementById('out-guard')!;
+      guardEl.textContent = c.guardReq ? 'REQ · 36" GUARDRAIL' : 'OPTIONAL (<30" GRADE)';
+      guardEl.className = c.guardReq ? 'pass' : '';
+
+      document.getElementById('out-stairs')!.textContent = state.stairs ? `${c.risers} RISERS @ ${c.actualRise}"` : 'OMITTED';
+
+      const permEl = document.getElementById('out-permit')!;
+      permEl.textContent = c.permitReq ? 'PERMIT REQ (VRC)' : 'EXEMPT (<256 SF & <30")';
+
+      const sbEl = document.getElementById('out-setback')!;
+      const ok = c.rearPass && c.sidePass;
+      sbEl.textContent = ok
+        ? `PASS (${c.rearRemaining}' REAR / ${state.setbackSide}' SIDE)`
+        : `ENCROACHMENT (${c.rearRemaining}' REAR / ${state.setbackSide}' SIDE)`;
+      sbEl.className = ok ? 'pass' : 'fail';
+
+      if (platControls) platControls.hidden = state.mode !== 'plat';
+
+      if (state.mode === 's1') drawS1(c);
+      else drawPlat(c);
+
+      saveMemory({ cad: { ...state } });
+    }
+
+    function drawS1(c: ReturnType<typeof computeCode>) {
+      const scale = Math.min(440 / state.w, 240 / state.d, 20);
+      const dw = state.w * scale;
+      const dd = state.d * scale;
+      const ox = (760 - dw) / 2;
+      const oy = 112;
+      const beamY = oy + dd - c.cantilever * scale;
+      const innerBeamY = oy + 1.5 * scale;
+
+      // Joist lines
+      const joistCount = Math.floor((state.w * 12) / state.oc);
+      let joistsSvg = '';
+      for (let i = 1; i < joistCount; i++) {
+        const jx = ox + (i * state.oc / 12) * scale;
+        if (jx < ox + dw - 2) {
+          joistsSvg += `<line x1="${jx.toFixed(1)}" y1="${oy}" x2="${jx.toFixed(1)}" y2="${(oy + dd).toFixed(1)}" stroke="#385678" stroke-width="1" stroke-dasharray="3 2"/>`;
+        }
+      }
+
+      // Posts + Footings
+      let postsSvg = '';
+      const rows = state.att === 'free' ? [innerBeamY, beamY] : [beamY];
+      for (const ry of rows) {
+        postsSvg += `<rect x="${ox - 4}" y="${ry - 4}" width="${dw + 8}" height="8" fill="none" stroke="#ff7a3d" stroke-width="1.6"/>`;
+        for (let i = 0; i < c.postCount; i++) {
+          const px = ox + 12 + (i * (dw - 24)) / Math.max(1, c.postCount - 1);
+          const fr = Math.max(7, (c.footDia / 24) * scale * 0.75);
+          postsSvg += `
+            <circle cx="${px.toFixed(1)}" cy="${ry.toFixed(1)}" r="${fr.toFixed(1)}" fill="none" stroke="#6ee79c" stroke-width="1.2" stroke-dasharray="3 2"/>
+            <rect x="${(px - 4).toFixed(1)}" y="${(ry - 4).toFixed(1)}" width="8" height="8" fill="#0a0d12" stroke="#eceae4" stroke-width="1.3"/>
+          `;
+        }
+      }
+
+      // Stairs
+      let stairsSvg = '';
+      if (state.stairs) {
+        const sw = Math.min(4 * scale, dw * 0.45);
+        const sd = Math.min(c.risers * 0.85 * scale, 78);
+        const sx = ox + dw - sw - 12;
+        const sy = oy + dd;
+        let treads = '';
+        const tCount = Math.min(c.risers, 10);
+        for (let t = 1; t < tCount; t++) {
+          const ty = sy + (t * sd) / tCount;
+          treads += `<line x1="${sx}" y1="${ty.toFixed(1)}" x2="${sx + sw}" y2="${ty.toFixed(1)}" stroke="#8db3ff" stroke-width="1"/>`;
+        }
+        stairsSvg = `
+          <rect x="${sx}" y="${sy}" width="${sw}" height="${sd}" fill="#101824" stroke="#8db3ff" stroke-width="1.4"/>
+          ${treads}
+          <line x1="${sx + sw / 2}" y1="${sy + 4}" x2="${sx + sw / 2}" y2="${sy + sd - 4}" stroke="#ff7a3d" stroke-width="1.2"/>
+          <text x="${sx + sw + 6}" y="${sy + sd / 2 + 4}" fill="#8db3ff" font-family="IBM Plex Mono" font-size="9.5">DN ${c.risers}R</text>
+        `;
+      }
+
+      svg!.innerHTML = `
+        <defs>
+          <pattern id="cad-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#141a23" stroke-width="1"/>
+          </pattern>
+          <pattern id="house-hatch" width="8" height="8" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+            <line x1="0" y1="0" x2="0" y2="8" stroke="#28313e" stroke-width="1.5"/>
+          </pattern>
+        </defs>
+        <rect width="760" height="520" fill="url(#cad-grid)"/>
+        <rect x="14" y="14" width="732" height="492" fill="none" stroke="#2d3644" stroke-width="1.2"/>
+
+        <!-- Existing Dwelling Wall -->
+        <rect x="${Math.max(40, ox - 54)}" y="46" width="${Math.min(680, dw + 108)}" height="66" fill="url(#house-hatch)" stroke="#4c5767" stroke-width="1.5"/>
+        <text x="380" y="83" text-anchor="middle" fill="#8b95a5" font-family="IBM Plex Mono" font-size="11" letter-spacing="2">EXISTING RESIDENCE (LOUDOUN CO. VA)</text>
+
+        <!-- Ledger / Attachment Line -->
+        ${state.att === 'ledger'
+          ? `<line x1="${ox}" y1="${oy}" x2="${ox + dw}" y2="${oy}" stroke="#ff7a3d" stroke-width="4"/><text x="${ox}" y="${oy - 6}" fill="#ff7a3d" font-family="IBM Plex Mono" font-size="9.5">2x${c.joistSize.slice(2)} LEDGER + FLASHING + 1/2" LAG BOLTS</text>`
+          : `<text x="${ox}" y="${oy - 6}" fill="#6ee79c" font-family="IBM Plex Mono" font-size="9.5">FREESTANDING (NO LEDGER · 2 BEAM LINES · DIAGONAL BRACING)</text>`
+        }
+
+        <!-- Deck Perimeter & Joists -->
+        <rect x="${ox}" y="${oy}" width="${dw}" height="${dd}" fill="rgba(26, 40, 58, 0.35)" stroke="#eceae4" stroke-width="1.8"/>
+        ${joistsSvg}
+        ${postsSvg}
+        ${stairsSvg}
+
+        <!-- Width Dimension Line -->
+        <line x1="${ox}" y1="${oy - 22}" x2="${ox + dw}" y2="${oy - 22}" stroke="#eceae4" stroke-width="1"/>
+        <line x1="${ox}" y1="${oy - 27}" x2="${ox}" y2="${oy - 17}" stroke="#eceae4" stroke-width="1"/>
+        <line x1="${ox + dw}" y1="${oy - 27}" x2="${ox + dw}" y2="${oy - 17}" stroke="#eceae4" stroke-width="1"/>
+        <rect x="${ox + dw / 2 - 34}" y="${oy - 30}" width="68" height="16" fill="#0a0d12"/>
+        <text x="${ox + dw / 2}" y="${oy - 19}" text-anchor="middle" fill="#eceae4" font-family="IBM Plex Mono" font-size="11">${state.w}'-0"</text>
+
+        <!-- Depth Dimension Line -->
+        <line x1="${ox - 24}" y1="${oy}" x2="${ox - 24}" y2="${oy + dd}" stroke="#eceae4" stroke-width="1"/>
+        <line x1="${ox - 29}" y1="${oy}" x2="${ox - 19}" y2="${oy}" stroke="#eceae4" stroke-width="1"/>
+        <line x1="${ox - 29}" y1="${oy + dd}" x2="${ox - 19}" y2="${oy + dd}" stroke="#eceae4" stroke-width="1"/>
+        <text x="${ox - 34}" y="${oy + dd / 2 + 4}" text-anchor="end" fill="#eceae4" font-family="IBM Plex Mono" font-size="11">${state.d}'-0"</text>
+
+        <!-- Callout Legend -->
+        <text x="30" y="424" fill="#6ee79c" font-family="IBM Plex Mono" font-size="10">● FOOTINGS: ${c.totalPosts}x Ø${c.footDia}" CONC. PIER (24" MIN FROST DEPTH)</text>
+        <text x="30" y="440" fill="#ff7a3d" font-family="IBM Plex Mono" font-size="10">━ BEAM: ${c.footingRows}x ${c.beamSpec} ON 6x6 PT POSTS (SIMPSON BCS)</text>
+        <text x="30" y="456" fill="#8db3ff" font-family="IBM Plex Mono" font-size="10">┆ JOISTS: ${c.joistSize} SYP #2 @ ${state.oc}" OC · ${c.cantilever}' MAX CANTILEVER</text>
+        <text x="30" y="472" fill="#eceae4" font-family="IBM Plex Mono" font-size="10">□ GUARD: ${c.guardReq ? '36" MIN HEIGHT · <4" SPHERE RULE' : 'NOT REQUIRED (<30" ABOVE GRADE)'}</text>
+
+        <!-- Architectural Title Block -->
+        <rect x="466" y="424" width="280" height="82" fill="#0e1116" stroke="#3a424e" stroke-width="1.2"/>
+        <line x1="466" y1="450" x2="746" y2="450" stroke="#2d3644"/>
+        <line x1="466" y1="478" x2="746" y2="478" stroke="#2d3644"/>
+        <line x1="654" y1="450" x2="654" y2="506" stroke="#2d3644"/>
+        <text x="476" y="441" fill="#ff7a3d" font-family="IBM Plex Mono" font-size="11" font-weight="600">ROSECLOUD DESIGN · RCD-STD-003</text>
+        <text x="476" y="468" fill="#eceae4" font-family="IBM Plex Mono" font-size="10.5">DECK FRAMING PLAN (${state.w}'x${state.d}')</text>
+        <text x="664" y="468" fill="#6ee79c" font-family="IBM Plex Mono" font-size="11" font-weight="600">SHEET S-1</text>
+        <text x="476" y="495" fill="#78808a" font-family="IBM Plex Mono" font-size="9.5">LOUDOUN CO. VA · 2021 VRC</text>
+        <text x="664" y="495" fill="#eceae4" font-family="IBM Plex Mono" font-size="9.5">${c.area} SF</text>
+
+        <!-- North Arrow -->
+        <g transform="translate(714, 52)">
+          <circle r="14" fill="none" stroke="#3a424e" stroke-width="1"/>
+          <polygon points="0,-11 4,5 0,2 -4,5" fill="#ff7a3d"/>
+          <text x="0" y="25" text-anchor="middle" fill="#78808a" font-family="IBM Plex Mono" font-size="9">N</text>
+        </g>
+      `;
+    }
+
+    function drawPlat(c: ReturnType<typeof computeCode>) {
+      // Parcel 68' wide x 105' deep at 4px/ft
+      const px = 220, py = 36, pw = 320, ph = 420;
+      const s = 4.2;
+      const rearLineY = py + ph - 15 * s; // 15' min deck rear setback
+      const sideLineX = px + pw - 8 * s;  // 8' min side setback
+
+      const deckW = state.w * s;
+      const deckD = state.d * s;
+      const houseBottomY = py + ph - state.setbackRear * s;
+      const deckRightX = px + pw - state.setbackSide * s;
+      const deckLeftX = Math.max(px + 20, deckRightX - deckW);
+
+      const rearColor = c.rearPass ? '#6ee79c' : '#ff5e57';
+      const sideColor = c.sidePass ? '#6ee79c' : '#ff5e57';
+
+      svg!.innerHTML = `
+        <rect width="760" height="520" fill="#090c10"/>
+        <rect x="14" y="14" width="732" height="492" fill="none" stroke="#2d3644"/>
+
+        <!-- Parcel Boundary -->
+        <rect x="${px}" y="${py}" width="${pw}" height="${ph}" fill="#0d1218" stroke="#eceae4" stroke-width="1.8"/>
+        <text x="${px + 8}" y="${py + 16}" fill="#78808a" font-family="IBM Plex Mono" font-size="10">PARCEL BOUNDARY (TYPICAL R-2 LOT · LOUDOUN CO.)</text>
+
+        <!-- Setback Envelope -->
+        <line x1="${px}" y1="${rearLineY}" x2="${px + pw}" y2="${rearLineY}" stroke="${rearColor}" stroke-width="1.3" stroke-dasharray="6 4"/>
+        <text x="${px + 8}" y="${rearLineY - 5}" fill="${rearColor}" font-family="IBM Plex Mono" font-size="9.5">15'-0" MIN REAR DECK SETBACK</text>
+
+        <line x1="${sideLineX}" y1="${py}" x2="${sideLineX}" y2="${py + ph}" stroke="${sideColor}" stroke-width="1.3" stroke-dasharray="6 4"/>
+        <text x="${sideLineX - 4}" y="${py + 34}" text-anchor="end" fill="${sideColor}" font-family="IBM Plex Mono" font-size="9.5">8' SIDE</text>
+
+        <!-- House Footprint -->
+        <rect x="${px + 38}" y="${houseBottomY - 120}" width="${pw - 84}" height="120" fill="#171e27" stroke="#5e6a7c" stroke-width="1.4"/>
+        <text x="${px + pw / 2}" y="${houseBottomY - 56}" text-anchor="middle" fill="#8b95a5" font-family="IBM Plex Mono" font-size="11">EXISTING HOUSE</text>
+
+        <!-- Proposed Deck -->
+        <rect x="${deckLeftX}" y="${houseBottomY}" width="${deckW}" height="${deckD}" fill="${c.rearPass && c.sidePass ? 'rgba(255,122,61,0.22)' : 'rgba(255,94,87,0.35)'}" stroke="${c.rearPass && c.sidePass ? '#ff7a3d' : '#ff5e57'}" stroke-width="2"/>
+        <text x="${deckLeftX + deckW / 2}" y="${houseBottomY + deckD / 2 + 4}" text-anchor="middle" fill="#eceae4" font-family="IBM Plex Mono" font-size="10.5">PROPOSED ${state.w}'x${state.d}'</text>
+
+        <!-- Live Clearance Callouts -->
+        <line x1="${deckLeftX + deckW / 2}" y1="${houseBottomY + deckD}" x2="${deckLeftX + deckW / 2}" y2="${py + ph}" stroke="${rearColor}" stroke-width="1.4"/>
+        <text x="${deckLeftX + deckW / 2 + 8}" y="${(houseBottomY + deckD + py + ph) / 2 + 4}" fill="${rearColor}" font-family="IBM Plex Mono" font-size="11" font-weight="600">${c.rearRemaining}' REAR</text>
+
+        <line x1="${deckRightX}" y1="${houseBottomY + deckD / 2}" x2="${px + pw}" y2="${houseBottomY + deckD / 2}" stroke="${sideColor}" stroke-width="1.4"/>
+        <text x="${px + pw + 10}" y="${houseBottomY + deckD / 2 + 4}" fill="${sideColor}" font-family="IBM Plex Mono" font-size="11" font-weight="600">${state.setbackSide}' SIDE</text>
+
+        <!-- Verdict Stamp -->
+        <rect x="30" y="36" width="168" height="72" fill="#0e1116" stroke="${c.rearPass && c.sidePass ? '#6ee79c' : '#ff5e57'}" stroke-width="1.5"/>
+        <text x="42" y="60" fill="${c.rearPass && c.sidePass ? '#6ee79c' : '#ff5e57'}" font-family="IBM Plex Mono" font-size="12" font-weight="600">${c.rearPass && c.sidePass ? 'PLAT CHECK: PASS' : 'SETBACK VIOLATION'}</text>
+        <text x="42" y="80" fill="#b4b8be" font-family="IBM Plex Mono" font-size="9.5">REAR: ${c.rearRemaining}' (MIN 15')</text>
+        <text x="42" y="95" fill="#b4b8be" font-family="IBM Plex Mono" font-size="9.5">SIDE: ${state.setbackSide}' (MIN 8')</text>
+      `;
+    }
+
+    // Bind sliders with kinetic detent sound
+    const bindRange = (el: HTMLInputElement, key: 'w' | 'd' | 'h' | 'setbackRear' | 'setbackSide') => {
+      el.addEventListener('input', () => {
+        const v = Number(el.value);
+        if (state[key] !== v) {
+          state[key] = v;
+          playDetent();
+          render();
+          setTelemetryStatus(`RCD-STD-003 UPDATED: ${state.w}'x${state.d}' (${state.w * state.d} SF)`);
+        }
+      });
+    };
+    bindRange(wEl, 'w');
+    bindRange(dEl, 'd');
+    bindRange(hEl, 'h');
+    bindRange(sbRearEl, 'setbackRear');
+    bindRange(sbSideEl, 'setbackSide');
+
+    // Mode toggles
+    document.querySelectorAll<HTMLButtonElement>('[data-cad-mode]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.mode = b.dataset.cadMode as 's1' | 'plat';
+        document.querySelectorAll<HTMLButtonElement>('[data-cad-mode]').forEach((x) => {
+          const on = x === b;
+          x.classList.toggle('is-active', on);
+          x.setAttribute('aria-pressed', String(on));
+        });
+        playLatch();
+        render();
+        setTelemetryStatus(`CAD SHEET: ${state.mode === 's1' ? 'S-1 FRAMING PLAN' : 'PLAT SETBACK OVERLAY'}`);
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-cad-oc]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.oc = Number(b.dataset.cadOc);
+        document.querySelectorAll<HTMLButtonElement>('[data-cad-oc]').forEach((x) => {
+          const on = x === b;
+          x.classList.toggle('is-active', on);
+          x.setAttribute('aria-pressed', String(on));
+        });
+        playBreaker(true);
+        render();
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-cad-att]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.att = b.dataset.cadAtt as 'ledger' | 'free';
+        document.querySelectorAll<HTMLButtonElement>('[data-cad-att]').forEach((x) => {
+          const on = x === b;
+          x.classList.toggle('is-active', on);
+          x.setAttribute('aria-pressed', String(on));
+        });
+        playBreaker(state.att === 'ledger');
+        render();
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-cad-stairs]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.stairs = b.dataset.cadStairs === '1';
+        document.querySelectorAll<HTMLButtonElement>('[data-cad-stairs]').forEach((x) => {
+          const on = x === b;
+          x.classList.toggle('is-active', on);
+          x.setAttribute('aria-pressed', String(on));
+        });
+        playBreaker(state.stairs);
+        render();
+      });
+    });
+
+    // Export S-1 SVG file
+    document.getElementById('cad-export-svg')?.addEventListener('click', () => {
+      playLatch();
+      const blob = new Blob([svg.outerHTML], { type: 'image/svg+xml;charset=utf-8' });
+      const href = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = href;
+      a.download = `RCD-STD-003-${state.mode}-${state.w}x${state.d}.svg`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(href), 1000);
+      setTelemetryStatus(`EXPORTED RCD-STD-003-${state.mode.toUpperCase()}-${state.w}x${state.d}.SVG`);
+    });
+
+    // Sync initial button active states from memory
+    document.querySelectorAll<HTMLButtonElement>('[data-cad-mode]').forEach((x) => {
+      const on = x.dataset.cadMode === state.mode;
+      x.classList.toggle('is-active', on);
+      x.setAttribute('aria-pressed', String(on));
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-cad-oc]').forEach((x) => {
+      const on = Number(x.dataset.cadOc) === state.oc;
+      x.classList.toggle('is-active', on);
+      x.setAttribute('aria-pressed', String(on));
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-cad-att]').forEach((x) => {
+      const on = x.dataset.cadAtt === state.att;
+      x.classList.toggle('is-active', on);
+      x.setAttribute('aria-pressed', String(on));
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-cad-stairs]').forEach((x) => {
+      const on = (x.dataset.cadStairs === '1') === state.stairs;
+      x.classList.toggle('is-active', on);
+      x.setAttribute('aria-pressed', String(on));
+    });
+
+    render();
+  }
+</script>

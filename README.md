@@ -4,11 +4,13 @@ Forward Deployed Engineer portfolio, proof-of-work project ledger, engineering w
 
 ## Highlights
 
-- **Telemetry Workbench Design System:** Deep obsidian contour ground (`#0a0b0c`), tactical amber (`#ff7a3d`) & signal green (`#6ee79c`) accents, custom `XB` geometric monogram favicon, procedural WebGL2 topographic contour shader, and live coordinate/scroll telemetry bar.
-- **Proof-of-Work Ledger (`/portfolio/`):** Filterable FDE case studies across AI/MCP tooling, production Vercel deployments, 3D/WebGL, and cloud tooling.
-- **Visual Journal (`/journal/`):** Full-color 3D renders, `.mp4`/`.webm` video turntables, and zero-bloat YouTube, X/Twitter, and Vimeo embeds via `astro-embed`.
-- **Obsidian → Astro Pipeline (`pnpm vault:publish`):** Syncs ready/published notes from `C:\Users\xhoni\Vaults\IVUDEA-OS\20_Ventures\XhoniBora_Blog` with 17 automated unit tests (`pnpm test`).
-- **Command Palette (`⌘K` / `Ctrl+K`):** Jump instantly to any dossier, article, DevOps track code (`AWS`, `K8S`, `TF`, `SEC`, etc.), or theme.
+- **Kinetic Specialist Workbench (Telemetry × ChubbyCherry):** Dense 1px hairline folder tree + mobile slide-over drawer, inline SAP-style transaction command bar (`/nRCD3`, `/n3D`, `/nTERM`, `/nWORK`, `/nAWS`–`/nSEC`), zero fake status LEDs, opt-in Web Audio mechanical acoustics (`[SFX: OFF/ON]`), stateful URL + `sessionStorage` memory, and an In-Workbench Preview Drawer for external Vercel deployments.
+- **3 Native Interactive Specimens (`/`):**
+  - `RCD-STD-003` — RoseCloud Loudoun County, VA interactive Deck Framing Plan S-1 + Plat Setback CAD & `.SVG` export.
+  - `XB-3D-001` — Lazy-loaded Three.js GLB & shader pass inspector (`bora-mark.glb` + procedural Watch-Town pearlescent calibre, `PBR` / `WIREFRAME` / `NORMALS` / `CLAY` passes + live FPS/tris/camera HUD).
+  - `CC-OPS-005` — ChubbyCherry clickable switchgear interlock bus + Reduced field-ops quote calculator + live tcode CLI.
+- **Visual Media Archive (`/journal/`):** Strictly real studio renders, VFX lookdev plates, `.mp4`/`.webm` turntables, and zero-bloat YouTube/X embeds via `astro-embed` (zero placeholder boxes).
+- **Obsidian → Astro Pipeline (`pnpm vault:publish`):** Syncs ready/published notes (including 3,500–5,000 word Proof-of-Work essays & Two-Letter Cipher Ring series) from `C:\Users\xhoni\Vaults\regnum-os\20_Ventures\XhoniBora_Blog` with 17 unit tests (`pnpm test`).
 
 ## Commands
 
@@ -16,7 +18,7 @@ Forward Deployed Engineer portfolio, proof-of-work project ledger, engineering w
 pnpm install                         # install dependencies
 pnpm dev                             # start local dev server (http://localhost:4321)
 pnpm test                            # run Obsidian converter unit tests
-pnpm vault:publish -- --dry-run      # preview posts ready from IVUDEA-OS vault
+pnpm vault:publish -- --dry-run      # preview posts ready from regnum-os vault
 pnpm vault:publish                   # sync ready/published notes into src/content/notes/vault/
 pnpm build                           # type-check (astro check) & static build
 ```

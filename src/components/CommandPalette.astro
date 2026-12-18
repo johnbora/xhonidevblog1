@@ -190,9 +190,11 @@ const notes = await getNotes();
 </style>
 
 <script>
+  import { playLatch } from '@/lib/kinetic';
+
   const dialog = document.getElementById('xb-cmd') as HTMLDialogElement | null;
   const input = document.getElementById('xb-cmd-input') as HTMLInputElement | null;
-  const items = [...document.querySelectorAll<HTMLElement>('#xb-cmd-list .cmd-item')];
+  const items = [...document.querySelectorAll<HTMLAnchorElement>('#xb-cmd-list .cmd-item')];
   const groups = [...document.querySelectorAll<HTMLElement>('#xb-cmd-list .cmd-group')];
 
   const openCmd = () => {
@@ -238,6 +240,20 @@ const notes = await getNotes();
         first.click();
       }
     }
+  });
+
+  items.forEach((a) => {
+    a.addEventListener('click', (e) => {
+      const href = a.getAttribute('href') || '';
+      const specMatch = href.match(/^\/\?spec=([a-z0-9]+)$/i);
+      if (specMatch && location.pathname === '/') {
+        e.preventDefault();
+        dialog?.close();
+        window.dispatchEvent(new CustomEvent('xb-mount-spec', { detail: { spec: specMatch[1] } }));
+      } else {
+        playLatch();
+      }
+    });
   });
 
   dialog?.addEventListener('click', (e) => {

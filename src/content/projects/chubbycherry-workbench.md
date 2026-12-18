@@ -3,6 +3,8 @@ title: "ChubbyCherry Workbench"
 subtitle: "SAP-GUI inspired high-density enterprise operator interface"
 description: "Classic enterprise workbench web application modeled on SAP-GUI ergonomics—dense operational tables, command-field navigation, and immediate status-bar feedback—deployed live on Vercel."
 pillar: "production"
+docCode: "CC-006"
+specimenId: "term"
 year: 2026
 role: "Design & Engineering"
 impact: "Live Vercel production app (200 OK) demonstrating high-density B2B/operator UI craft"

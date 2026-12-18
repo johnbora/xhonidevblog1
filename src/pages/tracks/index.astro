@@ -10,156 +10,136 @@ const latest = new Map(
 );
 const doneCount = TRACKS.filter((t) => t.done).length;
 const volumes = [
-  { num: 1 as const, title: 'Vol. 1 · Cloud & OS Foundations', tracks: TRACKS.filter((t) => t.volume === 1) },
-  { num: 2 as const, title: 'Vol. 2 · Production Delivery & Operations', tracks: TRACKS.filter((t) => t.volume === 2) },
+  { num: 1 as const, title: 'VOL. 1 // CLOUD & OS FOUNDATIONS', tracks: TRACKS.filter((t) => t.volume === 1) },
+  { num: 2 as const, title: 'VOL. 2 // PRODUCTION DELIVERY & OPERATIONS', tracks: TRACKS.filter((t) => t.volume === 2) },
 ];
 ---
 
 <BaseLayout
-  title="DevOps Tracks"
+  title="DevOps Vol. 1 & 2"
+  breadcrumb="/05_DEVOPS/INDEX"
   headProps={{
-    title: 'DevOps Tracks',
-    description: 'Ten hands-on DevOps tracks across Vol. 1 (AWS, Azure, GCP, Kubernetes, Linux) and Vol. 2 (Containers, Terraform, CI/CD, Observability, Security).',
+    title: 'DevOps Vol. 1 & 2',
+    description: 'Ten hands-on DevOps tracks mirrored from regnum-os across AWS, Azure, GCP, Kubernetes, Linux, Containers, Terraform, CI/CD, Observability, and Security.',
   }}
 >
-  <div class="container">
-    <header class="page-head">
-      <div class="kicker">Cloud &amp; Infrastructure Curriculum</div>
-      <h1>DevOps Vol. 1 &amp; Vol. 2</h1>
-      <p class="page-lead">
-        Ten hands-on infrastructure tracks mirroring my Obsidian lab vault (`IVUDEA-OS`). Every module pairs official docs with a runnable lab and a published field note.
-      </p>
-      <p class="mono progress-line">{doneCount} of {TRACKS.length} tracks complete</p>
-    </header>
+  <header class="head-bar">
+    <div>
+      <div class="kicker">05_DEVOPS // REGNUM-OS CURRICULUM</div>
+      <h1>DevOps Vol. 1 &amp; Vol. 2 ({doneCount}/{TRACKS.length} Complete)</h1>
+    </div>
+  </header>
 
-    {volumes.map((vol) => (
-      <section class="vol-section">
-        <h2 class="vol-title mono">{vol.title}</h2>
-        <div class="tracks-grid">
-          {vol.tracks.map((t) => {
-            const last = latest.get(t.id);
-            const n = counts.get(t.id) ?? 0;
-            return (
-              <a class="track-card" href={`/tracks/${t.id}/`} style={`--tc: ${t.color}`}>
-                <div class="tc-top mono">
-                  <span class="tc-code">[{t.done ? 'x' : ' '}] {t.code}</span>
-                  <span class="tc-count">{n} {n === 1 ? 'note' : 'notes'}</span>
-                </div>
-                <h3>{t.label}</h3>
-                <p>{t.blurb}</p>
-                <div class="tc-foot mono">
-                  <span>{last ? `Latest: ${formatMonth(last.data.pubDate)}` : 'Lab queue active'}</span>
-                  <span class="tc-go">Open &rarr;</span>
-                </div>
-              </a>
-            );
-          })}
-        </div>
-      </section>
-    ))}
-  </div>
+  {volumes.map((vol) => (
+    <section class="vol-sec">
+      <div class="vol-bar mono">{vol.title}</div>
+      <div class="table-wrap">
+        <table class="t-tbl">
+          <thead>
+            <tr class="mono">
+              <th>CODE</th>
+              <th>TRACK</th>
+              <th>SCOPE</th>
+              <th>NOTES</th>
+              <th>LATEST</th>
+            </tr>
+          </thead>
+          <tbody>
+            {vol.tracks.map((t) => {
+              const last = latest.get(t.id);
+              const n = counts.get(t.id) ?? 0;
+              return (
+                <tr>
+                  <td class="mono" style={`color: ${t.color}`}>[{t.done ? 'x' : ' '}] {t.code}</td>
+                  <td class="t-name"><a href={`/tracks/${t.id}/`}>{t.label}</a></td>
+                  <td class="t-blurb">{t.blurb}</td>
+                  <td class="mono muted">{n}</td>
+                  <td class="mono muted">{last ? formatMonth(last.data.pubDate) : '—'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  ))}
 </BaseLayout>
 
 <style>
-  .page-head {
-    max-width: 72ch;
-    margin-bottom: 36px;
+  .head-bar {
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-strong);
   }
 
-  .page-head h1 {
-    font-size: clamp(28px, 4.5vw, 44px);
-    margin: 8px 0 12px;
+  h1 {
+    font-size: 20px;
+    margin-top: 4px;
   }
 
-  .page-lead {
-    color: var(--ink-secondary);
-    margin-bottom: 12px;
+  .vol-sec + .vol-sec {
+    margin-top: 22px;
   }
 
-  .progress-line {
-    font-size: 12px;
+  .vol-bar {
+    padding: 6px 10px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
     color: var(--accent);
-  }
-
-  .vol-section + .vol-section {
-    margin-top: 40px;
-  }
-
-  .vol-title {
-    font-size: 12px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--accent-2);
-    margin-bottom: 14px;
-  }
-
-  .tracks-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-  }
-
-  .track-card {
-    padding: 18px;
     background: var(--surface);
-    border: 1px solid var(--border);
-    border-top: 2px solid var(--tc);
-    border-radius: var(--radius-md);
-    text-decoration: none;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    border: 1px solid var(--border-strong);
+    border-bottom: 0;
   }
 
-  .track-card:hover {
-    border-color: var(--tc);
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
   }
 
-  .tc-top {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
+  .t-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  .t-tbl th,
+  .t-tbl td {
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+
+  .t-tbl th:last-child,
+  .t-tbl td:last-child {
+    border-right: 0;
+  }
+
+  .t-tbl tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .t-tbl th {
+    font-size: 10px;
     color: var(--muted);
+    background: var(--bg);
   }
 
-  .tc-code {
-    color: var(--tc);
+  .t-tbl tbody tr:hover {
+    background: var(--surface);
+  }
+
+  .t-name a {
     font-weight: 600;
+    text-decoration: none;
   }
 
-  .track-card h3 {
-    font-size: 18px;
-  }
-
-  .track-card p {
-    font-size: 13.5px;
+  .t-blurb {
     color: var(--ink-secondary);
-    line-height: 1.5;
-    flex: 1;
   }
 
-  .tc-foot {
-    padding-top: 10px;
-    border-top: 1px solid var(--border);
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
+  .muted {
     color: var(--muted);
-  }
-
-  .tc-go {
-    color: var(--ink);
-  }
-
-  @media (width <= 900px) {
-    .tracks-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (width <= 600px) {
-    .tracks-grid {
-      grid-template-columns: 1fr;
-    }
   }
 </style>
