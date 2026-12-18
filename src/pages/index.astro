@@ -14,22 +14,50 @@ const companyMap = new Map(companies.map((c) => [c.id, c]));
 ---
 
 <BaseLayout title={SITE_BRAND} breadcrumb="/01_EXPERIENCE + 02_SPECIMENS" headProps={{ title: SITE_BRAND, description: SITE_DESCRIPTION, image: '/og/index.png' }}>
-  <!-- TIGHT FOUNDER & OPERATIONS ENGINEER HEADER -->
-  <section class="id-strip mono">
-    <div class="id-line">
-      <strong class="id-name">Xhoni Bora</strong>
-      <span class="sep">//</span>
-      <span>FOUNDER &amp; OPERATIONS ENGINEER</span>
-      <span class="sep">//</span>
-      <span class="id-meta">HEARTH OPS · REAL ESTATE · FIELD SYSTEMS · AI &amp; 3D</span>
+  <!-- CALM ABOVE-THE-FOLD BRIEFING / STOP BEFORE THE WORKBENCH -->
+  <section class="landing-gate" aria-label="Introduction">
+    <div class="lg-inner">
+      <div class="lg-kicker mono">
+        <span class="lg-bar" aria-hidden="true"></span>
+        <span>FOUNDER &amp; OPERATIONS ENGINEER</span>
+      </div>
+
+      <h1 class="lg-headline">I build and run the operating systems behind real businesses.</h1>
+
+      <p class="lg-lead">
+        Owner and operator across hearth services, real estate, hauling ops, design studios, and commerce. I design the field workflows, internal software, AI tooling, and 3D interfaces those companies rely on—and keep live, inspectable pieces of them inside the workbench below.
+      </p>
+
+      <div class="lg-actions">
+        <a class="btn btn-primary lg-cta" href="#workbench" data-enter-wb>Enter the workbench ↓</a>
+        <a class="btn lg-cta" href="/experience/">Where I've been →</a>
+        <a class="btn lg-cta" href="/portfolio/">System ledger</a>
+      </div>
+
+      <div class="lg-map" aria-label="What is inside the workbench">
+        <a class="lg-map-item" href="#exp-strip">
+          <span class="lg-num mono">01</span>
+          <span class="lg-map-title">Operating record</span>
+          <span class="lg-map-desc">{companies.length} companies and the roles I hold in each.</span>
+        </a>
+        <a class="lg-map-item" href="#xb-cart-stage">
+          <span class="lg-num mono">02</span>
+          <span class="lg-map-title">Interactive specimens</span>
+          <span class="lg-map-desc">Live CAD framing planner, 3D viewport, and quote terminal.</span>
+        </a>
+        <a class="lg-map-item" href="#system-ledger">
+          <span class="lg-num mono">03</span>
+          <span class="lg-map-title">System ledger</span>
+          <span class="lg-map-desc">{projects.length} engineered systems mapped back to their company.</span>
+        </a>
+      </div>
     </div>
-    <p class="id-summary">
-      Owner, operator, and builder behind working businesses across field service, real estate, architecture, and commerce. The interactive specimens below are extracted directly from those operating environments. Switch with tabs, tree, or <code>/nEXP</code> · <code>/nRCD3</code> · <code>/n3D</code> · <code>/nTERM</code>.
-    </p>
   </section>
 
+  <!-- WORKBENCH STARTS RIGHT UNDER THE FOLD -->
+  <div id="workbench" class="wb-anchor">
   <!-- COMPACT "WHERE I'VE BEEN" HORIZONTAL COMPANY STRIP -->
-  <section class="exp-strip-sec" aria-label="Where I've Been — Companies">
+  <section id="exp-strip" class="exp-strip-sec" aria-label="Where I've Been — Companies">
     <div class="sec-bar mono">
       <span>01_EXPERIENCE // WHERE I'VE BEEN ({companies.length} COMPANIES)</span>
       <a href="/experience/">FULL OPERATING RECORD &rarr;</a>
@@ -88,7 +116,7 @@ const companyMap = new Map(companies.map((c) => [c.id, c]));
   </section>
 
   <!-- RAZOR-DENSE SYSTEM LEDGER TABLE -->
-  <section class="ledger-sec">
+  <section id="system-ledger" class="ledger-sec">
     <div class="sec-bar mono">
       <span>03_LEDGER // ENGINEERED SYSTEMS ({projects.length})</span>
       <a href="/portfolio/">FILTERED VIEW &rarr;</a>
@@ -170,6 +198,7 @@ const companyMap = new Map(companies.map((c) => [c.id, c]));
       <div class="forthcoming mono">Written content is forthcoming.</div>
     )}
   </section>
+  </div>
 </BaseLayout>
 
 <script>
@@ -213,13 +242,22 @@ const companyMap = new Map(companies.map((c) => [c.id, c]));
       setTelemetryStatus(`MOUNTED ${LABELS[valid]} [OK]`);
     }
 
-    const u = new URL(location.href);
-    u.searchParams.set('spec', valid);
-    history.replaceState(null, '', u.toString());
+    if (!silent) {
+      const u = new URL(location.href);
+      u.searchParams.set('spec', valid);
+      history.replaceState(null, '', u.toString());
+    }
     saveMemory({ spec: valid });
 
     window.dispatchEvent(new CustomEvent('xb-spec-visible', { detail: { spec: valid } }));
   }
+
+  document.querySelector('[data-enter-wb]')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    playLatch();
+    setTelemetryStatus('ENTERED WORKBENCH [01_EXPERIENCE + 02_SPECIMENS]');
+    document.getElementById('workbench')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 
   tabs.forEach((t) => {
     t.addEventListener('click', () => {
@@ -239,51 +277,134 @@ const companyMap = new Map(companies.map((c) => [c.id, c]));
 
   window.addEventListener('xb-mount-spec', (e) => {
     const s = (e as CustomEvent<{ spec: string }>).detail?.spec;
-    if (s) mountSpec(s, false);
+    if (s) {
+      mountSpec(s, false);
+      stage?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   });
 
   const urlSpec = new URLSearchParams(location.search).get('spec');
   const initial = urlSpec || loadMemory().spec || 'rcd3';
   mountSpec(initial, true);
+  if (urlSpec) {
+    requestAnimationFrame(() => stage?.scrollIntoView({ behavior: 'auto', block: 'start' }));
+  }
 </script>
 
 <style>
-  .id-strip {
-    padding: 10px 12px;
-    margin-bottom: 14px;
-    background: var(--bg-elevated);
-    border: 1px solid var(--border-strong);
-    border-left: 3px solid var(--accent);
-    font-size: 11.5px;
+  /* CALM ABOVE-THE-FOLD LANDING GATE */
+  .landing-gate {
+    display: flex;
+    align-items: center;
+    min-height: clamp(460px, 78vh, 690px);
+    padding: clamp(28px, 6vh, 64px) 0 clamp(28px, 5vh, 48px);
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--border-strong);
   }
 
-  .id-line {
+  .lg-inner {
+    width: 100%;
+    max-width: 920px;
+  }
+
+  .lg-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    margin-bottom: 18px;
+  }
+
+  .lg-bar {
+    width: 18px;
+    height: 2px;
+    background: var(--accent);
+    display: inline-block;
+  }
+
+  .lg-headline {
+    font-family: var(--font-sans);
+    font-size: clamp(28px, 4.4vw, 48px);
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.032em;
+    color: var(--ink);
+    max-width: 18ch;
+    margin-bottom: 18px;
+  }
+
+  .lg-lead {
+    font-family: var(--font-sans);
+    font-size: clamp(15px, 1.45vw, 17px);
+    line-height: 1.62;
+    color: var(--ink-secondary);
+    max-width: 58ch;
+    margin-bottom: 26px;
+  }
+
+  .lg-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 5px;
-    color: var(--ink-secondary);
+    gap: 10px;
+    margin-bottom: 40px;
   }
 
-  .id-name {
+  .lg-cta {
+    padding: 9px 15px;
+    font-size: 12px;
+    text-decoration: none;
+  }
+
+  .lg-map {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--border-strong);
+    padding-top: 18px;
+    gap: 20px;
+  }
+
+  .lg-map-item {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    text-decoration: none;
+    padding-right: 12px;
+  }
+
+  .lg-map-item:hover .lg-map-title {
+    color: var(--accent);
+  }
+
+  .lg-num {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+  }
+
+  .lg-map-title {
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 600;
     color: var(--ink);
-    letter-spacing: 0.02em;
+    transition: color 0.1s var(--snap);
   }
 
-  .sep,
-  .id-meta {
+  .lg-map-desc {
+    font-size: 12.5px;
+    line-height: 1.45;
     color: var(--muted);
   }
 
-  .id-summary {
-    font-family: var(--font-sans);
-    font-size: 13px;
-    color: var(--ink-secondary);
+  .wb-anchor {
+    scroll-margin-top: calc(var(--rail-h) + 18px);
   }
 
-  .id-summary code {
-    font-size: 11.5px;
-    color: var(--accent);
+  .cart-stage {
+    scroll-margin-top: calc(var(--rail-h) + 18px);
   }
 
   /* WHERE I'VE BEEN — HORIZONTAL 6-COMPANY STRIP */
@@ -617,6 +738,20 @@ const companyMap = new Map(companies.map((c) => [c.id, c]));
   }
 
   @media (width <= 760px) {
+    .landing-gate {
+      min-height: auto;
+      padding: 24px 0 28px;
+    }
+
+    .lg-actions {
+      margin-bottom: 28px;
+    }
+
+    .lg-map {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
     .exp-strip {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
