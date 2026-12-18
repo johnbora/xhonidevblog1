@@ -9,26 +9,35 @@ const latest = new Map(
   await Promise.all(TRACKS.map(async (t) => [t.id, (await getTrackNotes(t.id))[0]] as const)),
 );
 const doneCount = TRACKS.filter((t) => t.done).length;
+const volumes = [
+  { num: 1 as const, title: 'Vol. 1 · Cloud & OS Foundations', tracks: TRACKS.filter((t) => t.volume === 1) },
+  { num: 2 as const, title: 'Vol. 2 · Production Delivery & Operations', tracks: TRACKS.filter((t) => t.volume === 2) },
+];
 ---
 
 <BaseLayout
-  title='DevOps Vol. 1'
+  title='DevOps Tracks'
   icon='folder'
-  headProps={{ title: 'DevOps Vol. 1', description: 'Five tracks I am learning and writing up: AWS, Azure, GCP, Kubernetes and Linux.' }}
+  headProps={{ title: 'DevOps Tracks', description: 'Ten DevOps tracks across Vol. 1 (AWS, Azure, GCP, Kubernetes, Linux) and Vol. 2 (Containers, Terraform, CI/CD, Observability, Security).' }}
 >
-  <!-- The Vol. 1 title card: one bracket box per track, ticked when the track is done -->
-  <ol class='card' role='list'>
-    {TRACKS.map((t) => (
-      <li style={`--track: ${t.color}`}>
-        <a href={`/tracks/${t.id}/`}>
-          <span class='box' aria-hidden='true'>[{t.done ? 'x' : ' '}]</span>
-          <span class='name'>{t.label}</span>
-          <span class='visually-hidden'>{t.done ? '(complete)' : '(in progress)'}</span>
-        </a>
-        <span class='n'>{counts.get(t.id)} {counts.get(t.id) === 1 ? 'article' : 'articles'}</span>
-      </li>
-    ))}
-  </ol>
+  <!-- Title cards by volume: one bracket box per track, ticked when complete -->
+  {volumes.map((vol) => (
+    <section class='vol'>
+      <h2 class='vol-head'>{vol.title}</h2>
+      <ol class='card' role='list'>
+        {vol.tracks.map((t) => (
+          <li style={`--track: ${t.color}`}>
+            <a href={`/tracks/${t.id}/`}>
+              <span class='box' aria-hidden='true'>[{t.done ? 'x' : ' '}]</span>
+              <span class='name'>{t.label}</span>
+              <span class='visually-hidden'>{t.done ? '(complete)' : '(in progress)'}</span>
+            </a>
+            <span class='n'>{counts.get(t.id)} {counts.get(t.id) === 1 ? 'article' : 'articles'}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  ))}
 
   <fieldset class='groupbox'>
     <legend>Tracks</legend>
@@ -73,10 +82,23 @@ const doneCount = TRACKS.filter((t) => t.done).length;
 </BaseLayout>
 
 <style>
+  .vol {
+    margin: 0 0 18px;
+  }
+
+  .vol-head {
+    margin: 0 0 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--sub-text);
+  }
+
   .card {
     display: grid;
     gap: 4px;
-    margin: 0 0 18px;
+    margin: 0;
     padding: 0;
     list-style: none;
 

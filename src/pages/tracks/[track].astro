@@ -15,10 +15,10 @@ const notes = await getTrackNotes(track.id);
 <BaseLayout
   title={`${track.label} track`}
   icon='folder'
-  headProps={{ title: `${track.label} track`, description: `Articles from the ${track.label} track of DevOps Vol. 1. ${track.blurb}` }}
+  headProps={{ title: `${track.label} track`, description: `Articles from the ${track.label} track of DevOps Vol. ${track.volume}. ${track.blurb}` }}
 >
   <p class='head' style={`--track: ${track.color}`}>
-    <a class='back' href='/tracks/'>&larr; DEVOPS VOL. 1</a>
+    <a class='back' href='/tracks/'>&larr; DEVOPS VOL. {track.volume}</a>
     <span class='title'><span class='box' aria-hidden='true'>[{track.done ? 'x' : ' '}]</span> {track.label}</span>
     <span class='blurb'>{track.blurb}</span>
   </p>

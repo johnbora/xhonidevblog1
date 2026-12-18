@@ -1,26 +1,38 @@
-# Obsidian vault and DevOps Vol. 1
+# Obsidian vault and DevOps Tracks (Vol. 1 & Vol. 2)
 
-Study notes and post drafts live in an Obsidian vault on Xhoni's PC:
-`C:\Users\xhoni\Vaults\XhoniBora.com [Blog]`. The site never reads the vault at build time.
+Study notes and post drafts live inside the unified `IVUDEA-OS` Obsidian vault on Xhoni's PC:
+`C:\Users\xhoni\Vaults\IVUDEA-OS\20_Ventures\XhoniBora_Blog`. The site never reads the vault at build time.
 `pnpm vault:publish` copies finished posts into this repo, and they are committed like any other change.
 
 ## Tracks
 
-DevOps Vol. 1 has five tracks. Each is a folder in the vault and a `track` value on articles.
+Ten DevOps tracks span two volumes. Each is a folder in the vault and a `track` value on articles.
+
+### Vol. 1 · Cloud & OS Foundations
 
 | Track id | Code | Vault folder | Colour |
 | --- | --- | --- | --- |
-| `aws` | `AWS` | `10_AWS` | `#67663c` |
-| `azure` | `AZURE` | `20_Azure` | `#0070c0` |
-| `gcp` | `GCP` | `30_GCP` | `#1e4e79` |
-| `kubernetes` | `K8S` | `40_Kubernetes` | `#757070` |
-| `linux` | `LINUX` | `50_Linux` | `#b2a1c7` |
+| `aws` | `AWS` | `10_DevOps_Vol_1/10_AWS` | `#67663c` |
+| `azure` | `AZURE` | `10_DevOps_Vol_1/20_Azure` | `#0070c0` |
+| `gcp` | `GCP` | `10_DevOps_Vol_1/30_GCP` | `#1e4e79` |
+| `kubernetes` | `K8S` | `10_DevOps_Vol_1/40_Kubernetes` | `#757070` |
+| `linux` | `LINUX` | `10_DevOps_Vol_1/50_Linux` | `#b2a1c7` |
+
+### Vol. 2 · Production Delivery & Operations
+
+| Track id | Code | Vault folder | Colour |
+| --- | --- | --- | --- |
+| `containers` | `CONT` | `20_DevOps_Vol_2/21_Containers` | `#1d7a8a` |
+| `terraform` | `TF` | `20_DevOps_Vol_2/22_Terraform` | `#6b4c9a` |
+| `cicd` | `CICD` | `20_DevOps_Vol_2/23_CICD` | `#2f7d4a` |
+| `observability` | `OBS` | `20_DevOps_Vol_2/24_Observability` | `#c46d1b` |
+| `security` | `SEC` | `20_DevOps_Vol_2/25_Security` | `#a63232` |
 
 The list lives in `TRACKS` in `src/consts.ts`. It drives:
 
 - `track` in the notes schema (`src/content.config.ts`), validated against the ids above
-- `/tracks/` (the Vol. 1 checklist) and `/tracks/<id>/` (articles per track)
-- the DevOps Vol. 1 branch of the navigator, the desktop icon, and the command codes `DEVOPS`, `AWS`, `AZURE`, `GCP`, `K8S`, `LINUX`
+- `/tracks/` (the Vol. 1 & Vol. 2 checklist) and `/tracks/<id>/` (articles per track)
+- the DevOps Tracks branch of the navigator, the desktop icon, and the command codes `DEVOPS`, `AWS`, `AZURE`, `GCP`, `K8S`, `LINUX`, `CONT`, `TF`, `CICD`, `OBS`, `SEC`
 - the `[AWS]` chip above article titles and in the article index
 
 Set `done: true` on a track to tick its box on `/tracks/`.
@@ -28,10 +40,13 @@ Set `done: true` on a track to tick its box on `/tracks/`.
 ## Publishing from the vault
 
 ```powershell
-$env:VAULT_DIR = "C:\Users\xhoni\Vaults\XhoniBora.com [Blog]"
+# Defaults to C:\Users\xhoni\Vaults\IVUDEA-OS\20_Ventures\XhoniBora_Blog when present
 pnpm vault:publish -- --dry-run   # print what would change
 pnpm vault:publish                # write src/content/notes/vault/<slug>.md and assets/
 pnpm vault:publish -- --prune     # also delete articles whose vault note is gone
+
+# Or override explicitly:
+$env:VAULT_DIR = "C:\Users\xhoni\Vaults\IVUDEA-OS\20_Ventures\XhoniBora_Blog"
 ```
 
 Needs Node 22.6 or later (the script runs TypeScript with `--experimental-strip-types`).

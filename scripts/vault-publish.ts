@@ -1,11 +1,12 @@
 /**
  * Copies finished posts from the Obsidian vault into the site.
  *
- *   pnpm vault:publish -- --vault "C:\Users\xhoni\Vaults\XhoniBora.com [Blog]"
+ *   pnpm vault:publish -- --vault "C:\Users\xhoni\Vaults\IVUDEA-OS\20_Ventures\XhoniBora_Blog"
  *   pnpm vault:publish -- --dry-run          (print the plan, write nothing)
  *   pnpm vault:publish -- --prune            (also delete articles whose vault note is gone)
  *
- * The vault path can also come from the VAULT_DIR environment variable.
+ * The vault path can also come from the VAULT_DIR environment variable, or defaults
+ * to the IVUDEA-OS XhoniBora_Blog folder when present on this machine.
  *
  * Reads every note in the vault's 70_Posts folder with `type: post`.
  *   post_status: ready      -> written with published: false (visible in `pnpm dev` only)
@@ -13,6 +14,7 @@
  *   idea / drafting         -> skipped
  * Output: src/content/notes/vault/<slug>.md, images in src/content/notes/vault/assets/.
  */
+import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,6 +30,7 @@ import {
 } from './lib/obsidian.ts';
 
 const POSTS_FOLDER = '70_Posts';
+const DEFAULT_VAULT_DIR = 'C:\\Users\\xhoni\\Vaults\\IVUDEA-OS\\20_Ventures\\XhoniBora_Blog';
 const SKIP_DIRS = new Set(['.obsidian', '.trash', '99_Archive', 'node_modules', '.git']);
 
 const args = process.argv.slice(2);
@@ -37,7 +40,10 @@ const option = (name: string) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 
-const vaultDir = option('--vault') ?? process.env.VAULT_DIR;
+const vaultDir =
+  option('--vault') ??
+  process.env.VAULT_DIR ??
+  (existsSync(DEFAULT_VAULT_DIR) ? DEFAULT_VAULT_DIR : undefined);
 const dryRun = flag('--dry-run');
 const prune = flag('--prune');
 

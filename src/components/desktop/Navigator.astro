@@ -64,13 +64,25 @@ const hasExtra = Astro.slots.has('default');
           </li>
           <li>
             <details open={inSection('/tracks/')}>
-              <summary><Icon name='folder' /> <a href='/tracks/' aria-current={current('/tracks/')}>DevOps Vol. 1</a></summary>
+              <summary><Icon name='folder' /> <a href='/tracks/' aria-current={current('/tracks/')}>DevOps Tracks</a></summary>
               <ul role='list'>
-                {TRACKS.map((t) => {
-                  const href = `/tracks/${t.id}/`;
+                {[1, 2].map((vol) => {
+                  const list = TRACKS.filter((t) => t.volume === vol);
                   return (
                     <li>
-                      <a href={href} aria-current={current(href)}><Icon name='folder' /> <span>{t.label}</span></a>
+                      <details open={vol === 1 || list.some((t) => path === `/tracks/${t.id}/`)}>
+                        <summary><Icon name='folder' /> Vol. {vol}</summary>
+                        <ul role='list'>
+                          {list.map((t) => {
+                            const href = `/tracks/${t.id}/`;
+                            return (
+                              <li>
+                                <a href={href} aria-current={current(href)}><Icon name='folder' /> <span>{t.label}</span></a>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </details>
                     </li>
                   );
                 })}

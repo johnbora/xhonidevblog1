@@ -19,17 +19,22 @@ export const LINKS: { label: string; labelZh?: string; href: string }[] = [
 ];
 
 /**
- * DevOps Vol. 1 learning tracks. Each one is a folder in the Obsidian vault
- * ("C:\\Users\\xhoni\\Vaults\\XhoniBora.com [Blog]", e.g. 10_AWS) and a `track`
- * value in article frontmatter. Colours match the Vol. 1 title card.
+ * DevOps Vol. 1 & Vol. 2 learning tracks. Each one is a folder in the Obsidian vault
+ * ("C:\\Users\\xhoni\\Vaults\\IVUDEA-OS\\20_Ventures\\XhoniBora_Blog") and a `track`
+ * value in article frontmatter.
  * Set `done: true` to tick the track's box on /tracks/.
  */
 export const TRACKS = [
-  { id: 'aws', code: 'AWS', label: 'AWS', color: '#67663c', folder: '10_AWS', done: false, blurb: 'Accounts, IAM, S3, CloudFront, EC2, VPC, Lambda, CloudFormation.' },
-  { id: 'azure', code: 'AZURE', label: 'Azure', color: '#0070c0', folder: '20_Azure', done: false, blurb: 'Entra ID, resource groups, Storage, App Service, VNets, Bicep.' },
-  { id: 'gcp', code: 'GCP', label: 'GCP', color: '#1e4e79', folder: '30_GCP', done: false, blurb: 'Projects, IAM, Cloud Storage, Cloud Run, VPC, GKE, Terraform.' },
-  { id: 'kubernetes', code: 'K8S', label: 'Kubernetes', color: '#757070', folder: '40_Kubernetes', done: false, blurb: 'Pods, Deployments, Services, Ingress, config, storage, Helm.' },
-  { id: 'linux', code: 'LINUX', label: 'Linux', color: '#b2a1c7', folder: '50_Linux', done: false, blurb: 'Shell, files and permissions, processes, systemd, networking, SSH.' },
+  { id: 'aws', volume: 1, code: 'AWS', label: 'AWS', color: '#67663c', folder: '10_DevOps_Vol_1/10_AWS', done: false, blurb: 'Accounts, IAM, S3, CloudFront, EC2, VPC, Lambda, CloudFormation.' },
+  { id: 'azure', volume: 1, code: 'AZURE', label: 'Azure', color: '#0070c0', folder: '10_DevOps_Vol_1/20_Azure', done: false, blurb: 'Entra ID, resource groups, Storage, App Service, VNets, Bicep.' },
+  { id: 'gcp', volume: 1, code: 'GCP', label: 'GCP', color: '#1e4e79', folder: '10_DevOps_Vol_1/30_GCP', done: false, blurb: 'Projects, IAM, Cloud Storage, Cloud Run, VPC, GKE, Terraform.' },
+  { id: 'kubernetes', volume: 1, code: 'K8S', label: 'Kubernetes', color: '#757070', folder: '10_DevOps_Vol_1/40_Kubernetes', done: false, blurb: 'Pods, Deployments, Services, Ingress, config, storage, Helm.' },
+  { id: 'linux', volume: 1, code: 'LINUX', label: 'Linux', color: '#b2a1c7', folder: '10_DevOps_Vol_1/50_Linux', done: false, blurb: 'Shell, files and permissions, processes, systemd, networking, SSH.' },
+  { id: 'containers', volume: 2, code: 'CONT', label: 'Containers', color: '#1d7a8a', folder: '20_DevOps_Vol_2/21_Containers', done: false, blurb: 'Docker/OCI internals, multi-stage builds, hardening and verifiable supply-chain artifacts.' },
+  { id: 'terraform', volume: 2, code: 'TF', label: 'Terraform', color: '#6b4c9a', folder: '20_DevOps_Vol_2/22_Terraform', done: false, blurb: 'Multi-cloud IaC across AWS, Azure and GCP with modules and safe remote state.' },
+  { id: 'cicd', volume: 2, code: 'CICD', label: 'CI/CD & GitOps', color: '#2f7d4a', folder: '20_DevOps_Vol_2/23_CICD', done: false, blurb: 'GitHub Actions, OIDC, automated builds, ArgoCD and progressive delivery.' },
+  { id: 'observability', volume: 2, code: 'OBS', label: 'Observability', color: '#c46d1b', folder: '20_DevOps_Vol_2/24_Observability', done: false, blurb: 'OpenTelemetry, Prometheus, Grafana, structured logging, traces and SLOs.' },
+  { id: 'security', volume: 2, code: 'SEC', label: 'Security', color: '#a63232', folder: '20_DevOps_Vol_2/25_Security', done: false, blurb: 'Threat modeling, secrets, Trivy, IaC scanning, Kubernetes RBAC, OPA and TLS.' },
 ] as const;
 
 export type TrackId = (typeof TRACKS)[number]['id'];
@@ -42,7 +47,7 @@ export const TRACK_IDS = TRACKS.map((t) => t.id) as [TrackId, ...TrackId[]];
 export const COMMANDS: { code: string; href: string; label: string; toolbar?: boolean }[] = [
   { code: 'HOME', href: '/', label: 'Desktop' },
   { code: 'NOTES', href: '/notes/', label: 'Articles' },
-  { code: 'DEVOPS', href: '/tracks/', label: 'DevOps Vol. 1' },
+  { code: 'DEVOPS', href: '/tracks/', label: 'DevOps' },
   { code: 'PORT', href: '/portfolio/', label: 'Portfolio' },
   { code: 'LINKS', href: '/links/', label: 'Links' },
   { code: 'RSS', href: '/rss.xml', label: 'RSS feed', toolbar: false },
