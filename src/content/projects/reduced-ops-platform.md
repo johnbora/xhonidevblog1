@@ -24,4 +24,4 @@ Field-service companies operate on tight margins with non-technical crews and fr
 
 - **Customer Web & Quote Intake (`reduced-agency`):** Fast mobile-first web storefront deployed on Vercel (`reduced-site-one.vercel.app`) engineered to capture structured job leads and photo attachments directly into operational queues.
 - **Data & Field Ops Architecture (`neon-ops-starter`, `xp-0001..0003`):** Serverless Postgres (`Neon` + `PL/pgSQL`) and Notion integration prototypes alongside a 42-sheet operational workbook covering field kits, pricing stress tests, and job custody workflows.
-- **Visual & Shader R&D (`reduced-labs`):** Built an isolated R&D repository housing a WebGPU Water Lab (`XP-0011`), Sea Glass exploration canvas, Nacre VFX Studio, and the custom *Reduced Flat* design tokens carried into `regnum-os`.
+- **Visual & Shader R&D (`reduced-labs`):** Built an isolated R&D repository housing a WebGPU Water Lab (`XP-0011`), Sea Glass exploration canvas, Nacre VFX Studio, and the custom *Reduced Flat* design token system.

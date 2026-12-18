@@ -18,4 +18,4 @@ order: 1
 
 - **Field & Service Operations:** Runs end-to-end fireplace retail, restoration surveys, installation scheduling, crew/contractor coordination, fleet maintenance logs, and job photography records.
 - **Compliance & Technical Standards:** Maintains licensing documentation, dated code references, gas/venting compliance rules, and NFI gas certification training workflows.
-- **Internal Operating Systems:** Built the structured Obsidian operations rulebook (`00 Control` through `90 Holding`), the Ember Engine web runtime, and a custom TypeScript quoting/invoicing proof-of-concept (`ember-invoice-poc`) to replace brittle manual estimates.
+- **Internal Operating Systems:** Built the internal operations rulebook, the Ember Engine web runtime, and a custom TypeScript quoting/invoicing proof-of-concept (`ember-invoice-poc`) to replace brittle manual estimates.

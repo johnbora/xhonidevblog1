@@ -67,20 +67,19 @@ export type PillarId = (typeof PROJECT_PILLARS)[number]['id'];
 export const PILLAR_IDS = PROJECT_PILLARS.map((p) => p.id) as [PillarId, ...PillarId[]];
 
 /**
- * DevOps Vol. 1 & Vol. 2 tracks mirroring regnum-os:
- * C:\Users\xhoni\Vaults\regnum-os\20_Ventures\XhoniBora_Blog
+ * DevOps Vol. 1 & Vol. 2 curriculum tracks.
  */
 export const TRACKS = [
-  { id: 'aws', volume: 1, code: 'AWS', label: 'AWS', color: '#a8a566', folder: '10_DevOps_Vol_1/10_AWS', done: false, blurb: 'Accounts, IAM, S3, CloudFront, EC2, VPC, Lambda, CloudFormation.' },
-  { id: 'azure', volume: 1, code: 'AZURE', label: 'Azure', color: '#4ea0e8', folder: '10_DevOps_Vol_1/20_Azure', done: false, blurb: 'Entra ID, resource groups, Storage, App Service, VNets, Bicep.' },
-  { id: 'gcp', volume: 1, code: 'GCP', label: 'GCP', color: '#5d9bd1', folder: '10_DevOps_Vol_1/30_GCP', done: false, blurb: 'Projects, IAM, Cloud Storage, Cloud Run, VPC, GKE, Terraform.' },
-  { id: 'kubernetes', volume: 1, code: 'K8S', label: 'Kubernetes', color: '#a8afb8', folder: '10_DevOps_Vol_1/40_Kubernetes', done: false, blurb: 'Pods, Deployments, Services, Ingress, config, storage, Helm.' },
-  { id: 'linux', volume: 1, code: 'LINUX', label: 'Linux', color: '#c4b5d9', folder: '10_DevOps_Vol_1/50_Linux', done: false, blurb: 'Shell, files and permissions, processes, systemd, networking, SSH.' },
-  { id: 'containers', volume: 2, code: 'CONT', label: 'Containers', color: '#75ccbc', folder: '20_DevOps_Vol_2/21_Containers', done: false, blurb: 'Docker/OCI internals, multi-stage builds, hardening, supply-chain signing.' },
-  { id: 'terraform', volume: 2, code: 'TF', label: 'Terraform', color: '#9ea5df', folder: '20_DevOps_Vol_2/22_Terraform', done: false, blurb: 'Multi-cloud IaC across AWS, Azure and GCP with modules and remote state.' },
-  { id: 'cicd', volume: 2, code: 'CICD', label: 'CI/CD & GitOps', color: '#6ee79c', folder: '20_DevOps_Vol_2/23_CICD', done: false, blurb: 'GitHub Actions, OIDC, automated builds, ArgoCD and progressive delivery.' },
-  { id: 'observability', volume: 2, code: 'OBS', label: 'Observability', color: '#f0b44c', folder: '20_DevOps_Vol_2/24_Observability', done: false, blurb: 'OpenTelemetry, Prometheus, Grafana, structured logging, traces and SLOs.' },
-  { id: 'security', volume: 2, code: 'SEC', label: 'Security', color: '#ff7a3d', folder: '20_DevOps_Vol_2/25_Security', done: false, blurb: 'Threat modeling, secrets, Trivy, IaC scanning, Kubernetes RBAC, OPA and TLS.' },
+  { id: 'aws', volume: 1, code: 'AWS', label: 'AWS', color: '#a8a566', done: false, blurb: 'Accounts, IAM, S3, CloudFront, EC2, VPC, Lambda, CloudFormation.' },
+  { id: 'azure', volume: 1, code: 'AZURE', label: 'Azure', color: '#4ea0e8', done: false, blurb: 'Entra ID, resource groups, Storage, App Service, VNets, Bicep.' },
+  { id: 'gcp', volume: 1, code: 'GCP', label: 'GCP', color: '#5d9bd1', done: false, blurb: 'Projects, IAM, Cloud Storage, Cloud Run, VPC, GKE, Terraform.' },
+  { id: 'kubernetes', volume: 1, code: 'K8S', label: 'Kubernetes', color: '#a8afb8', done: false, blurb: 'Pods, Deployments, Services, Ingress, config, storage, Helm.' },
+  { id: 'linux', volume: 1, code: 'LINUX', label: 'Linux', color: '#c4b5d9', done: false, blurb: 'Shell, files and permissions, processes, systemd, networking, SSH.' },
+  { id: 'containers', volume: 2, code: 'CONT', label: 'Containers', color: '#75ccbc', done: false, blurb: 'Docker/OCI internals, multi-stage builds, hardening, supply-chain signing.' },
+  { id: 'terraform', volume: 2, code: 'TF', label: 'Terraform', color: '#9ea5df', done: false, blurb: 'Multi-cloud IaC across AWS, Azure and GCP with modules and remote state.' },
+  { id: 'cicd', volume: 2, code: 'CICD', label: 'CI/CD & GitOps', color: '#6ee79c', done: false, blurb: 'GitHub Actions, OIDC, automated builds, ArgoCD and progressive delivery.' },
+  { id: 'observability', volume: 2, code: 'OBS', label: 'Observability', color: '#f0b44c', done: false, blurb: 'OpenTelemetry, Prometheus, Grafana, structured logging, traces and SLOs.' },
+  { id: 'security', volume: 2, code: 'SEC', label: 'Security', color: '#ff7a3d', done: false, blurb: 'Threat modeling, secrets, Trivy, IaC scanning, Kubernetes RBAC, OPA and TLS.' },
 ] as const;
 
 export type TrackId = (typeof TRACKS)[number]['id'];
