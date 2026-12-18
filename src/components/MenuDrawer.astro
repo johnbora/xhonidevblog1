@@ -1,0 +1,236 @@
+---
+/**
+ * Calm slide-over right-hand navigation drawer mirroring the editorial
+ * menu/close transition: dims the page on the left and reveals spacious stacked
+ * section links on the right.
+ */
+import { SITE_BRAND, SOCIAL_PROFILES } from '@/consts';
+
+const path = Astro.url.pathname;
+const navItems = [
+  { label: "Where I've Been", href: '/experience/' },
+  { label: 'Specimens', href: '/?spec=rcd3' },
+  { label: 'Projects', href: '/portfolio/' },
+  { label: 'Media Archive', href: '/journal/' },
+  { label: 'DevOps Tracks', href: '/tracks/' },
+  { label: 'Writing', href: '/notes/' },
+  { label: 'Live Endpoints', href: '/links/' },
+];
+const activeSocials = SOCIAL_PROFILES.filter((s) => Boolean(s.href));
+---
+
+<div class="xb-menu-backdrop" id="xb-menu-backdrop" aria-hidden="true"></div>
+
+<aside
+  class="xb-menu-drawer"
+  id="xb-menu-drawer"
+  aria-label="Primary menu"
+  aria-hidden="true"
+  inert
+>
+  <div class="md-top mono">
+    <span class="md-brand">{SITE_BRAND}</span>
+    <button type="button" class="md-close mono" id="xb-menu-close" aria-label="Close menu">
+      CLOSE
+    </button>
+  </div>
+
+  <nav class="md-nav">
+    <ul>
+      {navItems.map((item) => {
+        const current = item.href !== '/' && !item.href.startsWith('/?') && path.startsWith(item.href);
+        return (
+          <li>
+            <a href={item.href} aria-current={current ? 'page' : undefined} data-menu-link>
+              <span class="md-bar" aria-hidden="true"></span>
+              <span class="md-label">{item.label}</span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </nav>
+
+  <div class="md-foot mono">
+    <a href="https://github.com/johnbora" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    {activeSocials.map((s) => (
+      <a href={s.href} target="_blank" rel="noopener noreferrer">{s.label} ↗</a>
+    ))}
+    <a href="/rss.xml">RSS</a>
+  </div>
+</aside>
+
+<script>
+  import { playKey } from '@/lib/kinetic';
+
+  const openBtn = document.getElementById('xb-menu-toggle');
+  const closeBtn = document.getElementById('xb-menu-close');
+  const drawer = document.getElementById('xb-menu-drawer');
+  const backdrop = document.getElementById('xb-menu-backdrop');
+
+  const setMenuOpen = (open: boolean) => {
+    if (!drawer || !backdrop) return;
+    drawer.classList.toggle('is-open', open);
+    backdrop.classList.toggle('is-open', open);
+    drawer.setAttribute('aria-hidden', String(!open));
+    if (open) {
+      drawer.removeAttribute('inert');
+      closeBtn?.focus();
+    } else {
+      drawer.setAttribute('inert', '');
+      openBtn?.focus();
+    }
+    openBtn?.setAttribute('aria-expanded', String(open));
+  };
+
+  openBtn?.addEventListener('click', () => {
+    playKey();
+    setMenuOpen(!drawer?.classList.contains('is-open'));
+  });
+
+  closeBtn?.addEventListener('click', () => {
+    playKey();
+    setMenuOpen(false);
+  });
+
+  backdrop?.addEventListener('click', () => setMenuOpen(false));
+
+  drawer?.querySelectorAll<HTMLAnchorElement>('[data-menu-link]').forEach((a) => {
+    a.addEventListener('click', () => setMenuOpen(false));
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && drawer?.classList.contains('is-open')) {
+      setMenuOpen(false);
+    }
+  });
+</script>
+
+<style>
+  .xb-menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    background: rgba(5, 6, 8, 0.62);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .xb-menu-backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .xb-menu-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(440px, 92vw);
+    z-index: 120;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 20px clamp(24px, 4vw, 48px) 28px;
+    background: var(--bg-elevated);
+    border-left: 1px solid var(--border-strong);
+    transform: translateX(100%);
+    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .xb-menu-drawer.is-open {
+    transform: translateX(0);
+  }
+
+  .md-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .md-brand {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .md-close {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 5px 10px;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+  }
+
+  .md-close:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .md-nav ul {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+  }
+
+  .md-nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    padding: 6px 0;
+    text-decoration: none;
+    font-family: var(--font-sans);
+    font-size: clamp(22px, 2.8vw, 30px);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    color: var(--ink-secondary);
+    transition: color 0.18s var(--snap), gap 0.22s var(--snap);
+  }
+
+  .md-bar {
+    width: 0;
+    height: 2px;
+    background: var(--accent);
+    transition: width 0.22s var(--snap);
+  }
+
+  .md-nav a:hover,
+  .md-nav a:focus-visible,
+  .md-nav a[aria-current='page'] {
+    color: var(--ink);
+    gap: 12px;
+  }
+
+  .md-nav a:hover .md-bar,
+  .md-nav a:focus-visible .md-bar,
+  .md-nav a[aria-current='page'] .md-bar {
+    width: 20px;
+  }
+
+  .md-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .md-foot a {
+    text-decoration: none;
+    color: var(--ink-secondary);
+  }
+
+  .md-foot a:hover {
+    color: var(--accent);
+  }
+</style>

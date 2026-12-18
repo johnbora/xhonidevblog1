@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import NavShowcase from '@/components/NavShowcase.astro';
 import LoudounDeckCad from '@/components/specimens/LoudounDeckCad.astro';
 import ThreeViewport from '@/components/specimens/ThreeViewport.astro';
 import SwitchgearTerminal from '@/components/specimens/SwitchgearTerminal.astro';
@@ -53,6 +54,9 @@ const companyMap = new Map(companies.map((c) => [c.id, c]));
       </div>
     </div>
   </section>
+
+  <!-- SPLIT NAVIGATION SHOWCASE BEFORE WORKBENCH & PROJECTS -->
+  <NavShowcase companyCount={companies.length} projectCount={projects.length} />
 
   <!-- WORKBENCH STARTS RIGHT UNDER THE FOLD -->
   <div id="workbench" class="wb-anchor">
@@ -252,11 +256,13 @@ const companyMap = new Map(companies.map((c) => [c.id, c]));
     window.dispatchEvent(new CustomEvent('xb-spec-visible', { detail: { spec: valid } }));
   }
 
-  document.querySelector('[data-enter-wb]')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    playLatch();
-    setTelemetryStatus('ENTERED WORKBENCH [01_EXPERIENCE + 02_SPECIMENS]');
-    document.getElementById('workbench')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.querySelectorAll('[data-enter-wb]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      playLatch();
+      setTelemetryStatus('ENTERED WORKBENCH [01_EXPERIENCE + 02_SPECIMENS]');
+      document.getElementById('workbench')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   });
 
   tabs.forEach((t) => {
@@ -296,9 +302,9 @@ const companyMap = new Map(companies.map((c) => [c.id, c]));
   .landing-gate {
     display: flex;
     align-items: center;
-    min-height: clamp(460px, 78vh, 690px);
-    padding: clamp(28px, 6vh, 64px) 0 clamp(28px, 5vh, 48px);
-    margin-bottom: 28px;
+    min-height: clamp(380px, 62vh, 560px);
+    padding: clamp(28px, 6vh, 56px) 0 clamp(24px, 4vh, 40px);
+    margin-bottom: 24px;
     border-bottom: 1px solid var(--border-strong);
   }
 

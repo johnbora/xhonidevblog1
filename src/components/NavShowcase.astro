@@ -1,0 +1,359 @@
+---
+/**
+ * Split navigation showcase inspired by minimal editorial index drawers.
+ * Left: crossfading real media plates from /journal/.
+ * Right: calm, spacious stacked navigation links with sliding amber rule.
+ */
+export interface Props {
+  companyCount: number;
+  projectCount: number;
+}
+
+const { companyCount, projectCount } = Astro.props;
+
+const items = [
+  {
+    num: '01',
+    label: "Where I've Been",
+    sub: `${companyCount} companies and operating roles`,
+    href: '/experience/',
+    caption: 'McLean’s Hearth, Silver Properties Group, Reduced, RoseCloud Design, Antlerthorne, and Agency Interregnum.',
+    image: '/journal/preview-overview.png',
+    alt: 'Overview plate of studio and operating environments',
+  },
+  {
+    num: '02',
+    label: 'Specimens',
+    sub: 'Interactive CAD, 3D & terminal tools',
+    href: '#xb-cart-stage',
+    caption: 'Loudoun deck framing planner, lazy-loaded Three.js GLB inspector, and operator quote terminal.',
+    image: '/journal/3d-mark-midnight.jpg',
+    alt: 'Three-dimensional Bora mark render in low-key midnight lighting',
+  },
+  {
+    num: '03',
+    label: 'Projects',
+    sub: `${projectCount} systems & architecture dossiers`,
+    href: '/portfolio/',
+    caption: 'MCP servers, field-service web platforms, quoting engines, and technical art pipelines.',
+    image: '/journal/preview-vfx-studio.png',
+    alt: 'Real-time shader lookdev viewport plate',
+  },
+  {
+    num: '04',
+    label: 'Media Archive',
+    sub: '3D renders & shader lookdev plates',
+    href: '/journal/',
+    caption: 'Lighting, material sheen, and visual direction studies kept separate from engineering notes.',
+    image: '/journal/preview-wash-vfx.png',
+    alt: 'Pearlescent wash VFX material study',
+  },
+  {
+    num: '05',
+    label: 'DevOps Tracks',
+    sub: 'Vol. 1 & Vol. 2 infrastructure index',
+    href: '/tracks/',
+    caption: 'AWS, Azure, GCP, Kubernetes, Linux, containers, Terraform, CI/CD, observability, and security.',
+    image: '/journal/3d-logo-midnight.jpg',
+    alt: 'Three-dimensional Bora logo render on dark background',
+  },
+  {
+    num: '06',
+    label: 'Live Endpoints',
+    sub: 'Deployed sites, repos & RSS',
+    href: '/links/',
+    caption: 'Direct links to running company websites, public repositories, and the RSS feed.',
+    image: '/journal/preview-overview.png',
+    alt: 'Preview plate for deployed web endpoints',
+  },
+];
+---
+
+<section class="nav-showcase" id="directory" aria-label="Site directory">
+  <div class="ns-media" aria-hidden="true">
+    {items.map((item, i) => (
+      <img
+        src={item.image}
+        alt={item.alt}
+        class:list={['ns-img', { 'is-active': i === 0 }]}
+        data-ns-img={i}
+        loading={i === 0 ? 'eager' : 'lazy'}
+        decoding="async"
+      />
+    ))}
+    <div class="ns-scrim"></div>
+    <div class="ns-caption-wrap">
+      <div class="ns-cap-kicker mono" id="ns-cap-kicker">01 // WHERE I'VE BEEN</div>
+      <p class="ns-cap-text" id="ns-cap-text">{items[0].caption}</p>
+    </div>
+  </div>
+
+  <div class="ns-panel">
+    <div class="ns-head mono">
+      <span>INDEX</span>
+      <span>01 — 06</span>
+    </div>
+
+    <ul class="ns-list">
+      {items.map((item, i) => (
+        <li>
+          <a
+            href={item.href}
+            class:list={['ns-link', { 'is-active': i === 0 }]}
+            data-ns-idx={i}
+            data-ns-kicker={`${item.num} // ${item.label.toUpperCase()}`}
+            data-ns-caption={item.caption}
+          >
+            <span class="ns-title-row">
+              <span class="ns-bar" aria-hidden="true"></span>
+              <span class="ns-title">{item.label}</span>
+            </span>
+            <span class="ns-sub mono">{item.sub}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    <div class="ns-foot mono">
+      <a href="#workbench" data-enter-wb>Skip to workbench ↓</a>
+      <button type="button" class="ns-cmd-btn mono" data-open-cmd>⌘K Search</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  const root = document.getElementById('directory');
+  if (root) {
+    const links = [...root.querySelectorAll<HTMLAnchorElement>('[data-ns-idx]')];
+    const imgs = [...root.querySelectorAll<HTMLImageElement>('[data-ns-img]')];
+    const kickerEl = document.getElementById('ns-cap-kicker');
+    const textEl = document.getElementById('ns-cap-text');
+
+    const activate = (link: HTMLAnchorElement) => {
+      const idx = link.dataset.nsIdx;
+      links.forEach((l) => l.classList.toggle('is-active', l === link));
+      imgs.forEach((img) => img.classList.toggle('is-active', img.dataset.nsImg === idx));
+      if (kickerEl && link.dataset.nsKicker) kickerEl.textContent = link.dataset.nsKicker;
+      if (textEl && link.dataset.nsCaption) textEl.textContent = link.dataset.nsCaption;
+    };
+
+    links.forEach((link) => {
+      link.addEventListener('pointerenter', () => activate(link));
+      link.addEventListener('focus', () => activate(link));
+    });
+  }
+</script>
+
+<style>
+  .nav-showcase {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.9fr);
+    min-height: clamp(460px, 66vh, 620px);
+    margin-bottom: 34px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+    overflow: hidden;
+  }
+
+  /* LEFT VISUAL PLATE */
+  .ns-media {
+    position: relative;
+    min-height: 360px;
+    background: #07080a;
+    overflow: hidden;
+    border-right: 1px solid var(--border-strong);
+  }
+
+  .ns-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transform: scale(1.025);
+    transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+
+  .ns-img.is-active {
+    opacity: 0.92;
+    transform: scale(1);
+  }
+
+  .ns-scrim {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgba(10, 11, 12, 0.18) 0%, rgba(10, 11, 12, 0.1) 42%, rgba(10, 11, 12, 0.86) 100%),
+      linear-gradient(90deg, rgba(10, 11, 12, 0.25) 0%, rgba(10, 11, 12, 0.05) 60%, rgba(10, 11, 12, 0.4) 100%);
+    pointer-events: none;
+  }
+
+  .ns-caption-wrap {
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    bottom: 22px;
+    max-width: 52ch;
+    pointer-events: none;
+  }
+
+  .ns-cap-kicker {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  .ns-cap-text {
+    font-family: var(--font-sans);
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+
+  /* RIGHT CALM VERTICAL INDEX PANEL */
+  .ns-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 24px clamp(20px, 3vw, 36px);
+    background: var(--bg-elevated);
+  }
+
+  .ns-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ns-list {
+    list-style: none;
+    padding: 0;
+    margin: 22px 0;
+    display: grid;
+    gap: 2px;
+  }
+
+  .ns-link {
+    display: grid;
+    gap: 2px;
+    padding: 10px 4px;
+    text-decoration: none;
+    color: var(--ink-secondary);
+    transition: color 0.18s var(--snap);
+  }
+
+  .ns-title-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    transition: gap 0.2s var(--snap);
+  }
+
+  .ns-bar {
+    width: 0;
+    height: 1.5px;
+    background: var(--accent);
+    transition: width 0.22s var(--snap);
+    flex-shrink: 0;
+  }
+
+  .ns-title {
+    font-family: var(--font-sans);
+    font-size: clamp(19px, 1.85vw, 24px);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.18;
+    color: var(--ink-secondary);
+    transition: color 0.18s var(--snap);
+  }
+
+  .ns-sub {
+    font-size: 10.5px;
+    color: var(--muted);
+    padding-left: 0;
+    transition: padding-left 0.22s var(--snap), color 0.18s var(--snap);
+  }
+
+  .ns-link.is-active .ns-title-row,
+  .ns-link:hover .ns-title-row,
+  .ns-link:focus-visible .ns-title-row {
+    gap: 10px;
+  }
+
+  .ns-link.is-active .ns-bar,
+  .ns-link:hover .ns-bar,
+  .ns-link:focus-visible .ns-bar {
+    width: 16px;
+  }
+
+  .ns-link.is-active .ns-title,
+  .ns-link:hover .ns-title,
+  .ns-link:focus-visible .ns-title {
+    color: var(--ink);
+  }
+
+  .ns-link.is-active .ns-sub,
+  .ns-link:hover .ns-sub,
+  .ns-link:focus-visible .ns-sub {
+    padding-left: 26px;
+    color: var(--accent);
+  }
+
+  .ns-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .ns-foot a {
+    text-decoration: none;
+    color: var(--ink-secondary);
+  }
+
+  .ns-foot a:hover {
+    color: var(--accent);
+  }
+
+  .ns-cmd-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .ns-cmd-btn:hover {
+    color: var(--accent);
+  }
+
+  @media (width <= 960px) {
+    .nav-showcase {
+      grid-template-columns: 1fr;
+      min-height: auto;
+    }
+
+    .ns-media {
+      min-height: 240px;
+      border-right: 0;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .ns-list {
+      margin: 14px 0;
+    }
+  }
+</style>

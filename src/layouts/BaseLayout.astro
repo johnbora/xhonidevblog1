@@ -1,6 +1,7 @@
 ---
 import Head, { type Props as HeadProps } from '@/components/Head.astro';
 import CommandPalette from '@/components/CommandPalette.astro';
+import MenuDrawer from '@/components/MenuDrawer.astro';
 import PreviewDrawer from '@/components/PreviewDrawer.astro';
 import TerminalBg from '@/components/TerminalBg.astro';
 import { COMMANDS, SITE_BRAND, SOCIALS, SOCIAL_PROFILES, SPECIMENS, SYSTEM_ID, TRACKS } from '@/consts';
@@ -63,6 +64,16 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
         </button>
         <button type="button" class="rail-btn mono" data-open-cmd title="Command palette (Ctrl+K / Cmd+K)">
           ⌘K
+        </button>
+        <button
+          type="button"
+          class="rail-btn rail-menu-btn mono"
+          id="xb-menu-toggle"
+          aria-expanded="false"
+          aria-controls="xb-menu-drawer"
+          title="Open navigation menu"
+        >
+          MENU
         </button>
       </div>
     </header>
@@ -309,6 +320,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     </div>
 
     <CommandPalette />
+    <MenuDrawer />
     <PreviewDrawer />
 
     <script define:vars={{ commandMap: Object.fromEntries(COMMANDS.map((c) => [c.code.toUpperCase(), c.href])) }}>
@@ -588,6 +600,13 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     border-color: var(--accent);
     color: var(--accent);
     background: var(--accent-soft);
+  }
+
+  .rail-menu-btn {
+    border-color: var(--border-strong);
+    color: var(--ink);
+    font-weight: 600;
+    letter-spacing: 0.08em;
   }
 
   /* WORKBENCH SHELL */
