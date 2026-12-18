@@ -1,17 +1,15 @@
 {
-  "name": "duoism",
-  "version": "1.0.0",
+  "name": "xhonibora-com",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "A bilingual, dual-tone Astro blog theme with automatic Atkinson image dithering, math typesetting, and wide-screen TOC. Derived from Twoism.",
+  "description": "XhoniBora.com — Forward Deployed Engineer portfolio, proof-of-work ledger, DevOps tracks, engineering writing, and visual journal built with Astro.",
   "license": "MIT",
   "scripts": {
     "dev": "astro dev",
     "build": "astro check && astro build",
     "preview": "astro preview",
     "note:create": "node scripts/run-ts.mjs scripts/create-note.ts",
-    "portrait:create": "node scripts/run-ts.mjs scripts/create-portrait.ts",
-    "image:dither": "node scripts/run-ts.mjs scripts/dither-image.ts",
     "vault:publish": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/vault-publish.ts",
     "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test scripts/lib/obsidian.test.ts"
   },
@@ -21,6 +19,7 @@
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.3",
     "astro": "~7.3.8",
+    "astro-embed": "^0.14.0",
     "rehype-mathjax": "^7.1.0",
     "remark-math": "^6.0.0",
     "satori": "^0.63.2",

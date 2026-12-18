@@ -2,279 +2,124 @@
 import type { MarkdownHeading } from 'astro';
 import type { CollectionEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-
 import NoteHeader from '@/components/NoteHeader.astro';
 import NoteNav from '@/components/NoteNav.astro';
-import ContentsTree from '@/components/desktop/ContentsTree.astro';
-import { formatStamp } from '@/lib/date';
-import { COLOPHON } from '@/consts';
 
 export interface Props {
   frontmatter: CollectionEntry<'notes'>['data'];
-  titleZh?: string;
-  titleEn?: string;
-  descriptionZh?: string;
-  descriptionEn?: string;
   image?: string;
   headings?: MarkdownHeading[];
-  headingsZh?: MarkdownHeading[];
-  headingsEn?: MarkdownHeading[];
   prev?: CollectionEntry<'notes'>;
   next?: CollectionEntry<'notes'>;
 }
 
 const {
   frontmatter: { title, description, pubDate, updatedDate, kicker, track, tags },
-  titleZh,
-  titleEn,
-  descriptionZh,
-  descriptionEn,
   image,
   headings = [],
-  headingsZh,
-  headingsEn,
   prev,
   next,
 } = Astro.props;
+
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 ---
 
-<BaseLayout
-  {title}
-  {titleZh}
-  {titleEn}
-  icon='doc'
-  screenTitle='Display Article'
-  headProps={{ title, titleZh, titleEn, description, image }}
->
-  <ContentsTree slot='nav-extra' {headings} {headingsZh} {headingsEn} />
+<BaseLayout title={title} headProps={{ title, description, image }}>
+  <div class="container article-shell">
+    <div class="article-main">
+      <p class="crumb mono"><a href="/notes/">&larr; All Writing</a></p>
+      <NoteHeader {title} {description} {kicker} {pubDate} {updatedDate} {track} {tags} />
 
-  <NoteHeader {title} {titleZh} {titleEn} {kicker} {pubDate} {updatedDate} {description} {descriptionZh} {descriptionEn} {track} {tags} />
+      <article class="prose">
+        <slot />
+      </article>
 
-  <article>
-    <slot />
-  </article>
+      <NoteNav {prev} {next} />
+    </div>
 
-  <p class='colophon'>
-    <span>UPDATED {formatStamp(updatedDate ?? pubDate)} / BUILT WITH {COLOPHON.join(', ').toUpperCase()}</span>
-  </p>
-
-  <NoteNav {prev} {next} />
+    {toc.length > 0 && (
+      <aside class="article-toc" aria-label="On this page">
+        <div class="toc-inner">
+          <div class="toc-title mono">Contents</div>
+          <ol>
+            {toc.map((h) => (
+              <li class:list={[`d-${h.depth}`]}>
+                <a href={`#${h.slug}`}>{h.text}</a>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </aside>
+    )}
+  </div>
 </BaseLayout>
 
 <style>
-  @media (prefers-reduced-motion: no-preference) {
-    :global(html) {
-      scroll-behavior: smooth;
-    }
+  .article-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 230px;
+    gap: 48px;
+    align-items: start;
   }
 
-  article {
-    max-width: 68ch;
-
-    --astro-code-background: var(--field-ro);
-    --astro-code-foreground: var(--theme-text);
-    --astro-code-token-keyword: var(--link);
-    --astro-code-token-function: var(--theme-text);
-    --astro-code-token-constant: var(--theme-text);
-    --astro-code-token-parameter: var(--theme-text);
-    --astro-code-token-link: var(--theme-text);
-    --astro-code-token-string: var(--ok);
-    --astro-code-token-string-expression: var(--theme-sub-text);
-    --astro-code-token-comment: var(--theme-sub-text);
-    --astro-code-token-punctuation: var(--theme-sub-text);
-
-    :global(p, h2, h3, h4) {
-      margin-block: 1em;
-    }
-
-    :global(h2, h3, h4) {
-      margin-block-start: 2em;
-    }
-
-    :global(h2, h3, h4, h5) {
-      scroll-margin-top: 2em;
-    }
-
-    :global(a[id]) {
-      scroll-margin-top: 2em;
-    }
-
-    :global(h2:target),
-    :global(h3:target),
-    :global(h4:target),
-    :global(h5:target),
-    :global(li:target),
-    :global(li:has(> a:target)) {
-      scroll-margin-top: 2em;
-      border-radius: 2px;
-      animation: target-highlight 2s ease-out;
-    }
-
-    :global(h2) {
-      font-size: 1.3em;
-      color: var(--heading);
-      padding-bottom: 2px;
-      border-bottom: 1px solid var(--grid-line);
-    }
-
-    :global(a) {
-      text-underline-offset: 2px;
-    }
-
-    :global(h3) {
-      font-size: 1.1em;
-    }
-
-    :global(h4) {
-      font-size: 1em;
-      color: var(--theme-sub-text);
-    }
-
-    :global(ul, ol) {
-      margin-block: 1em;
-      padding-inline-start: 1.6em;
-    }
-
-    :global(li + li) {
-      margin-top: 0.4em;
-    }
-
-    :global(table) {
-      display: block;
-      width: 100%;
-      margin-block: 1.5em;
-      border-collapse: collapse;
-      overflow-x: auto;
-      font-size: 0.92em;
-    }
-
-    :global(th, td) {
-      padding: 0.55em 0.9em;
-      border: 1px solid var(--grid-line);
-      text-align: left;
-      vertical-align: top;
-    }
-
-    :global(th) {
-      background-color: var(--grid-head);
-      font-weight: 700;
-      box-shadow: inset -1px -1px var(--shadow), inset 1px 1px var(--hilite);
-    }
-
-    :global(tr:nth-child(even) td) {
-      background-color: var(--grid-alt);
-    }
-
-    :global(mjx-container) {
-      max-width: 100%;
-      overflow-x: auto;
-      overflow-y: hidden;
-    }
-
-    :global(mjx-container[display='true']) {
-      margin-block: 1.25em;
-    }
-
-    :global(.footnotes) {
-      margin-top: 2.5em;
-      padding-top: 1em;
-      border-top: 1px solid var(--theme-code-block);
-      color: var(--theme-sub-text);
-      font-size: 0.92em;
-    }
-
-    :global(img) {
-      display: block;
-      max-width: 100%;
-      height: auto;
-    }
-
-    :global(figcaption) {
-      color: var(--theme-sub-text);
-      font-size: 0.9em;
-      line-height: 1.4;
-    }
-
-    :global(blockquote) {
-      display: flex;
-      flex-direction: column;
-      padding-inline-start: 1em;
-
-      padding: 8px 12px;
-      background: var(--tooltip);
-      border: 1px solid var(--dark);
-      border-inline-start: 4px solid var(--title-bg);
-    }
-
-    :global(blockquote > p) {
-      margin-block: 0.25em;
-    }
-
-    :global(code) {
-      padding: 0.2rem 0.33rem;
-      margin-inline: -0.125em;
-
-      font-family: var(--font-mono);
-      font-size: 0.85em;
-      overflow-wrap: anywhere;
-
-      background-color: var(--field-ro);
-      border: 1px solid var(--grid-line);
-    }
-
-    :global(pre) {
-      --padding-inline: 1.25rem;
-      margin-block: 1.5em;
-      padding: 1.25rem var(--padding-inline);
-      padding-inline-end: calc(var(--padding-inline) * 2);
-      overflow: auto hidden;
-
-      font-family: var(--font-mono);
-      font-size: 13px;
-      line-height: 1.55;
-      box-shadow:
-        inset -1px -1px var(--hilite),
-        inset 1px 1px var(--shadow),
-        inset -2px -2px var(--light),
-        inset 2px 2px var(--dark);
-
-      @media (width <= 480px) {
-        --padding-inline: 1em;
-        padding-block: 1em;
-      }
-    }
-
-    :global(pre > code) {
-      all: unset;
-    }
+  .crumb {
+    margin-bottom: 18px;
+    font-size: 12px;
+    color: var(--muted);
   }
 
-  .colophon {
-    max-width: 68ch;
-    margin-top: 36px;
-    padding-top: 10px;
-    border-top: 1px solid var(--grid-line);
-    color: var(--sub-text);
-
-    span {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      letter-spacing: 0.08em;
-    }
+  .crumb a {
+    text-decoration: none;
   }
 
-  @keyframes target-highlight {
-    0% {
-      background-color: var(--theme-code-block);
-      box-shadow: 0 0 0 0.25em var(--theme-code-block);
+  .article-toc {
+    position: sticky;
+    top: calc(var(--nav-h) + 24px);
+  }
+
+  .toc-inner {
+    padding-left: 14px;
+    border-left: 1px solid var(--border);
+  }
+
+  .toc-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .toc-inner ol {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 7px;
+  }
+
+  .toc-inner a {
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--muted);
+    text-decoration: none;
+  }
+
+  .toc-inner a:hover {
+    color: var(--accent);
+  }
+
+  .toc-inner li.d-3 {
+    padding-left: 12px;
+    font-size: 12px;
+  }
+
+  @media (width <= 960px) {
+    .article-shell {
+      grid-template-columns: minmax(0, 1fr);
     }
-    30% {
-      background-color: var(--theme-code-block);
-      box-shadow: 0 0 0 0.25em var(--theme-code-block);
-    }
-    100% {
-      background-color: transparent;
-      box-shadow: 0 0 0 0.25em transparent;
+
+    .article-toc {
+      display: none;
     }
   }
 </style>

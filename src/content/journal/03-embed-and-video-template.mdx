@@ -1,0 +1,35 @@
+---
+title: "Media Template — Images, Self-Hosted Video, YouTube & X Embeds"
+date: 2026-12-18
+kind: "embed"
+summary: "Draft reference template (visible in pnpm dev only) showing how to drop high-res images, .mp4/.webm turntables, YouTube videos, and X/Twitter posts into Visual Journal entries."
+aspect: "16/9"
+tools: ["astro-embed", "MDX", "HTML5 Video"]
+tags: ["template", "embeds"]
+published: false
+---
+
+import { YouTube, Tweet, Vimeo } from 'astro-embed';
+
+Duplicate this file in `src/content/journal/` and set `published: true` when ready to ship.
+
+## 1. Quick Frontmatter Fields
+
+You can attach media directly via frontmatter—the journal template renders it automatically at the top of the entry:
+
+- `image: "/journal/my-render.webp"` — Full-color image under `public/journal/` (or a Cloudflare R2 URL)
+- `video: "https://media.xhonibora.com/turntable.mp4"` + `poster: "/journal/poster.webp"` — Native looping video player
+- `youtubeId: "dQw4w9WgXcQ"` — Lightweight zero-bloat `lite-youtube` facade embed
+- `tweetUrl: "https://x.com/user/status/1234567890"` — Static X/Twitter post embed
+
+## 2. Inline MDX Embeds
+
+Inside any `.mdx` note or journal entry, import components directly from `astro-embed`:
+
+```mdx
+import { YouTube, Tweet } from 'astro-embed';
+
+<YouTube id="YOUR_YOUTUBE_ID" />
+
+<Tweet id="https://x.com/handle/status/1234567890" />
+```

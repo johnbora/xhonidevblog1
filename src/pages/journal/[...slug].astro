@@ -1,0 +1,136 @@
+---
+import { render } from 'astro:content';
+import { YouTube, Tweet } from 'astro-embed';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatStamp } from '@/lib/date';
+import { getJournalEntries } from '@/lib/journal';
+
+export async function getStaticPaths() {
+  const entries = await getJournalEntries();
+  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const { title, date, kind, summary, image, imageAlt, video, poster, youtubeId, tweetUrl, tools, tags } = entry.data;
+---
+
+<BaseLayout title={title} headProps={{ title, description: summary, image: image ?? '/og/journal.png' }}>
+  <div class="container journal-single">
+    <p class="crumb mono"><a href="/journal/">&larr; Visual Journal</a></p>
+
+    <header class="j-head">
+      <div class="j-meta mono">
+        <span class="pill pill-brass">{kind}</span>
+        <time datetime={date.toISOString()}>{formatStamp(date)}</time>
+      </div>
+      <h1>{title}</h1>
+      <p class="lead">{summary}</p>
+      {(tools.length > 0 || tags.length > 0) && (
+        <div class="chips">
+          {tools.map((t) => <span class="pill pill-accent">{t}</span>)}
+          {tags.map((t) => <span class="pill">#{t}</span>)}
+        </div>
+      )}
+    </header>
+
+    {video && (
+      <figure class="media-frame">
+        <video src={video} poster={poster} controls playsinline preload="metadata" />
+      </figure>
+    )}
+
+    {!video && image && (
+      <figure class="media-frame">
+        <img src={image} alt={imageAlt ?? title} loading="eager" decoding="async" />
+      </figure>
+    )}
+
+    {youtubeId && (
+      <div class="embed-frame">
+        <YouTube id={youtubeId} />
+      </div>
+    )}
+
+    {tweetUrl && (
+      <div class="embed-frame">
+        <Tweet id={tweetUrl} />
+      </div>
+    )}
+
+    <article class="prose">
+      <Content />
+    </article>
+
+    <p class="back-row">
+      <a class="btn" href="/journal/">&larr; Back to Visual Journal</a>
+    </p>
+  </div>
+</BaseLayout>
+
+<style>
+  .journal-single {
+    max-width: 860px;
+  }
+
+  .crumb {
+    margin-bottom: 18px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .crumb a {
+    text-decoration: none;
+  }
+
+  .j-head {
+    margin-bottom: 28px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .j-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-size: clamp(28px, 4.5vw, 40px);
+    margin-bottom: 10px;
+  }
+
+  .lead {
+    font-size: 16.5px;
+    color: var(--ink-secondary);
+  }
+
+  .chips {
+    margin-top: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .media-frame,
+  .embed-frame {
+    margin-bottom: 28px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  .media-frame video,
+  .media-frame img {
+    width: 100%;
+    height: auto;
+  }
+
+  .back-row {
+    margin-top: 40px;
+  }
+</style>

@@ -1,46 +1,55 @@
 ---
-import type { TrackId } from '@/consts';
 import { getTrack } from '@/lib/tracks';
+import type { TrackId } from '@/consts';
 
 export interface Props {
-  track?: TrackId;
-  /** Render as a link to the track page */
+  track: TrackId;
   link?: boolean;
 }
 
-const { track, link = false } = Astro.props;
-const t = getTrack(track);
-const Tag = link ? 'a' : 'span';
+const { track: trackId, link = true } = Astro.props;
+const track = getTrack(trackId);
 ---
 
-{t && (
-  <Tag class='track-chip' href={link ? `/tracks/${t.id}/` : undefined} style={`--track: ${t.color}`}>
-    <span class='br' aria-hidden='true'>[</span>{t.label}<span class='br' aria-hidden='true'>]</span>
-  </Tag>
+{track && (
+  link ? (
+    <a class="track-chip mono" href={`/tracks/${track.id}/`} style={`--tc: ${track.color}`}>
+      <span class="dot"></span>
+      {track.code}
+    </a>
+  ) : (
+    <span class="track-chip mono" style={`--tc: ${track.color}`}>
+      <span class="dot"></span>
+      {track.code}
+    </span>
+  )
 )}
 
 <style>
   .track-chip {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
-    font-family: var(--font-mono);
+    gap: 5px;
+    padding: 2px 7px;
     font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--track);
+    font-weight: 600;
+    letter-spacing: 0.06em;
     text-decoration: none;
-    white-space: nowrap;
+    color: var(--ink);
+    background: color-mix(in srgb, var(--tc) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--tc) 42%, transparent);
+    border-radius: var(--radius-sm);
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--tc);
   }
 
   a.track-chip:hover {
-    text-decoration: underline;
-  }
-
-  /* Lavender and gray need more contrast on dark grounds */
-  :global([data-theme='dark']) .track-chip,
-  :global([data-theme='survey']) .track-chip {
-    color: color-mix(in srgb, var(--track) 55%, white);
+    background: color-mix(in srgb, var(--tc) 26%, transparent);
+    color: var(--ink);
   }
 </style>

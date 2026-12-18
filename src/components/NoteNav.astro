@@ -1,99 +1,80 @@
 ---
-import type { CollectionEntry } from 'astro:content';
-import { getNoteBilingualTitle, getNoteTranslations } from '@/lib/notes';
+import type { NoteEntry } from '@/lib/notes';
 
 export interface Props {
-  prev?: CollectionEntry<'notes'>;
-  next?: CollectionEntry<'notes'>;
+  prev?: NoteEntry;
+  next?: NoteEntry;
 }
 
 const { prev, next } = Astro.props;
-const translations = prev || next ? await getNoteTranslations() : undefined;
-const prevTitle = prev ? getNoteBilingualTitle(prev, translations) : null;
-const nextTitle = next ? getNoteBilingualTitle(next, translations) : null;
 ---
 
-<nav class='note-nav' aria-label='More articles'>
-  <a class='btn back' href='/notes/'><span aria-hidden='true'>&larr;</span> ARTICLES</a>
-  {prev && (
-    <a class='btn prev' href={`/notes/${prev.id}/`} rel='prev'>
-      <span aria-hidden='true'>&#9664;</span>
-      <span class='label'>
-        {prevTitle ? (
-          <>
-            <span data-lang-only='zh'>{prevTitle.zh}</span>
-            <span data-lang-only='en'>{prevTitle.en}</span>
-          </>
-        ) : (
-          prev.data.title
-        )}
-      </span>
-    </a>
-  )}
-  {next && (
-    <a class='btn next' href={`/notes/${next.id}/`} rel='next'>
-      <span class='label'>
-        {nextTitle ? (
-          <>
-            <span data-lang-only='zh'>{nextTitle.zh}</span>
-            <span data-lang-only='en'>{nextTitle.en}</span>
-          </>
-        ) : (
-          next.data.title
-        )}
-      </span>
-      <span aria-hidden='true'>&#9654;</span>
-    </a>
-  )}
-</nav>
+{(prev || next) && (
+  <nav class="note-nav" aria-label="Adjacent articles">
+    <div class="nav-slot">
+      {prev && (
+        <a href={`/notes/${prev.id}/`}>
+          <span class="dir mono">&larr; Newer</span>
+          <span class="t">{prev.data.title}</span>
+        </a>
+      )}
+    </div>
+    <div class="nav-slot right">
+      {next && (
+        <a href={`/notes/${next.id}/`}>
+          <span class="dir mono">Older &rarr;</span>
+          <span class="t">{next.data.title}</span>
+        </a>
+      )}
+    </div>
+  </nav>
+)}
 
 <style>
   .note-nav {
+    max-width: 72ch;
+    margin-top: 44px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
-    gap: 8px;
-    margin-top: 14px;
-    font-size: 13px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
   }
 
-  .btn {
-    max-width: 100%;
-    min-width: 0;
-    gap: 8px;
+  .nav-slot a {
+    display: grid;
+    gap: 4px;
+    padding: 12px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    text-decoration: none;
   }
 
-  .label {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+  .nav-slot a:hover {
+    border-color: var(--accent);
   }
 
-  .back {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: 0.06em;
+  .nav-slot.right a {
+    text-align: right;
   }
 
-  .prev {
-    grid-column: 2;
-    justify-self: end;
+  .dir {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
   }
 
-  .next {
-    grid-column: 3;
-    justify-self: end;
+  .t {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
   }
 
   @media (width <= 600px) {
     .note-nav {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .back,
-    .prev,
-    .next {
-      grid-column: 1;
-      justify-self: start;
+      grid-template-columns: 1fr;
     }
   }
 </style>

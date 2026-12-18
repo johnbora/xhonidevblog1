@@ -1,81 +1,32 @@
-# Duoism
+# XhoniBora.com
 
-A bilingual, dual-tone Astro theme for personal notes, technical writing, and research essays.
+Forward Deployed Engineer portfolio, proof-of-work project ledger, engineering writing, DevOps Vol. 1 & 2 curriculum, and visual journal built with **Astro 7** and deployed on **Vercel**.
 
-Demo: [duoism.vercel.app](https://duoism.vercel.app)
+## Highlights
 
-## Preview
+- **4 Original Switchable Visual Themes** (`?theme=instrument|paper|monograph|telemetry` or topbar switcher):
+  - **Instrument** *(default)* — IVUDEA dark obsidian ground, Sea Glass (`#75CCBC`) & Brass Gold (`#DAB464`) accents, procedural WebGL2 topographic contour shader.
+  - **Paper** — Warm architectural drafting vellum light mode.
+  - **Monograph** — Swiss editorial gallery paper, display serif headlines, vermilion accent.
+  - **Telemetry** — Tactical contour dark workbench with live coordinate & scroll telemetry bar.
+- **Proof-of-Work Ledger (`/portfolio/`):** Filterable FDE case studies across AI/MCP tooling, production Vercel deployments, 3D/WebGL, and cloud tooling.
+- **Visual Journal (`/journal/`):** Full-color 3D renders, `.mp4`/`.webm` video turntables, and zero-bloat YouTube, X/Twitter, and Vimeo embeds via `astro-embed`.
+- **Obsidian → Astro Pipeline (`pnpm vault:publish`):** Syncs ready/published notes from `C:\Users\xhoni\Vaults\IVUDEA-OS\20_Ventures\XhoniBora_Blog` with 17 automated unit tests (`pnpm test`).
+- **Command Palette (`⌘K` / `Ctrl+K`):** Jump instantly to any dossier, article, DevOps track code (`AWS`, `K8S`, `TF`, `SEC`, etc.), or theme.
 
-| Light | Dark |
-| --- | --- |
-| ![Home page in light mode](.github/assets/home-light.webp) | ![Home page in dark mode](.github/assets/home-dark.webp) |
-| ![A note in light mode](.github/assets/note-light.webp) | ![A note in dark mode](.github/assets/note-dark.webp) |
+## Commands
 
-Derived from Vlad Esafev's [Twoism](https://github.com/esafev/twoism), **Duoism** keeps its restrained typographic craft while adding a Sky Light / Klein Blue Dark palette, first-class `中 / EN` bilingual switching, automatic build-time Atkinson image dithering, wide-screen TOC, MathJax equations, a `/links` page, and zero-dependency interactive SVG charts.
-
-## Features
-
-- **Dual-tone palette & manual theme switch**: Sky-tinted light mode (`#e6effb`) and Klein blue dark mode (`#0a2675`), following system preference by default with instant manual override and `localStorage` persistence.
-- **First-class bilingual (`中 / EN`) support**:
-  - Instant language toggle in the header without page reloads.
-  - Pair bilingual notes automatically via filename suffixes (`post.mdx` + `post.en.mdx`) or `translationOf` in frontmatter.
-  - Synchronized page titles, dates, navigation, and wide-screen TOC.
-- **Automatic build-time Atkinson dithering**:
-  - Standard relative Markdown/MDX images (`![alt](./assets/photo.png)`) are automatically converted into lossless light & dark Atkinson-dithered WebP `<picture>` elements via a custom Remark plugin.
-  - Friend avatars on `/links` (both remote URLs and local `/public` images) are dithered automatically at build time.
-- **Research & long-form ergonomics**:
-  - Build-time math typesetting with `remark-math` + `rehype-mathjax`.
-  - Floating top-level Table of Contents on wide viewports (`>= 1200px`) with active section tracking.
-  - Zero-dependency accessible SVG line chart component (`src/components/charts/ResearchPlot.astro`).
-  - Automatic Open Graph image generation (`satori` + `sharp`), RSS feed, and sitemap.
-- **Chinese + Monospace typography**: Bundles `IBM Plex Mono` locally and loads `IBM Plex Sans SC` for crisp CJK rendering.
-
-## Quick Start
-
-```sh
-pnpm create astro@latest --template Trevoewu/duoism
-cd <your-project>
-pnpm install
-pnpm dev
+```powershell
+pnpm install                         # install dependencies
+pnpm dev                             # start local dev server (http://localhost:4321)
+pnpm test                            # run Obsidian converter unit tests
+pnpm vault:publish -- --dry-run      # preview posts ready from IVUDEA-OS vault
+pnpm vault:publish                   # sync ready/published notes into src/content/notes/vault/
+pnpm build                           # type-check (astro check) & static build
 ```
 
-Or clone directly:
+## Deployment (Vercel + Squarespace DNS)
 
-```sh
-git clone https://github.com/Trevoewu/duoism.git
-cd duoism
-pnpm install
-pnpm dev
-```
-
-## Customize
-
-| File / Directory | Purpose |
-| --- | --- |
-| `src/consts.ts` | Site title, description, canonical URL, portrait, and footer links |
-| `src/content/intro.mdx` & `intro.en.mdx` | Bilingual homepage introduction |
-| `src/content/notes/` | Markdown & MDX notes (drafts with `published: false` show only in dev) |
-| `src/content/notes/vault/` | Articles generated from the Obsidian vault by `pnpm vault:publish`. Do not edit by hand |
-| `TRACKS` in `src/consts.ts` | DevOps Vol. 1 learning tracks: ids, colours, command codes. See [docs/vault.md](docs/vault.md) |
-| `src/data/links.json` | Entries rendered on `/links` |
-| `src/styles/global.css` | Color palette variables and base typography |
-
-## Scripts
-
-```sh
-pnpm dev                                    # start local dev server
-pnpm build                                  # type-check & build static site
-pnpm preview                                # preview production build locally
-pnpm run note:create "Title" "Description"  # scaffold a draft note
-pnpm run portrait:create photo.jpg          # create dithered portrait (transparent PNG or macOS Vision cutout)
-pnpm run image:dither photo.jpg             # manually generate light/dark dithered WebP pair
-pnpm vault:publish -- --vault "<vault>"     # copy ready posts from the Obsidian vault (see docs/vault.md)
-pnpm test                                   # unit tests for the vault converter
-```
-
-## Credits & License
-
-Duoism is based on [Twoism](https://github.com/esafev/twoism) by [Vlad Esafev](https://github.com/esafev) (MIT License).
-Bundled `IBM Plex Mono` font is licensed under the SIL Open Font License 1.1 (`public/fonts/OFL.txt`).
-
-Released under the [MIT License](./LICENSE).
+1. Import `johnbora/xhonidevblog1` in Vercel (Framework Preset: **Astro**, Build Command: `pnpm build`, Output Directory: `dist`).
+2. Attach custom domain `xhonibora.com` and `www.xhonibora.com` in Vercel Project Settings → Domains.
+3. Add Vercel's A/CNAME records in Squarespace Domains (**leave your existing Google Workspace `MX` records untouched**).

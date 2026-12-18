@@ -1,147 +1,546 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-
-import Notes from '@/components/Notes.astro';
-import Intro from '@/components/Intro.astro';
-import ProjectIcons from '@/components/ProjectIcons.astro';
-import DitheredImage from '@/components/DitheredImage.astro';
-import Icon from '@/components/desktop/Icon.astro';
-import { LINKS, PORTRAIT } from '@/consts';
+import FieldCanvas from '@/components/FieldCanvas.astro';
+import ProjectCard from '@/components/ProjectCard.astro';
+import TrackChip from '@/components/TrackChip.astro';
+import { SITE_BRAND, SITE_DESCRIPTION, SITE_TITLE, THEMES, TRACKS } from '@/consts';
 import { formatMonth } from '@/lib/date';
-import { getNotes } from '@/lib/notes';
 import { getProjects } from '@/lib/projects';
+import { getNotes } from '@/lib/notes';
+import { getJournalEntries } from '@/lib/journal';
 
-// Featured items: notes and projects flagged `featured: true`, newest first
-const featured = [
-  ...(await getNotes())
-    .filter((n) => n.data.featured)
-    .map((n) => ({ href: `/notes/${n.id}/`, title: n.data.title_en ?? n.data.title, when: formatMonth(n.data.pubDate), kind: 'Article', sort: n.data.pubDate.valueOf() })),
-  ...(await getProjects())
-    .filter((p) => p.data.featured)
-    .map((p) => ({ href: `/portfolio/${p.id}/`, title: p.data.title, when: String(p.data.year), kind: 'Project', sort: Date.UTC(p.data.year, 0) })),
-].sort((a, b) => b.sort - a.sort);
+const [projects, notes, journal] = await Promise.all([
+  getProjects(),
+  getNotes(),
+  getJournalEntries(),
+]);
 
-const contact = [
-  ...LINKS.map((l) => ({ label: l.label, href: l.href, external: l.href.startsWith('http') })),
-  { label: 'RSS', href: '/rss.xml', external: false },
-];
+const featured = projects.filter((p) => p.data.featured).slice(0, 4);
+const liveCount = projects.filter((p) => Boolean(p.data.url)).length;
+const recentNotes = notes.slice(0, 5);
+const recentJournal = journal.slice(0, 3);
 ---
 
-<BaseLayout title='Welcome' icon='home' headProps={{ image: '/og/index.png' }}>
-  <div class='welcome'>
-    {PORTRAIT && (
-      <div class='portrait'>
-        <DitheredImage {...PORTRAIT} alt='Portrait' width={96} height={96} loading='eager' />
+<BaseLayout title={SITE_BRAND} fullBleedHero headProps={{ title: SITE_BRAND, description: SITE_DESCRIPTION, image: '/og/index.png' }}>
+  <!-- HERO WITH PROCEDURAL WEBGL2 TOPOGRAPHIC FIELD -->
+  <section class="hero">
+    <FieldCanvas />
+    <div class="container hero-inner">
+      <div class="hero-copy">
+        <div class="hero-eyebrow">
+          <span class="pill pill-accent"><span class="status-dot"></span> Forward Deployed Engineer</span>
+          <span class="pill mono">AI Systems · Full-Stack · 3D</span>
+        </div>
+
+        <h1>
+          I build production AI tooling, messy enterprise integrations, and shipped web &amp; 3D systems.
+        </h1>
+
+        <p class="hero-sub">
+          I'm <strong>{SITE_TITLE}</strong>. I specialize in 0&rarr;1 customer-embedded engineering: custom Model Context Protocol (MCP) servers, cost-engineered multi-agent pipelines, high-density operator interfaces, and interactive WebGL/3D systems—shipped to live URLs.
+        </p>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="/portfolio/">Explore Proof-of-Work Ledger &rarr;</a>
+          <a class="btn" href="/notes/">Read Architecture Notes</a>
+          <a class="btn" href="/journal/">Visual Journal</a>
+        </div>
       </div>
-    )}
-    <div class='tip'>
-      <Icon name='info' size={32} />
-      <Intro />
+
+      <!-- LIVE PROOF TELEMETRY STRIP -->
+      <dl class="proof-strip">
+        <div class="proof-cell">
+          <dt class="mono">Shipped Projects</dt>
+          <dd class="mono">{projects.length} Dossiers</dd>
+          <span class="proof-note">{liveCount} live production URLs</span>
+        </div>
+        <div class="proof-cell">
+          <dt class="mono">Custom MCP Servers</dt>
+          <dd class="mono">2 Production</dd>
+          <span class="proof-note">OneNote Graph/COM + 3D Visual QA</span>
+        </div>
+        <div class="proof-cell">
+          <dt class="mono">Agent Economics</dt>
+          <dd class="mono">&gt;90% Saved</dd>
+          <span class="proof-note">5-Tier deterministic compute ladder</span>
+        </div>
+        <div class="proof-cell">
+          <dt class="mono">Cloud &amp; DevOps</dt>
+          <dd class="mono">{TRACKS.length} Tracks</dd>
+          <span class="proof-note">Vol. 1 Cloud + Vol. 2 Delivery/Sec</span>
+        </div>
+      </dl>
     </div>
-  </div>
+  </section>
 
-  {featured.length > 0 && (
-    <fieldset class='groupbox'>
-      <legend>Featured</legend>
-      <ul class='featured' role='list'>
-        {featured.map((f) => (
-          <li>
-            <span class='f-when'>{f.when}</span>
-            <a href={f.href}>{f.title}</a>
-            <span class='f-kind'>{f.kind}</span>
-          </li>
+  <!-- FEATURED FDE CASE STUDIES -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <div class="kicker section-kicker">01 / Proof of Work</div>
+          <h2>Flagship Engineering Dossiers</h2>
+        </div>
+        <a class="more-link mono" href="/portfolio/">All {projects.length} projects &rarr;</a>
+      </div>
+
+      <div class="card-grid">
+        {featured.map((project) => (
+          <ProjectCard project={project} />
         ))}
-      </ul>
-    </fieldset>
-  )}
+      </div>
+    </div>
+  </section>
 
-  <fieldset class='groupbox'>
-    <legend>Recent articles</legend>
-    <Notes limit={5} />
-    <p class='actions'><a class='btn' href='/notes/'>Open all articles</a></p>
-  </fieldset>
+  <!-- FDE CAPABILITY MATRIX -->
+  <section class="section section-alt">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <div class="kicker section-kicker">02 / Capabilities</div>
+          <h2>Forward Deployed Engineering Stack</h2>
+        </div>
+        <span class="mono sub-hint">Built for ambiguous 0&rarr;1 customer delivery</span>
+      </div>
 
-  <fieldset class='groupbox'>
-    <legend>Portfolio</legend>
-    <ProjectIcons />
-    <p class='actions'><a class='btn' href='/portfolio/'>Open portfolio</a></p>
-  </fieldset>
-  <p class='contact'>
-    {contact.map((c, i) => (
-      <>
-        {i > 0 && <span aria-hidden='true'> / </span>}
-        <a href={c.href} target={c.external ? '_blank' : undefined} rel={c.external ? 'me noopener' : undefined}>{c.label}</a>
-      </>
-    ))}
-  </p>
+      <div class="cap-grid">
+        <div class="cap-card">
+          <div class="cap-idx mono">P1</div>
+          <h3>AI Agent &amp; MCP Tooling</h3>
+          <p>Zero-dependency MCP servers, surgical DOM/format adapters for legacy enterprise tools (OneNote Graph &amp; Windows COM), headless visual QA agents, and Tier-0 deterministic pre-passes that slash LLM token spend.</p>
+        </div>
+        <div class="cap-card">
+          <div class="cap-idx mono">P2</div>
+          <h3>Production Full-Stack &amp; Ops</h3>
+          <p>End-to-end customer web platforms, serverless intake &amp; Postgres/Notion pipelines, Rust/Tauri local-first apps, and high-density SAP-inspired operator workbenches deployed on Vercel and Cloudflare.</p>
+        </div>
+        <div class="cap-card">
+          <div class="cap-idx mono">P3</div>
+          <h3>Interactive 3D &amp; Technical Art</h3>
+          <p>Custom WebGL2/GLSL shaders, Three.js + GSAP interactive ledgers, Blender-to-WebGL asset validation pipelines, and technical portfolio breakdowns.</p>
+        </div>
+        <div class="cap-card">
+          <div class="cap-idx mono">P4</div>
+          <h3>Cloud, DevOps &amp; Publishing</h3>
+          <p>AWS S3/CloudFront/OIDC, Vercel edge delivery, Cloudflare Workers/D1, automated Obsidian-to-Astro AST compilers, and structured 10-track cloud/security execution.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RECENT WRITING + VISUAL JOURNAL -->
+  <section class="section">
+    <div class="container split-grid">
+      <div>
+        <div class="section-head compact">
+          <div>
+            <div class="kicker section-kicker">03 / Writing</div>
+            <h2>Engineering Notes</h2>
+          </div>
+          <a class="more-link mono" href="/notes/">All notes &rarr;</a>
+        </div>
+
+        <ol class="ledger-list">
+          {recentNotes.map((note) => (
+            <li>
+              <a class="ledger-row" href={`/notes/${note.id}/`}>
+                <time class="mono" datetime={note.data.pubDate.toISOString()}>{formatMonth(note.data.pubDate)}</time>
+                <div class="ledger-main">
+                  <span class="ledger-title">{note.data.title}</span>
+                  {note.data.description && <span class="ledger-desc">{note.data.description}</span>}
+                </div>
+                {note.data.track && <TrackChip track={note.data.track} link={false} />}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div>
+        <div class="section-head compact">
+          <div>
+            <div class="kicker section-kicker">04 / Visual Journal</div>
+            <h2>Renders, Video &amp; Field Plates</h2>
+          </div>
+          <a class="more-link mono" href="/journal/">Open journal &rarr;</a>
+        </div>
+
+        <div class="journal-mini-list">
+          {recentJournal.map((entry) => (
+            <a class="j-mini" href={`/journal/${entry.id}/`}>
+              <div class="j-mini-meta mono">
+                <span class="pill pill-brass">{entry.data.kind}</span>
+                <time datetime={entry.data.date.toISOString()}>{formatMonth(entry.data.date)}</time>
+              </div>
+              <h4>{entry.data.title}</h4>
+              <p>{entry.data.summary}</p>
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- THEME REFERENCE STRIP (SO ALL 3 DIRECTIONS ARE 1 CLICK AWAY) -->
+  <section class="section theme-lab">
+    <div class="container">
+      <div class="theme-lab-box">
+        <div>
+          <div class="kicker">Visual System Reference</div>
+          <p class="theme-lab-desc">Compare all built-in original themes live—default is <strong>Instrument (IVUDEA Dark)</strong>, plus Drafting Paper, Swiss Monograph, and Telemetry Workbench.</p>
+        </div>
+        <div class="theme-pills">
+          {THEMES.map((t) => (
+            <button type="button" class="btn theme-pill-btn" data-quick-theme={t.id}>
+              <span>{t.label}</span>
+              <span class="t-sub">{t.tag}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
 </BaseLayout>
 
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-quick-theme]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.quickTheme;
+      const setter = (window as unknown as { __setTheme?: (t: string) => void }).__setTheme;
+      if (id && setter) setter(id);
+    });
+  });
+
+  const syncThemeBtns = () => {
+    const active = document.documentElement.dataset.theme || 'instrument';
+    document.querySelectorAll<HTMLButtonElement>('[data-quick-theme]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.quickTheme === active));
+    });
+  };
+  syncThemeBtns();
+  window.addEventListener('xb-theme-change', syncThemeBtns);
+</script>
+
 <style>
-  .welcome {
-    display: flex;
-    gap: 16px;
-    align-items: flex-start;
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(52px, 8vw, 96px) clamp(36px, 5vw, 56px);
+    border-bottom: 1px solid var(--border);
   }
 
-  .portrait :global(img) {
-    display: block;
-    padding: 3px;
-    background: var(--face);
+  .hero-inner {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: clamp(32px, 5vw, 48px);
   }
 
-  .tip {
+  .hero-copy {
+    max-width: 760px;
+  }
+
+  .hero-eyebrow {
     display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .hero h1 {
+    font-size: clamp(32px, 5.2vw, 54px);
+    line-height: 1.08;
+    margin-bottom: 18px;
+  }
+
+  .hero-sub {
+    max-width: 64ch;
+    font-size: clamp(16px, 2vw, 18px);
+    line-height: 1.62;
+    color: var(--ink-secondary);
+    margin-bottom: 26px;
+  }
+
+  .hero-sub strong {
+    color: var(--ink);
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .proof-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  .proof-cell {
+    padding: 16px 18px;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(8px);
+    display: grid;
+    gap: 3px;
+  }
+
+  .proof-cell dt {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+
+  .proof-cell dd {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .proof-note {
+    font-size: 12px;
+    color: var(--ink-secondary);
+  }
+
+  .section {
+    padding-block: clamp(44px, 6vw, 72px);
+  }
+
+  .section-alt {
+    background: var(--bg-elevated);
+    border-block: 1px solid var(--border);
+  }
+
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
     gap: 12px;
-    padding: 12px 14px;
-    background: var(--tooltip);
-    border: 1px solid var(--dark);
+    margin-bottom: 24px;
   }
 
-  .tip :global(section) {
-    margin: 0;
+  .section-head.compact {
+    margin-bottom: 18px;
   }
 
-  .featured {
-    margin: 0;
-    padding: 0;
+  .section-head h2 {
+    font-size: clamp(22px, 3vw, 28px);
+    margin-top: 4px;
+  }
+
+  .more-link {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .sub-hint {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .cap-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .cap-card {
+    padding: 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    display: grid;
+    align-content: start;
+    gap: 8px;
+  }
+
+  .cap-idx {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent-2);
+  }
+
+  .cap-card h3 {
+    font-size: 16px;
+  }
+
+  .cap-card p {
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+  }
+
+  .split-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 36px;
+    align-items: start;
+  }
+
+  .ledger-list {
     list-style: none;
-    font-size: 14px;
+    padding: 0;
+    border-top: 1px solid var(--border);
+  }
 
-    li {
-      display: grid;
-      grid-template-columns: 9ch minmax(0, 1fr) auto;
-      gap: 12px;
-      padding: 4px 2px;
-      border-bottom: 1px dotted var(--grid-line);
+  .ledger-row {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: baseline;
+    padding: 14px 4px;
+    border-bottom: 1px solid var(--border);
+    text-decoration: none;
+  }
+
+  .ledger-row:hover {
+    background: var(--surface);
+  }
+
+  .ledger-row time {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .ledger-main {
+    display: grid;
+    gap: 3px;
+  }
+
+  .ledger-title {
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--ink);
+  }
+
+  .ledger-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  .journal-mini-list {
+    display: grid;
+    gap: 12px;
+  }
+
+  .j-mini {
+    padding: 15px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    display: grid;
+    gap: 6px;
+  }
+
+  .j-mini:hover {
+    border-color: var(--accent);
+  }
+
+  .j-mini-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .j-mini h4 {
+    font-size: 15px;
+    color: var(--ink);
+  }
+
+  .j-mini p {
+    font-size: 13px;
+    color: var(--ink-secondary);
+    line-height: 1.48;
+  }
+
+  .theme-lab {
+    padding-top: 0;
+  }
+
+  .theme-lab-box {
+    padding: 20px 22px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .theme-lab-desc {
+    margin-top: 4px;
+    font-size: 13.5px;
+    color: var(--ink-secondary);
+    max-width: 54ch;
+  }
+
+  .theme-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .theme-pill-btn {
+    padding: 7px 12px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+
+  .theme-pill-btn[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .t-sub {
+    font-size: 10px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  @media (width <= 960px) {
+    .proof-strip,
+    .cap-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .card-grid,
+    .split-grid {
+      grid-template-columns: 1fr;
     }
   }
 
-  .f-when,
-  .f-kind,
-  .contact {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--sub-text);
-  }
+  @media (width <= 560px) {
+    .proof-strip,
+    .cap-grid {
+      grid-template-columns: 1fr;
+    }
 
-  .f-kind {
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    font-size: 11px;
-  }
-
-  .contact {
-    margin-top: 18px;
-    letter-spacing: 0.04em;
-  }
-
-  .actions {
-    margin-top: 10px;
-    display: flex;
-    justify-content: flex-end;
-  }
-
-  .actions .btn {
-    font-size: 13px;
+    .ledger-row {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
   }
 </style>

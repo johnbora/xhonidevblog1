@@ -1,23 +1,27 @@
 ---
 title: "ChubbyCherry Workbench"
-description: "SAP-GUI inspired reference workbench web app for the CHUBBYCHERRY | Chesapeake brand."
+subtitle: "SAP-GUI inspired high-density enterprise operator interface"
+description: "Classic enterprise workbench web application modeled on SAP-GUI ergonomics—dense operational tables, command-field navigation, and immediate status-bar feedback—deployed live on Vercel."
+pillar: "production"
 year: 2026
-role: "Design and development"
-stack: ["TypeScript", "Enterprise UI", "Vercel"]
+role: "Design & Engineering"
+impact: "Live Vercel production app (200 OK) demonstrating high-density B2B/operator UI craft"
+stack: ["HTML", "CSS", "JavaScript", "Enterprise UI", "Vercel"]
 url: "https://chubbycherry-workbench.vercel.app"
 repo: "https://github.com/johnbora/chubbycherry-workbench"
+visibility: "public"
 status: "live"
-order: 3
-featured: true
+featured: false
+order: 6
 published: true
 ---
 
-## What it is
+## Why Build a Modern SAP-Style Workbench
 
-A classic enterprise GUI reference workbench modeled on SAP-GUI ergonomics—dense tables, command-field navigation, and status-bar feedback—built for CHUBBYCHERRY | Chesapeake.
+Most modern web portfolios only show marketing landing pages with massive whitespace. Real forward-deployed enterprise software—logistics, finance, defense, and manufacturing—requires **high information density, keyboard-first navigation, zero-latency feedback, and unambiguous system state**.
 
-## Highlights
+`ChubbyCherry Workbench` translates classic enterprise GUI ergonomics onto the modern web:
 
-- Command-driven navigation and desktop window chrome
-- Explores retro-enterprise information density on the modern web
-- Live deployment on Vercel
+- **Command-code navigation** modeled on classic transaction codes for zero-mouse operator workflows.
+- **Dense data grids and structured header-data forms** engineered for scannability without modal fatigue.
+- **Live deployment on Vercel** (`chubbycherry-workbench.vercel.app`) backed by clean static/edge delivery.

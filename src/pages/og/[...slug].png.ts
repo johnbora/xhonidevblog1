@@ -3,22 +3,31 @@ import type { APIRoute, GetStaticPaths } from 'astro';
 import satori from 'satori';
 import sharp from 'sharp';
 
-import { SITE_DESCRIPTION, SITE_TITLE } from '@/consts';
+import { SITE_BRAND, SITE_ROLE } from '@/consts';
 import { getNotes } from '@/lib/notes';
+import { getProjects } from '@/lib/projects';
 
 const font = await readFile('public/fonts/IBMPlexMono-Regular.woff2');
 
 export const getStaticPaths = (async () => {
-  const notes = await getNotes();
+  const [notes, projects] = await Promise.all([getNotes(), getProjects()]);
   return [
-    { params: { slug: 'index' }, props: { title: SITE_DESCRIPTION } },
-    { params: { slug: 'notes' }, props: { title: 'Notes' } },
-    { params: { slug: 'links' }, props: { title: 'Links' } },
+    { params: { slug: 'index' }, props: { title: SITE_ROLE, kicker: 'ENGINEERING DOSSIER' } },
+    { params: { slug: 'portfolio' }, props: { title: 'Proof-of-Work Ledger & Case Studies', kicker: 'PORTFOLIO' } },
+    { params: { slug: 'notes' }, props: { title: 'Engineering Writing & Architecture Notes', kicker: 'WRITING' } },
+    { params: { slug: 'journal' }, props: { title: 'Visual Journal — 3D, Shaders & Field Studies', kicker: 'JOURNAL' } },
+    { params: { slug: 'links' }, props: { title: 'Live Deployments & Social Links', kicker: 'DIRECTORY' } },
     ...notes
       .filter((note) => !/[^\x00-\x7F]/.test(note.data.title))
       .map((note) => ({
         params: { slug: note.id },
-        props: { title: note.data.title },
+        props: { title: note.data.title, kicker: (note.data.kicker ?? 'ENGINEERING NOTE').toUpperCase() },
+      })),
+    ...projects
+      .filter((p) => !/[^\x00-\x7F]/.test(p.data.title))
+      .map((p) => ({
+        params: { slug: `work-${p.id}` },
+        props: { title: p.data.title, kicker: 'CASE STUDY' },
       })),
   ];
 }) satisfies GetStaticPaths;
@@ -35,14 +44,37 @@ export const GET: APIRoute = async ({ props }) => {
           width: '100%',
           height: '100%',
           boxSizing: 'border-box',
-          padding: 80,
-          background: '#0c2c5e',
-          color: '#ffffff',
+          padding: 76,
+          background: '#0b0d10',
+          color: '#e8ecf1',
           fontFamily: 'IBM Plex Mono',
+          border: '2px solid #232b36',
         },
         children: [
-          { type: 'div', props: { style: { fontSize: 64, lineHeight: 1.25 }, children: props.title } },
-          { type: 'div', props: { style: { fontSize: 28, color: '#c9cdd2' }, children: SITE_TITLE } },
+          {
+            type: 'div',
+            props: {
+              style: { fontSize: 22, color: '#75ccbc', letterSpacing: '0.14em' },
+              children: props.kicker,
+            },
+          },
+          {
+            type: 'div',
+            props: {
+              style: { fontSize: 52, lineHeight: 1.22, color: '#e8ecf1' },
+              children: props.title,
+            },
+          },
+          {
+            type: 'div',
+            props: {
+              style: { display: 'flex', justifyContent: 'space-between', fontSize: 24, color: '#dab464' },
+              children: [
+                { type: 'span', props: { children: SITE_BRAND } },
+                { type: 'span', props: { style: { color: '#7f8b9c' }, children: 'FDE · AI SYSTEMS · 3D' } },
+              ],
+            },
+          },
         ],
       },
     },

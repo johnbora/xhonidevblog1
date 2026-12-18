@@ -1,177 +1,117 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import DitheredImage from '@/components/DitheredImage.astro';
-import { SITE_AVATAR, SITE_DESCRIPTION, SITE_DESCRIPTION_ZH, SITE_TITLE, SITE_URL } from '@/consts';
-import linksData from '@/data/links.json';
-import { ensureRemoteDitheredImage } from '@/lib/dither';
-
-const links = await Promise.all(
-  linksData.map(async (item) => {
-    const dithered = await ensureRemoteDitheredImage(item.avatar, {
-      keyPrefix: item.name,
-      squareSize: 96,
-      scale: 2,
-    });
-    return {
-      ...item,
-      avatarLight: dithered.lightSrc,
-      avatarDark: dithered.darkSrc,
-    };
-  }),
-);
+import linkGroups from '@/data/links.json';
 ---
 
-<BaseLayout title='Links' titleZh='友链' titleEn='Links' icon='links' headProps={{ title: 'Links', titleZh: '友链', titleEn: 'Links', description: 'Friends, inspirations, and link exchange.', image: '/og/links.png' }}>
+<BaseLayout
+  title="Links & Live Deployments"
+  headProps={{
+    title: 'Links & Live Deployments',
+    description: 'Profiles, RSS feed, and live Vercel & GitHub Pages production deployments by Xhoni Bora.',
+    image: '/og/links.png',
+  }}
+>
+  <div class="container links-page">
+    <header class="page-head">
+      <div class="kicker">Directory &amp; Endpoints</div>
+      <h1>Links &amp; Live Deployments</h1>
+      <p class="page-lead">
+        Direct links to profiles, feeds, and every live Vercel and GitHub Pages build referenced in the Proof-of-Work Ledger.
+      </p>
+    </header>
 
-  <section class="links-section">
-    <ul class="links-list">
-      {links.map((item) => (
-        <li class="link-item">
-          <div class="link-avatar">
-            <DitheredImage
-              light={item.avatarLight}
-              dark={item.avatarDark}
-              alt={item.name}
-              width={44}
-              height={44}
-            />
-          </div>
-          <div class="link-meta">
-            <a href={item.url} target="_blank" rel="noopener noreferrer">
-              {item.name}
-            </a>
-            <p>{item.description}</p>
-          </div>
-        </li>
-      ))}
-    </ul>
-  </section>
-
-  <hr />
-
-  <section class="exchange-section">
-    <div data-lang-only="zh">
-      <h2>交换友链</h2>
-      <p>如果你想与本站交换友链，欢迎通过 GitHub 或邮件联系。</p>
-
-      <h3>本站信息</h3>
-      <ul class="info-list">
-        <li><code>Name</code>: {SITE_TITLE}</li>
-        <li><code>Link</code>: <a href={SITE_URL}>{SITE_URL}</a></li>
-        <li><code>Avatar</code>: <a href={SITE_AVATAR}>{SITE_AVATAR}</a></li>
-        <li><code>Desc</code>: {SITE_DESCRIPTION_ZH}</li>
-      </ul>
-
-      <h3>申请格式</h3>
-      <pre><code>- Name: 你的博客名称
-  Link: 你的博客网址 (需支持 HTTPS)
-  Avatar: 你的头像链接
-  Desc: 一句简短的博客描述</code></pre>
-    </div>
-
-    <div data-lang-only="en">
-      <h2>Link Exchange</h2>
-      <p>If you'd like to exchange links, feel free to reach out via GitHub or email.</p>
-
-      <h3>Site Info</h3>
-      <ul class="info-list">
-        <li><code>Name</code>: {SITE_TITLE}</li>
-        <li><code>Link</code>: <a href={SITE_URL}>{SITE_URL}</a></li>
-        <li><code>Avatar</code>: <a href={SITE_AVATAR}>{SITE_AVATAR}</a></li>
-        <li><code>Desc</code>: {SITE_DESCRIPTION}</li>
-      </ul>
-
-      <h3>Application Format</h3>
-      <pre><code>- Name: Your blog name
-  Link: Your blog URL (HTTPS required)
-  Avatar: Your avatar URL
-  Desc: A short description of your blog</code></pre>
-    </div>
-  </section>
+    {linkGroups.map((group) => (
+      <section class="group">
+        <h2 class="group-title mono">{group.group}</h2>
+        <ul class="link-list">
+          {group.items.map((item) => {
+            const ext = item.url.startsWith('http');
+            return (
+              <li>
+                <a class="link-row" href={item.url} target={ext ? '_blank' : undefined} rel={ext ? 'noopener noreferrer' : undefined}>
+                  <div class="row-top">
+                    <span class="row-name">{item.name}</span>
+                    <span class="row-url mono">{item.url.replace(/^https?:\/\//, '')} {ext ? '↗' : '→'}</span>
+                  </div>
+                  <p>{item.description}</p>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))}
+  </div>
 </BaseLayout>
 
 <style>
-  .links-list {
-    display: grid;
-    gap: 1.5em;
-    margin: 0;
-    padding: 0;
+  .links-page {
+    max-width: 860px;
+  }
+
+  .page-head {
+    margin-bottom: 36px;
+  }
+
+  .page-head h1 {
+    font-size: clamp(28px, 4.5vw, 44px);
+    margin: 8px 0 12px;
+  }
+
+  .page-lead {
+    color: var(--ink-secondary);
+  }
+
+  .group + .group {
+    margin-top: 38px;
+  }
+
+  .group-title {
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-2);
+    margin-bottom: 12px;
+  }
+
+  .link-list {
     list-style: none;
+    padding: 0;
+    border-top: 1px solid var(--border);
   }
 
-  .link-item {
+  .link-row {
     display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: start;
-    gap: 1.75ch;
+    gap: 4px;
+    padding: 15px 8px;
+    border-bottom: 1px solid var(--border);
+    text-decoration: none;
   }
 
-  .link-avatar :global(img) {
-    display: block;
-    width: 44px;
-    height: 44px;
-    margin-top: 0.15em;
+  .link-row:hover {
+    background: var(--surface);
   }
 
-  .link-meta {
-    min-width: 0;
+  .row-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
   }
 
-  .link-meta p {
-    margin-top: 0.25em;
-    color: var(--theme-sub-text);
-    overflow-wrap: anywhere;
+  .row-name {
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--ink);
   }
 
-  hr {
-    margin-block: 2.5em;
+  .row-url {
+    font-size: 12px;
+    color: var(--accent);
   }
 
-  .exchange-section h2,
-  .exchange-section h3,
-  .exchange-section p {
-    margin-block: 1em;
-  }
-
-  .exchange-section h2 {
-    font-size: 1.15em;
-    color: var(--heading);
-  }
-
-  .exchange-section h3 {
-    margin-block-start: 1.75em;
-    font-size: 1em;
-    font-weight: 400;
-    color: var(--theme-sub-text);
-  }
-
-  .info-list {
-    display: grid;
-    gap: 0.4em;
-    padding-inline-start: 1.5em;
-  }
-
-  code {
-    padding: 0.1rem 0.3rem;
-    font-size: 0.85em;
-    background-color: var(--field-ro);
-    border: 1px solid var(--grid-line);
-  }
-
-  pre {
-    margin-block: 1.25em;
-    padding: 1rem;
-    overflow: auto hidden;
-    font-size: 13px;
-    background-color: var(--field-ro);
-    box-shadow:
-      inset -1px -1px var(--hilite),
-      inset 1px 1px var(--shadow),
-      inset -2px -2px var(--light),
-      inset 2px 2px var(--dark);
-  }
-
-  pre > code {
-    all: unset;
+  .link-row p {
+    font-size: 14px;
+    color: var(--ink-secondary);
   }
 </style>

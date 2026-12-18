@@ -1,12 +1,129 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import Notes from '@/components/Notes.astro';
+import TrackChip from '@/components/TrackChip.astro';
+import { formatStamp } from '@/lib/date';
+import { getNotes } from '@/lib/notes';
+
+const notes = await getNotes();
+const byYear = [...Map.groupBy(notes, (n) => n.data.pubDate.getUTCFullYear())];
 ---
 
 <BaseLayout
-  title='Articles'
-  icon='folder'
-  headProps={{ title: 'Articles', titleZh: '文章', titleEn: 'Articles', image: '/og/notes.png' }}
+  title="Engineering Writing"
+  headProps={{
+    title: 'Engineering Writing',
+    description: 'Architecture write-ups, AI systems engineering notes, and DevOps lab logs synced from Obsidian.',
+    image: '/og/notes.png',
+  }}
 >
-  <Notes switchable />
+  <div class="container">
+    <header class="page-head">
+      <div class="kicker">Writing &amp; Field Notes</div>
+      <h1>Engineering Notes</h1>
+      <p class="page-lead">
+        Long-form technical write-ups on AI agent architecture, MCP tooling, cloud infrastructure, and lessons from building real production systems. Published directly from my Obsidian vault via <code>pnpm vault:publish</code>.
+      </p>
+    </header>
+
+    {byYear.map(([year, list]) => (
+      <section class="year-group">
+        <h2 class="year-label mono">{year}</h2>
+        <ol class="notes-list">
+          {list.map((note) => (
+            <li>
+              <a class="note-row" href={`/notes/${note.id}/`}>
+                <time class="mono" datetime={note.data.pubDate.toISOString()}>{formatStamp(note.data.pubDate)}</time>
+                <div class="note-main">
+                  <div class="note-top">
+                    {note.data.kicker && <span class="kicker">{note.data.kicker}</span>}
+                    {note.data.track && <TrackChip track={note.data.track} link={false} />}
+                  </div>
+                  <h3>{note.data.title}</h3>
+                  {note.data.description && <p>{note.data.description}</p>}
+                </div>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </div>
 </BaseLayout>
+
+<style>
+  .page-head {
+    max-width: 70ch;
+    margin-bottom: 36px;
+  }
+
+  .page-head h1 {
+    font-size: clamp(28px, 4.5vw, 44px);
+    margin: 8px 0 12px;
+  }
+
+  .page-lead {
+    color: var(--ink-secondary);
+    font-size: 16px;
+  }
+
+  .year-group + .year-group {
+    margin-top: 36px;
+  }
+
+  .year-label {
+    font-size: 12px;
+    color: var(--accent-2);
+    letter-spacing: 0.12em;
+    margin-bottom: 10px;
+  }
+
+  .notes-list {
+    list-style: none;
+    padding: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .note-row {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 18px;
+    padding: 20px 10px;
+    border-bottom: 1px solid var(--border);
+    text-decoration: none;
+  }
+
+  .note-row:hover {
+    background: var(--surface);
+  }
+
+  .note-row time {
+    font-size: 12px;
+    color: var(--muted);
+    padding-top: 3px;
+  }
+
+  .note-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .note-main h3 {
+    font-size: 20px;
+    margin-bottom: 6px;
+  }
+
+  .note-main p {
+    font-size: 14.5px;
+    color: var(--ink-secondary);
+    max-width: 64ch;
+  }
+
+  @media (width <= 640px) {
+    .note-row {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+  }
+</style>

@@ -1,14 +1,67 @@
 [
   {
-    "name": "Twoism",
-    "description": "The original Astro template by Vlad Esafev that inspired Duoism.",
-    "url": "https://twoism.pages.dev",
-    "avatar": "/avatars/twoism.png"
+    "group": "Profiles & Feeds",
+    "items": [
+      {
+        "name": "GitHub (@johnbora)",
+        "url": "https://github.com/johnbora",
+        "description": "Open-source repositories, Astro blog engine, 3D WebGL experiments, and portfolio vaults."
+      },
+      {
+        "name": "RSS Feed",
+        "url": "/rss.xml",
+        "description": "Subscribe to engineering notes and DevOps lab write-ups."
+      }
+    ]
   },
   {
-    "name": "Astro",
-    "description": "The web framework for content-driven websites.",
-    "url": "https://astro.build",
-    "avatar": "/avatars/astro.png"
+    "group": "Live Vercel & GitHub Pages Deployments",
+    "items": [
+      {
+        "name": "Reduced Operations Platform",
+        "url": "https://reduced-site-one.vercel.app",
+        "description": "Live Vercel deployment for field-service quote intake and operations."
+      },
+      {
+        "name": "ChubbyCherry Workbench",
+        "url": "https://chubbycherry-workbench.vercel.app",
+        "description": "SAP-GUI inspired high-density enterprise reference workbench on Vercel."
+      },
+      {
+        "name": "Stormwind Library",
+        "url": "https://stormwind-library.vercel.app",
+        "description": "Distraction-free local-first writing app (TypeScript + Rust/Tauri) deployed on Vercel."
+      },
+      {
+        "name": "Watch Town 3D",
+        "url": "https://johnbora.github.io/watch-town/",
+        "description": "Three.js + GSAP pearlescent 3D watch-time ledger live on GitHub Pages."
+      },
+      {
+        "name": "McLean's Hearth Landing",
+        "url": "https://mcleans2027landing-page.vercel.app",
+        "description": "Client brand & digital launch page deployed on Vercel."
+      },
+      {
+        "name": "Ember Engine",
+        "url": "https://johnbora.github.io/ember-engine/",
+        "description": "Web delivery engine live on GitHub Pages."
+      },
+      {
+        "name": "RoseCloud Design",
+        "url": "https://rosecloud-web.vercel.app",
+        "description": "Architectural & design studio web platform deployed on Vercel."
+      },
+      {
+        "name": "Bora Company",
+        "url": "https://bora-company-site.vercel.app",
+        "description": "Company web platform paired with custom 3D and motion web kits on Vercel."
+      },
+      {
+        "name": "Studio Interregnum",
+        "url": "https://studio-interregnum.vercel.app",
+        "description": "Experimental interactive web studio build deployed on Vercel."
+      }
+    ]
   }
 ]

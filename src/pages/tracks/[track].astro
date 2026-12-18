@@ -13,150 +13,118 @@ const notes = await getTrackNotes(track.id);
 ---
 
 <BaseLayout
-  title={`${track.label} track`}
-  icon='folder'
-  headProps={{ title: `${track.label} track`, description: `Articles from the ${track.label} track of DevOps Vol. ${track.volume}. ${track.blurb}` }}
+  title={`${track.label} Track`}
+  headProps={{
+    title: `${track.label} Track`,
+    description: `DevOps Vol. ${track.volume} · ${track.label}: ${track.blurb}`,
+  }}
 >
-  <p class='head' style={`--track: ${track.color}`}>
-    <a class='back' href='/tracks/'>&larr; DEVOPS VOL. {track.volume}</a>
-    <span class='title'><span class='box' aria-hidden='true'>[{track.done ? 'x' : ' '}]</span> {track.label}</span>
-    <span class='blurb'>{track.blurb}</span>
-  </p>
+  <div class="container track-page">
+    <p class="crumb mono"><a href="/tracks/">&larr; DevOps Vol. {track.volume}</a></p>
 
-  <fieldset class='groupbox'>
-    <legend>Articles</legend>
-    <div class='index-wrap'>
-      <ol class='index' role='list'>
-        {notes.map((note) => (
-          <li>
-            <a class='entry' href={`/notes/${note.id}/`}>
-              <time class='stamp' datetime={note.data.pubDate.toISOString()}>{formatStamp(note.data.pubDate)}</time>
-              <span class='body'>
-                <span class='t'>{note.data.title}</span>
-                {note.data.description && <span class='desc'>{note.data.description}</span>}
-              </span>
-            </a>
-          </li>
-        ))}
-        {notes.length === 0 && <li class='empty'>Nothing published on this track yet.</li>}
-      </ol>
-    </div>
-  </fieldset>
+    <header class="track-head" style={`--tc: ${track.color}`}>
+      <div class="mono track-code">[{track.done ? 'x' : ' '}] VOL. {track.volume} · {track.code}</div>
+      <h1>{track.label}</h1>
+      <p class="lead">{track.blurb}</p>
+    </header>
+
+    <ol class="track-list">
+      {notes.map((note) => (
+        <li>
+          <a class="row" href={`/notes/${note.id}/`}>
+            <time class="mono" datetime={note.data.pubDate.toISOString()}>{formatStamp(note.data.pubDate)}</time>
+            <div>
+              <h3>{note.data.title}</h3>
+              {note.data.description && <p>{note.data.description}</p>}
+            </div>
+          </a>
+        </li>
+      ))}
+      {notes.length === 0 && (
+        <li class="empty mono">No published lab notes on this track yet. Vault folder: <code>{track.folder}</code></li>
+      )}
+    </ol>
+  </div>
 </BaseLayout>
 
 <style>
-  .head {
-    display: grid;
-    gap: 6px;
-    margin: 0 0 16px;
+  .track-page {
+    max-width: 820px;
   }
 
-  .back {
-    font-family: var(--font-mono);
+  .crumb {
+    margin-bottom: 18px;
     font-size: 12px;
-    letter-spacing: 0.08em;
-    color: var(--sub-text);
+    color: var(--muted);
+  }
+
+  .crumb a {
     text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
   }
 
-  .title {
-    font-size: clamp(26px, 5vw, 40px);
-    font-weight: 700;
-    line-height: 1.1;
-    text-transform: uppercase;
-    color: var(--track);
+  .track-head {
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 2px solid var(--tc);
   }
 
-  :global([data-theme='dark']) .title,
-  :global([data-theme='survey']) .title {
-    color: color-mix(in srgb, var(--track) 55%, white);
-  }
-
-  .box {
-    font-family: var(--font-mono);
-    white-space: pre;
-  }
-
-  .blurb {
-    color: var(--sub-text);
-    font-size: 14px;
-  }
-
-  .index-wrap {
-    padding: 2px;
-    background: var(--field);
-    box-shadow:
-      inset -1px -1px var(--hilite),
-      inset 1px 1px var(--shadow),
-      inset -2px -2px var(--light),
-      inset 2px 2px var(--dark);
-  }
-
-  .index {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .index > li + li {
-    border-top: 1px solid var(--grid-line);
-  }
-
-  .entry {
-    display: grid;
-    grid-template-columns: 12ch minmax(0, 1fr);
-    gap: 4px 18px;
-    padding: 12px;
-    color: var(--text);
-    text-decoration: none;
-
-    &:hover,
-    &:focus-visible {
-      background: var(--sel-bg);
-      color: var(--sel-fg);
-      outline: none;
-    }
-
-    &:hover .stamp,
-    &:hover .desc {
-      color: inherit;
-    }
-  }
-
-  .stamp {
-    font-family: var(--font-mono);
+  .track-code {
     font-size: 12px;
-    color: var(--sub-text);
-    white-space: nowrap;
+    color: var(--tc);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
   }
 
-  .body {
-    display: grid;
-    gap: 3px;
+  h1 {
+    font-size: clamp(28px, 4.5vw, 42px);
+    margin-bottom: 8px;
   }
 
-  .t {
-    font-weight: 700;
+  .lead {
+    color: var(--ink-secondary);
     font-size: 16px;
   }
 
-  .desc {
-    font-size: 13px;
-    color: var(--sub-text);
+  .track-list {
+    list-style: none;
+    padding: 0;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 16px;
+    padding: 18px 8px;
+    border-bottom: 1px solid var(--border);
+    text-decoration: none;
+  }
+
+  .row:hover {
+    background: var(--surface);
+  }
+
+  .row time {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .row h3 {
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+
+  .row p {
+    font-size: 14px;
+    color: var(--ink-secondary);
   }
 
   .empty {
-    padding: 12px;
-    color: var(--sub-text);
-  }
-
-  @media (width <= 520px) {
-    .entry {
-      grid-template-columns: minmax(0, 1fr);
-    }
+    padding: 20px;
+    font-size: 13px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
   }
 </style>

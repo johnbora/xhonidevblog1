@@ -1,197 +1,76 @@
 ---
 import TrackChip from '@/components/TrackChip.astro';
-import type { TrackId } from '@/consts';
 import { formatStamp } from '@/lib/date';
+import type { TrackId } from '@/consts';
 
 export interface Props {
   title: string;
-  titleZh?: string;
-  titleEn?: string;
-  kicker?: string;
-  pubDate?: Date;
-  updatedDate?: Date;
   description?: string;
-  descriptionZh?: string;
-  descriptionEn?: string;
+  kicker?: string;
+  pubDate: Date;
+  updatedDate?: Date;
   track?: TrackId;
   tags?: string[];
 }
 
-const {
-  title,
-  titleZh = title,
-  titleEn = title,
-  kicker,
-  pubDate,
-  updatedDate,
-  description,
-  descriptionZh = description,
-  descriptionEn = description,
-  track,
-  tags = [],
-} = Astro.props;
+const { title, description, kicker, pubDate, updatedDate, track, tags = [] } = Astro.props;
 ---
 
-<!-- Editorial header: back link, stamp date, kicker, large title, dek -->
-<header class='note-header'>
-  <a class='back' href='/notes/'>&larr; ARTICLES</a>
-
-  {pubDate && (
-    <p class='meta'>
-      <time datetime={pubDate.toISOString()}>{formatStamp(pubDate)}</time>
-      {updatedDate && (
-        <>
-          <span aria-hidden='true'> / </span>
-          <span>UPDATED <time datetime={updatedDate.toISOString()}>{formatStamp(updatedDate)}</time></span>
-        </>
-      )}
-      <span aria-hidden='true'> / </span>
-      <button type='button' class='share' data-share>COPY LINK</button>
-    </p>
-  )}
-
-  {(kicker || track) && (
-    <p class='kicker'>
-      {track && <TrackChip {track} link />}
-      {track && kicker && <span aria-hidden='true'> / </span>}
-      {kicker}
-    </p>
-  )}
-
-  <h2 class='title'>
-    {titleZh !== titleEn ? (
-      <>
-        <span data-lang-only='zh'>{titleZh}</span>
-        <span data-lang-only='en'>{titleEn}</span>
-      </>
-    ) : (
-      titleEn
+<header class="note-header">
+  <div class="note-meta mono">
+    {kicker && <span class="kicker">{kicker}</span>}
+    {track && <TrackChip track={track} />}
+    <time datetime={pubDate.toISOString()}>{formatStamp(pubDate)}</time>
+    {updatedDate && (
+      <span class="updated">Updated {formatStamp(updatedDate)}</span>
     )}
-  </h2>
+  </div>
 
-  {(descriptionZh || descriptionEn) && (
-    <p class='dek'>
-      {descriptionZh !== descriptionEn ? (
-        <>
-          <span data-lang-only='zh'>{descriptionZh}</span>
-          <span data-lang-only='en'>{descriptionEn}</span>
-        </>
-      ) : (
-        descriptionEn
-      )}
-    </p>
-  )}
+  <h1>{title}</h1>
+  {description && <p class="lead">{description}</p>}
 
   {tags.length > 0 && (
-    <ul class='tags' role='list' aria-label='Tags'>
-      {tags.map((tag) => <li>#{tag}</li>)}
-    </ul>
+    <div class="note-tags">
+      {tags.map((tag) => (
+        <span class="pill">#{tag}</span>
+      ))}
+    </div>
   )}
 </header>
 
 <style>
   .note-header {
-    max-width: 68ch;
-    margin: 0 0 26px;
-    padding-bottom: 18px;
-    border-bottom: 1px solid var(--grid-line);
+    max-width: 72ch;
+    margin-bottom: 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
   }
 
-  .back,
-  .meta,
-  .kicker {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: 0.08em;
-  }
-
-  .back {
-    display: inline-block;
-    margin-bottom: 18px;
-    color: var(--sub-text);
-    text-decoration: none;
-
-    &:hover {
-      color: var(--link);
-      text-decoration: underline;
-    }
-  }
-
-  .meta {
-    color: var(--sub-text);
-  }
-
-  .share {
-    appearance: none;
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    letter-spacing: inherit;
-    color: var(--sub-text);
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    cursor: pointer;
-
-    &:hover {
-      color: var(--link);
-    }
-  }
-
-  .kicker {
-    margin-top: 14px;
-    font-size: 11px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--heading);
-  }
-
-  .title {
-    margin-top: 6px;
-    font-size: clamp(24px, 3.4vw, 34px);
-    line-height: 1.15;
-    font-weight: 700;
-    color: var(--text);
-  }
-
-  .tags {
+  .note-meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 10px;
-    margin: 12px 0 0;
-    padding: 0;
-    list-style: none;
-    font-family: var(--font-mono);
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
     font-size: 12px;
-    color: var(--sub-text);
+    color: var(--muted);
   }
 
-  .dek {
-    margin-top: 12px;
-    font-size: 16px;
-    line-height: 1.5;
-    color: var(--sub-text);
+  h1 {
+    font-size: clamp(28px, 4.5vw, 42px);
+    margin-bottom: 12px;
+  }
+
+  .lead {
+    font-size: 17px;
+    color: var(--ink-secondary);
+    line-height: 1.55;
+  }
+
+  .note-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 16px;
   }
 </style>
-
-<script>
-  document.querySelector('[data-share]')?.addEventListener('click', async () => {
-    const label = document.querySelector<HTMLElement>('[data-status-text]');
-    const cell = document.querySelector<HTMLElement>('[data-status]');
-    const say = (text: string, kind = 'ok') => {
-      if (label) label.textContent = text;
-      if (cell) cell.dataset.status = kind;
-    };
-    const url = location.href.split('#')[0];
-    try {
-      if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-        await navigator.share({ title: document.title, url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      say('Link copied to clipboard');
-    } catch {
-      say(`Copy this link: ${url}`, 'warn');
-    }
-  });
-</script>

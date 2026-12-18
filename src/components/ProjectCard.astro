@@ -1,0 +1,185 @@
+---
+import { PROJECT_PILLARS } from '@/consts';
+import type { ProjectEntry } from '@/lib/projects';
+
+export interface Props {
+  project: ProjectEntry;
+}
+
+const { project } = Astro.props;
+const { title, subtitle, description, pillar, year, impact, stack, url, status, visibility } = project.data;
+const pillarObj = PROJECT_PILLARS.find((p) => p.id === pillar);
+const statusLabel = { live: 'Live', 'in-progress': 'Active', archived: 'Archived' } as const;
+---
+
+<article class="p-card" data-pillar={pillar}>
+  <div class="p-top">
+    <div class="p-badges">
+      <span class="pill pill-accent">{pillarObj?.short ?? pillar}</span>
+      <span class="pill">
+        <span class:list={['status-dot', status]}></span>
+        {statusLabel[status]}
+      </span>
+      {visibility === 'private-case-study' && (
+        <span class="pill">Case Study</span>
+      )}
+    </div>
+    <span class="p-year mono">{year}</span>
+  </div>
+
+  <div class="p-body">
+    <h3>
+      <a class="p-title-link" href={`/portfolio/${project.id}/`}>{title}</a>
+    </h3>
+    {subtitle && <p class="p-sub">{subtitle}</p>}
+    <p class="p-desc">{description}</p>
+    {impact && (
+      <p class="p-impact">
+        <span class="mono impact-label">PROOF</span>
+        <span>{impact}</span>
+      </p>
+    )}
+  </div>
+
+  <div class="p-foot">
+    <div class="p-stack">
+      {stack.slice(0, 5).map((s) => (
+        <span class="stack-chip mono">{s}</span>
+      ))}
+    </div>
+    <div class="p-links mono">
+      <a href={`/portfolio/${project.id}/`}>Dossier &rarr;</a>
+      {url && (
+        <a href={url} target="_blank" rel="noopener noreferrer" class="live-link">Live ↗</a>
+      )}
+    </div>
+  </div>
+</article>
+
+<style>
+  .p-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    transition: border-color 0.18s ease, transform 0.18s ease;
+  }
+
+  .p-card:hover {
+    border-color: var(--border-strong);
+  }
+
+  :global(:root[data-theme='monograph']) .p-card {
+    border-color: var(--border);
+    border-top: 2px solid var(--ink);
+  }
+
+  .p-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .p-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .p-year {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .p-body h3 {
+    font-size: 19px;
+    margin-bottom: 4px;
+  }
+
+  .p-title-link {
+    text-decoration: none;
+  }
+
+  .p-sub {
+    font-size: 13px;
+    color: var(--accent-2);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  .p-desc {
+    font-size: 14px;
+    line-height: 1.58;
+    color: var(--ink-secondary);
+  }
+
+  .p-impact {
+    margin-top: 12px;
+    padding: 9px 11px;
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--ink);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--accent-2);
+    border-radius: var(--radius-sm);
+  }
+
+  .impact-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--accent-2);
+    flex-shrink: 0;
+  }
+
+  .p-foot {
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .p-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .stack-chip {
+    font-size: 11px;
+    color: var(--muted);
+    padding: 1px 6px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+
+  .p-links {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .p-links a {
+    text-decoration: none;
+  }
+
+  .live-link {
+    color: var(--accent);
+  }
+</style>

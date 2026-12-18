@@ -1,439 +1,375 @@
 ---
 import Head, { type Props as HeadProps } from '@/components/Head.astro';
-import Toolbar from '@/components/desktop/Toolbar.astro';
-import Navigator from '@/components/desktop/Navigator.astro';
-import Taskbar from '@/components/desktop/Taskbar.astro';
-import DesktopIcons from '@/components/desktop/DesktopIcons.astro';
-import Icon, { type IconName } from '@/components/desktop/Icon.astro';
-import { SITE_TITLE, SYSTEM_ID } from '@/consts';
+import CommandPalette from '@/components/CommandPalette.astro';
+import { COLOPHON, NAV_ITEMS, SITE_BRAND, SITE_TITLE, SOCIALS, SYSTEM_ID, THEMES } from '@/consts';
 
 export interface Props {
-  /** Window and screen title */
   title?: string;
-  titleZh?: string;
-  titleEn?: string;
-  icon?: IconName;
-  /** Text for the screen-title bar under the toolbar; defaults to the window title */
-  screenTitle?: string;
   headProps?: HeadProps;
-  /** Hide the left navigator pane (dialogs, error screens) */
-  bare?: boolean;
+  fullBleedHero?: boolean;
 }
 
-const { title = SITE_TITLE, titleZh, titleEn, icon = 'doc', headProps, bare = false, screenTitle } = Astro.props;
-const zh = titleZh ?? title;
-const en = titleEn ?? title;
-const bilingual = zh !== en;
+const { title = SITE_BRAND, headProps, fullBleedHero = false } = Astro.props;
 const path = Astro.url.pathname;
+const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
 ---
 
-<html lang='en'>
-  <Head {...headProps} />
+<!doctype html>
+<html lang="en">
+  <Head title={title} {...headProps} />
 
   <body>
-    <a class='skip' href='#content'>Skip to content</a>
+    <a class="skip-link" href="#main">Skip to content</a>
 
-    <div class='desktop'>
-      <DesktopIcons />
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">{SITE_BRAND}</span>
+          <span class="brand-tag mono">FDE</span>
+        </a>
 
-      <div class='window' id='main-window' data-window>
-        <div class='titlebar'>
-          <Icon name={icon} />
-          <span class='titlebar-text'>
-            {bilingual ? (
-              <>
-                <span data-lang-only='zh'>{zh}</span>
-                <span data-lang-only='en'>{en}</span>
-              </>
-            ) : (
-              title
-            )}
-            {title !== SITE_TITLE && <span class='titlebar-site'> - {SITE_TITLE}</span>}
-          </span>
-          <div class='titlebar-buttons'>
-            <button type='button' class='tb-btn' data-win='minimize' aria-label='Minimize window'>
-              <svg width='8' height='7' viewBox='0 0 8 7' shape-rendering='crispEdges' aria-hidden='true'><rect x='1' y='5' width='6' height='2' fill='currentColor' /></svg>
-            </button>
-            <button type='button' class='tb-btn' data-win='maximize' aria-label='Maximize window' aria-pressed='false'>
-              <svg width='9' height='9' viewBox='0 0 9 9' shape-rendering='crispEdges' aria-hidden='true'><path d='M0 0h9v9H0z M1 2v6h7V2z' fill='currentColor' fill-rule='evenodd' /></svg>
-            </button>
-            <a class='tb-btn tb-close' href='/' data-win='close' aria-label='Close window'>
-              <svg width='8' height='7' viewBox='0 0 8 7' shape-rendering='crispEdges' aria-hidden='true'><path d='M0 0h2v1h1v1h2V1h1V0h2v1H7v1H6v1H5v1h1v1h1v1h1v1H6V6H5V5H3v1H2v1H0V6h1V5h1V4h1V3H2V2H1V1H0z' fill='currentColor' /></svg>
+        <nav class="main-nav" aria-label="Primary">
+          {NAV_ITEMS.map((item) => (
+            <a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>
+              {item.label}
             </a>
+          ))}
+        </nav>
+
+        <div class="header-tools">
+          <div class="theme-switcher" role="group" aria-label="Theme switcher">
+            <label class="visually-hidden" for="xb-theme-select">Theme</label>
+            <select id="xb-theme-select" class="theme-select mono" aria-label="Select visual theme">
+              {THEMES.map((t) => (
+                <option value={t.id}>{t.label} · {t.tag}</option>
+              ))}
+            </select>
           </div>
-        </div>
 
-        <Toolbar />
-
-        <div class='screen-title'>
-          <h1>
-            {screenTitle ? screenTitle : bilingual ? (
-              <>
-                <span data-lang-only='zh'>{zh}</span>
-                <span data-lang-only='en'>{en}</span>
-              </>
-            ) : (
-              title
-            )}
-          </h1>
-        </div>
-
-        <div class:list={['window-body', { bare }]}>
-          {!bare && (
-            <Navigator>
-              <slot name='nav-extra' />
-            </Navigator>
-          )}
-          <main id='content' class='pane'>
-            <slot />
-          </main>
-        </div>
-
-        <div class='statusbar' role='status' aria-live='polite'>
-          <span class='status-cell status-msg' data-status>
-            <span class='status-light' data-status-light></span>
-            <span data-status-text>Ready</span>
-          </span>
-          <span class='status-cell status-progress' data-progress hidden>READ 0%</span>
-          <span class='status-cell status-coord' data-coord aria-hidden='true'>X 0000 Y 0000</span>
-          <span class='status-cell'>{SYSTEM_ID} (1) 100</span>
-          <span class='status-cell status-path'>{path}</span>
-          <span class='status-cell'>INS</span>
+          <button type="button" class="cmd-trigger mono" data-open-cmd aria-label="Open command palette">
+            <span>⌘K</span>
+          </button>
         </div>
       </div>
+    </header>
+
+    <main id="main" class:list={['site-main', { 'has-hero': fullBleedHero }]}>
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-left">
+          <span class="mono footer-id">{SITE_TITLE} · {SYSTEM_ID}</span>
+          <span class="footer-sep">/</span>
+          <span class="footer-colophon mono">Built with {COLOPHON.join(' · ')}</span>
+        </div>
+        <div class="footer-links mono">
+          {SOCIALS.map((s) => (
+            <a href={s.href} target={s.href.startsWith('http') ? '_blank' : undefined} rel={s.href.startsWith('http') ? 'noopener noreferrer' : undefined}>
+              {s.label}
+            </a>
+          ))}
+          <a href="/links/">All Deployments</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Live telemetry strip visible in Telemetry Workbench theme -->
+    <div class="telemetry-bar mono" role="status" aria-live="polite">
+      <span class="t-cell"><span class="status-dot"></span> {SYSTEM_ID} ONLINE</span>
+      <span class="t-cell" data-t-route>ROUTE {path}</span>
+      <span class="t-cell" data-t-coord>X 0000 Y 0000</span>
+      <span class="t-cell" data-t-scroll>SCROLL 0%</span>
+      <span class="t-cell t-right">THEME: TELEMETRY</span>
     </div>
 
-    <Taskbar {title} {titleZh} {titleEn} {icon} />
+    <CommandPalette />
+
+    <script>
+      const select = document.getElementById('xb-theme-select') as HTMLSelectElement | null;
+      const syncSelect = () => {
+        if (select) select.value = document.documentElement.dataset.theme || 'instrument';
+      };
+      syncSelect();
+
+      select?.addEventListener('change', () => {
+        const setter = (window as unknown as { __setTheme?: (t: string) => void }).__setTheme;
+        if (setter) setter(select.value);
+      });
+
+      window.addEventListener('xb-theme-change', syncSelect);
+
+      // Telemetry coordinates & scroll readout
+      const coordEl = document.querySelector<HTMLElement>('[data-t-coord]');
+      const scrollEl = document.querySelector<HTMLElement>('[data-t-scroll]');
+      let raf = 0;
+
+      window.addEventListener('pointermove', (e) => {
+        if (!coordEl || raf || document.documentElement.dataset.theme !== 'telemetry') return;
+        raf = requestAnimationFrame(() => {
+          const pad = (n: number) => String(Math.max(0, Math.round(n))).padStart(4, '0');
+          coordEl.textContent = `X ${pad(e.clientX)} Y ${pad(e.clientY)}`;
+          raf = 0;
+        });
+      }, { passive: true });
+
+      const updateScroll = () => {
+        if (!scrollEl || document.documentElement.dataset.theme !== 'telemetry') return;
+        const max = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+        const pct = Math.min(100, Math.max(0, Math.round((window.scrollY / max) * 100)));
+        scrollEl.textContent = `SCROLL ${pct}%`;
+      };
+      window.addEventListener('scroll', updateScroll, { passive: true });
+      window.addEventListener('xb-theme-change', updateScroll);
+    </script>
   </body>
 </html>
 
 <style>
-  .skip {
+  .skip-link {
     position: absolute;
-    left: -999px;
-    top: 4px;
-    z-index: 100;
-    padding: 4px 8px;
-    background: var(--tooltip);
-    color: var(--text);
-
-    &:focus {
-      left: 4px;
-    }
+    left: -9999px;
+    top: 8px;
+    z-index: 200;
+    padding: 8px 12px;
+    background: var(--accent);
+    color: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-decoration: none;
   }
 
-  .desktop {
-    display: grid;
-    grid-template-columns: 88px minmax(0, 1fr);
-    gap: 16px;
-    padding: 16px 20px 24px;
-    max-width: 1280px;
+  .skip-link:focus {
+    left: 12px;
   }
 
-  .window {
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    height: var(--nav-h);
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  :root[data-theme='monograph'] .site-header {
+    border-bottom-color: var(--border-strong);
+  }
+
+  .header-inner {
+    height: 100%;
     display: flex;
-    flex-direction: column;
-    min-width: 0;
-    max-width: 1080px;
-    padding: 3px;
-    background: var(--face);
-    box-shadow:
-      inset -1px -1px var(--dark),
-      inset 1px 1px var(--light),
-      inset -2px -2px var(--shadow),
-      inset 2px 2px var(--hilite),
-      4px 4px 0 rgb(0 0 0 / 0.25);
-
-    &[data-maximized] {
-      max-width: none;
-    }
-
-    &[hidden] {
-      display: none;
-    }
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
   }
 
-  :global(:root[data-maximized]) .desktop {
-    max-width: none;
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    flex-shrink: 0;
   }
 
-  .titlebar {
+  .brand-mark {
+    width: 10px;
+    height: 10px;
+    background: var(--accent);
+    border-radius: 2px;
+    box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  :root[data-theme='monograph'] .brand-mark {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .brand-tag {
+    font-size: 10px;
+    padding: 1px 5px;
+    color: var(--accent-2);
+    border: 1px solid color-mix(in srgb, var(--accent-2) 38%, transparent);
+    border-radius: var(--radius-sm);
+  }
+
+  .main-nav {
     display: flex;
     align-items: center;
     gap: 4px;
-    min-height: 22px;
-    padding: 2px 3px 2px 4px;
-    background: linear-gradient(90deg, var(--title-bg), var(--title-bg-2));
-    color: var(--title-fg);
-    font-weight: 700;
-    user-select: none;
+    overflow-x: auto;
   }
 
-  .titlebar-text {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .titlebar-site {
-    font-weight: 400;
-  }
-
-  .titlebar-buttons {
-    display: flex;
-    gap: 2px;
-  }
-
-  .tb-btn {
-    appearance: none;
-    display: inline-grid;
-    place-items: center;
-    width: 18px;
-    height: 16px;
-    padding: 0;
-    border: 0;
-    color: #000;
-    background: #c9cdd2;
-    cursor: pointer;
-    box-shadow:
-      inset -1px -1px #121417,
-      inset 1px 1px #ffffff,
-      inset -2px -2px #80868d,
-      inset 2px 2px #e3e6ea;
-
-    &:active {
-      box-shadow:
-        inset -1px -1px #ffffff,
-        inset 1px 1px #121417,
-        inset -2px -2px #e3e6ea,
-        inset 2px 2px #80868d;
-    }
-
-    &:focus-visible {
-      outline: 1px dotted #000;
-      outline-offset: -4px;
-    }
-  }
-
-  .tb-close {
-    margin-left: 2px;
-  }
-
-  .screen-title {
+  .main-nav a {
     padding: 6px 10px;
-    margin: 2px 0;
-    background: var(--appbar-bg);
-    border-bottom: 1px solid var(--shadow);
-
-    h1 {
-      font-size: 17px;
-      font-weight: 700;
-      color: var(--text);
-    }
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+    white-space: nowrap;
   }
 
-  .window-body {
-    display: grid;
-    grid-template-columns: 232px minmax(0, 1fr);
-    gap: 3px;
-    min-height: 420px;
-
-    &.bare {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-
-  .pane {
-    min-width: 0;
-    padding: 18px 22px 26px;
-    background: var(--field);
-    box-shadow:
-      inset -1px -1px var(--hilite),
-      inset 1px 1px var(--shadow),
-      inset -2px -2px var(--light),
-      inset 2px 2px var(--dark);
-    font-size: 15px;
-    line-height: 1.6;
-  }
-
-  .statusbar {
-    display: flex;
-    gap: 2px;
-    margin-top: 3px;
+  :root[data-theme='telemetry'] .main-nav a {
+    font-family: var(--font-mono);
     font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
   }
 
-  .status-cell {
+  .main-nav a:hover {
+    color: var(--ink);
+    background: var(--surface);
+  }
+
+  .main-nav a[aria-current='page'] {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .header-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .theme-select {
+    appearance: none;
+    padding: 5px 10px;
+    font-size: 11px;
+    color: var(--ink-secondary);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    max-width: 165px;
+  }
+
+  .theme-select:hover,
+  .theme-select:focus-visible {
+    border-color: var(--accent);
+    color: var(--ink);
+    outline: none;
+  }
+
+  .cmd-trigger {
+    padding: 5px 9px;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+
+  .cmd-trigger:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .site-main {
+    flex: 1;
+    padding-block: clamp(32px, 5vw, 56px) clamp(56px, 8vw, 92px);
+  }
+
+  .site-main.has-hero {
+    padding-top: 0;
+  }
+
+  .site-footer {
+    margin-top: auto;
+    border-top: 1px solid var(--border);
+    padding-block: 24px;
+    background: var(--bg-elevated);
+  }
+
+  .footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .footer-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .footer-id {
+    color: var(--ink-secondary);
+  }
+
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .footer-links a {
+    text-decoration: none;
+  }
+
+  /* Telemetry theme bottom operational status bar */
+  .telemetry-bar {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    height: 30px;
+    padding-inline: 14px;
+    background: var(--bg-elevated);
+    border-top: 1px solid var(--border-strong);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    align-items: center;
+    gap: 18px;
+  }
+
+  :global(:root[data-theme='telemetry']) .telemetry-bar {
+    display: flex;
+  }
+
+  .t-cell {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 2px 6px;
     white-space: nowrap;
-    box-shadow:
-      inset 1px 1px var(--shadow),
-      inset -1px -1px var(--hilite);
   }
 
-  .status-msg {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .t-right {
+    margin-left: auto;
+    color: var(--accent);
   }
 
-  .status-path {
-    max-width: 30ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .status-coord {
-    display: none;
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-  }
-
-  :global(:root[data-theme='survey']) .status-coord {
-    display: inline-flex;
-  }
-
-  .status-progress {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    min-width: 10ch;
-  }
-
-  .status-progress[hidden] {
-    display: none;
-  }
-
-  .status-light {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--ok);
-    box-shadow: inset -1px -1px rgb(0 0 0 / 0.35);
-  }
-
-  :global([data-status='error']) .status-light {
-    background: var(--err);
-  }
-
-  :global([data-status='warn']) .status-light {
-    background: var(--warn);
-  }
-
-  @media (width <= 900px) {
-    .window-body {
-      grid-template-columns: minmax(0, 1fr);
+  @media (width <= 760px) {
+    .brand-tag,
+    .theme-select {
+      max-width: 118px;
     }
 
-    .window-body :global(.navigator) {
-      display: none;
-    }
-  }
-
-  @media (width <= 720px) {
-    .desktop {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 10px;
-      padding: 8px 6px 16px;
-    }
-
-    .pane {
-      padding: 14px 14px 20px;
-    }
-
-    .statusbar .status-cell:not(.status-msg, .status-progress) {
+    .brand-tag {
       display: none;
     }
 
-    .titlebar-site {
+    .telemetry-bar .t-cell:nth-child(3),
+    .telemetry-bar .t-right {
       display: none;
     }
   }
 </style>
-
-<script>
-  const win = document.querySelector<HTMLElement>('[data-window]');
-  const taskBtn = document.querySelector<HTMLButtonElement>('[data-task-window]');
-  const maxBtn = win?.querySelector<HTMLButtonElement>('[data-win="maximize"]');
-  const isHome = location.pathname === '/';
-
-  const setMax = (on: boolean) => {
-    if (!win) return;
-    win.toggleAttribute('data-maximized', on);
-    document.documentElement.toggleAttribute('data-maximized', on);
-    maxBtn?.setAttribute('aria-pressed', String(on));
-    maxBtn?.setAttribute('aria-label', on ? 'Restore window' : 'Maximize window');
-  };
-
-  const setHidden = (hidden: boolean) => {
-    if (!win) return;
-    win.hidden = hidden;
-    taskBtn?.setAttribute('aria-pressed', String(!hidden));
-  };
-
-  try {
-    setMax(localStorage.getItem('win-max') === '1');
-  } catch {
-    // Storage unavailable; keep default size
-  }
-
-  win?.querySelector('[data-win="minimize"]')?.addEventListener('click', () => setHidden(true));
-
-  maxBtn?.addEventListener('click', () => {
-    const next = !win?.hasAttribute('data-maximized');
-    setMax(next);
-    try {
-      localStorage.setItem('win-max', next ? '1' : '0');
-    } catch {
-      // Ignore storage write errors
-    }
-  });
-
-  // On the desktop page, closing the window just hides it
-  win?.querySelector('[data-win="close"]')?.addEventListener('click', (event) => {
-    if (isHome) {
-      event.preventDefault();
-      setHidden(true);
-    }
-  });
-
-  // Pointer coordinates (shown in the Survey scheme)
-  const coord = document.querySelector<HTMLElement>('[data-coord]');
-  let coordFrame = 0;
-  window.addEventListener(
-    'pointermove',
-    (event) => {
-      if (!coord || coordFrame) return;
-      coordFrame = requestAnimationFrame(() => {
-        const pad = (n: number) => String(Math.max(0, Math.round(n))).padStart(4, '0');
-        coord.textContent = `X ${pad(event.pageX)} Y ${pad(event.pageY)}`;
-        coordFrame = 0;
-      });
-    },
-    { passive: true },
-  );
-
-  // Reading progress for pages with an article
-  const article = document.querySelector<HTMLElement>('main article');
-  const progress = document.querySelector<HTMLElement>('[data-progress]');
-  if (article && progress) {
-    progress.hidden = false;
-    const update = () => {
-      const rect = article.getBoundingClientRect();
-      const total = rect.height - window.innerHeight * 0.6;
-      const seen = Math.min(Math.max(-rect.top + window.innerHeight * 0.4, 0), Math.max(total, 1));
-      const pct = total <= 0 ? 100 : Math.round((seen / total) * 100);
-      progress.textContent = `READ ${Math.min(pct, 100)}%`;
-    };
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-  }
-
-  taskBtn?.addEventListener('click', () => setHidden(!win?.hidden));
-</script>
