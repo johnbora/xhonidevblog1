@@ -1,5 +1,5 @@
 export const SITE_TITLE = 'Xhoni Bora';
-export const SITE_BRAND = 'XHONIBORA.COM';
+export const SITE_BRAND = 'Xhoni Bora';
 export const SITE_ROLE = 'Forward Deployed Engineer · Systems, AI Tooling & 3D Architecture';
 export const SITE_DESCRIPTION =
   'Specialist engineering workbench by Xhoni Bora: interactive Loudoun VA architectural deck CAD, Three.js pass inspector, switchgear/quote terminal, MCP tooling, and DevOps tracks.';
@@ -94,5 +94,5 @@ export const COMMANDS: { code: string; href: string; label: string; group: 'Spec
   })),
 ];
 
-export const COLOPHON = ['Astro 7', 'Three.js', 'Vercel Edge', 'IBM Plex Mono'];
+export const COLOPHON = ['Astro 7', 'Three.js', 'Iosevka', 'Inter'];
 export const SYSTEM_ID = 'XB-01';

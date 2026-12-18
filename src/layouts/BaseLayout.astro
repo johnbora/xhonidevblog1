@@ -34,7 +34,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_SPECIMENS/RCD-STD-003
         </button>
         <a class="brand" href="/">
           <img src="/favicon.svg" alt="" width="20" height="20" />
-          <span class="mono">{SITE_BRAND}</span>
+          <span class="brand-name">{SITE_BRAND}</span>
         </a>
         <span class="rail-sep mono">/</span>
         <span class="rail-crumb mono" id="xb-crumb">{activePathLabel}</span>
@@ -195,8 +195,8 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_SPECIMENS/RCD-STD-003
         </nav>
 
         <div class="tree-foot mono">
-          <span>REGNUM-OS // VAULT SYNC</span>
-          <span>VA · USA</span>
+          <span>REGNUM-OS</span>
+          <span>{SYSTEM_ID}</span>
         </div>
       </aside>
 
@@ -401,11 +401,12 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_SPECIMENS/RCD-STD-003
   .brand {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
     text-decoration: none;
-    font-size: 12px;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: -0.02em;
     color: var(--ink);
     flex-shrink: 0;
   }
