@@ -4,11 +4,7 @@ Forward Deployed Engineer portfolio, proof-of-work project ledger, engineering w
 
 ## Highlights
 
-- **4 Original Switchable Visual Themes** (`?theme=instrument|paper|monograph|telemetry` or topbar switcher):
-  - **Instrument** *(default)* — IVUDEA dark obsidian ground, Sea Glass (`#75CCBC`) & Brass Gold (`#DAB464`) accents, procedural WebGL2 topographic contour shader.
-  - **Paper** — Warm architectural drafting vellum light mode.
-  - **Monograph** — Swiss editorial gallery paper, display serif headlines, vermilion accent.
-  - **Telemetry** — Tactical contour dark workbench with live coordinate & scroll telemetry bar.
+- **Telemetry Workbench Design System:** Deep obsidian contour ground (`#0a0b0c`), tactical amber (`#ff7a3d`) & signal green (`#6ee79c`) accents, custom `XB` geometric monogram favicon, procedural WebGL2 topographic contour shader, and live coordinate/scroll telemetry bar.
 - **Proof-of-Work Ledger (`/portfolio/`):** Filterable FDE case studies across AI/MCP tooling, production Vercel deployments, 3D/WebGL, and cloud tooling.
 - **Visual Journal (`/journal/`):** Full-color 3D renders, `.mp4`/`.webm` video turntables, and zero-bloat YouTube, X/Twitter, and Vimeo embeds via `astro-embed`.
 - **Obsidian → Astro Pipeline (`pnpm vault:publish`):** Syncs ready/published notes from `C:\Users\xhoni\Vaults\IVUDEA-OS\20_Ventures\XhoniBora_Blog` with 17 automated unit tests (`pnpm test`).

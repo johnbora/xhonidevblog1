@@ -23,20 +23,6 @@ export const NAV_ITEMS = [
   { label: 'Links', code: 'LINKS', href: '/links/' },
 ] as const;
 
-/**
- * Four original visual themes built into XhoniBora.com.
- * Default is `instrument` (IVUDEA Field Instrument).
- * Switch via topbar selector, ⌘K palette, or `?theme=<id>`.
- */
-export const THEMES = [
-  { id: 'instrument', label: 'Instrument', tag: 'IVUDEA Dark', desc: 'Obsidian ground, Sea Glass & Brass Gold accents, WebGL contour field' },
-  { id: 'paper', label: 'Paper', tag: 'IVUDEA Light', desc: 'Warm drafting vellum, deep sea-teal & burnished brass ink' },
-  { id: 'monograph', label: 'Monograph', tag: 'Swiss Editorial', desc: 'Stark gallery paper, editorial serif headlines, vermilion index accent' },
-  { id: 'telemetry', label: 'Telemetry', tag: 'Ops Workbench', desc: 'Contour grid dark ground, warm tactical amber, live status telemetry' },
-] as const;
-
-export type ThemeId = (typeof THEMES)[number]['id'];
-
 export const PROJECT_PILLARS = [
   { id: 'ai-mcp', label: 'AI & MCP Tooling', short: 'AI / MCP' },
   { id: 'production', label: 'Production Web & Ops', short: 'Production' },

@@ -1,5 +1,5 @@
 ---
-import { COMMANDS, THEMES } from '@/consts';
+import { COMMANDS } from '@/consts';
 import { getProjects } from '@/lib/projects';
 import { getNotes } from '@/lib/notes';
 
@@ -14,7 +14,7 @@ const notes = await getNotes();
       <input
         id="xb-cmd-input"
         type="text"
-        placeholder="Jump to page, project, DevOps code (AWS, K8S, TF), or theme..."
+        placeholder="Jump to page, project, note, or DevOps code (AWS, K8S, TF)..."
         autocomplete="off"
         spellcheck="false"
       />
@@ -56,22 +56,6 @@ const notes = await getNotes();
           ))}
         </div>
       )}
-
-      <div class="cmd-group">
-        <div class="cmd-group-label">Switch Visual Theme</div>
-        {THEMES.map((t) => (
-          <button
-            type="button"
-            class="cmd-item"
-            data-theme-pick={t.id}
-            data-search={`theme ${t.id} ${t.label} ${t.tag} ${t.desc}`.toLowerCase()}
-          >
-            <span class="cmd-code mono">THEME</span>
-            <span class="cmd-label">{t.label} — {t.tag}</span>
-            <span class="cmd-meta mono">{t.id}</span>
-          </button>
-        ))}
-      </div>
     </div>
   </div>
 </dialog>
@@ -258,15 +242,5 @@ const notes = await getNotes();
 
   dialog?.addEventListener('click', (e) => {
     if (e.target === dialog) dialog.close();
-  });
-
-  document.querySelectorAll<HTMLButtonElement>('[data-theme-pick]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const id = btn.dataset.themePick;
-      if (id && typeof (window as unknown as { __setTheme?: (t: string) => void }).__setTheme === 'function') {
-        (window as unknown as { __setTheme: (t: string) => void }).__setTheme(id);
-      }
-      dialog?.close();
-    });
   });
 </script>

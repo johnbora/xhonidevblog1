@@ -45,33 +45,33 @@ export const GET: APIRoute = async ({ props }) => {
           height: '100%',
           boxSizing: 'border-box',
           padding: 76,
-          background: '#0b0d10',
-          color: '#e8ecf1',
+          background: '#0a0b0c',
+          color: '#eceae4',
           fontFamily: 'IBM Plex Mono',
-          border: '2px solid #232b36',
+          border: '2px solid #252a32',
         },
         children: [
           {
             type: 'div',
             props: {
-              style: { fontSize: 22, color: '#75ccbc', letterSpacing: '0.14em' },
+              style: { fontSize: 22, color: '#ff7a3d', letterSpacing: '0.14em' },
               children: props.kicker,
             },
           },
           {
             type: 'div',
             props: {
-              style: { fontSize: 52, lineHeight: 1.22, color: '#e8ecf1' },
+              style: { fontSize: 52, lineHeight: 1.22, color: '#eceae4' },
               children: props.title,
             },
           },
           {
             type: 'div',
             props: {
-              style: { display: 'flex', justifyContent: 'space-between', fontSize: 24, color: '#dab464' },
+              style: { display: 'flex', justifyContent: 'space-between', fontSize: 24, color: '#6ee79c' },
               children: [
                 { type: 'span', props: { children: SITE_BRAND } },
-                { type: 'span', props: { style: { color: '#7f8b9c' }, children: 'FDE · AI SYSTEMS · 3D' } },
+                { type: 'span', props: { style: { color: '#7d848e' }, children: 'FDE · AI SYSTEMS · 3D' } },
               ],
             },
           },

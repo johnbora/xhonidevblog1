@@ -3,7 +3,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import FieldCanvas from '@/components/FieldCanvas.astro';
 import ProjectCard from '@/components/ProjectCard.astro';
 import TrackChip from '@/components/TrackChip.astro';
-import { SITE_BRAND, SITE_DESCRIPTION, SITE_TITLE, THEMES, TRACKS } from '@/consts';
+import { SITE_BRAND, SITE_DESCRIPTION, SITE_TITLE, TRACKS } from '@/consts';
 import { formatMonth } from '@/lib/date';
 import { getProjects } from '@/lib/projects';
 import { getNotes } from '@/lib/notes';
@@ -180,46 +180,7 @@ const recentJournal = journal.slice(0, 3);
       </div>
     </div>
   </section>
-
-  <!-- THEME REFERENCE STRIP (SO ALL 3 DIRECTIONS ARE 1 CLICK AWAY) -->
-  <section class="section theme-lab">
-    <div class="container">
-      <div class="theme-lab-box">
-        <div>
-          <div class="kicker">Visual System Reference</div>
-          <p class="theme-lab-desc">Compare all built-in original themes live—default is <strong>Instrument (IVUDEA Dark)</strong>, plus Drafting Paper, Swiss Monograph, and Telemetry Workbench.</p>
-        </div>
-        <div class="theme-pills">
-          {THEMES.map((t) => (
-            <button type="button" class="btn theme-pill-btn" data-quick-theme={t.id}>
-              <span>{t.label}</span>
-              <span class="t-sub">{t.tag}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
-  </section>
 </BaseLayout>
-
-<script>
-  document.querySelectorAll<HTMLButtonElement>('[data-quick-theme]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const id = btn.dataset.quickTheme;
-      const setter = (window as unknown as { __setTheme?: (t: string) => void }).__setTheme;
-      if (id && setter) setter(id);
-    });
-  });
-
-  const syncThemeBtns = () => {
-    const active = document.documentElement.dataset.theme || 'instrument';
-    document.querySelectorAll<HTMLButtonElement>('[data-quick-theme]').forEach((btn) => {
-      btn.setAttribute('aria-pressed', String(btn.dataset.quickTheme === active));
-    });
-  };
-  syncThemeBtns();
-  window.addEventListener('xb-theme-change', syncThemeBtns);
-</script>
 
 <style>
   .hero {
@@ -469,55 +430,6 @@ const recentJournal = journal.slice(0, 3);
     font-size: 13px;
     color: var(--ink-secondary);
     line-height: 1.48;
-  }
-
-  .theme-lab {
-    padding-top: 0;
-  }
-
-  .theme-lab-box {
-    padding: 20px 22px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-
-  .theme-lab-desc {
-    margin-top: 4px;
-    font-size: 13.5px;
-    color: var(--ink-secondary);
-    max-width: 54ch;
-  }
-
-  .theme-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .theme-pill-btn {
-    padding: 7px 12px;
-    display: inline-flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1px;
-  }
-
-  .theme-pill-btn[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-
-  .t-sub {
-    font-size: 10px;
-    font-weight: 400;
-    color: var(--muted);
   }
 
   @media (width <= 960px) {

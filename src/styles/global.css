@@ -21,120 +21,14 @@
 }
 
 /* ============================================================================
- * XHONIBORA.COM — ORIGINAL 4-THEME DESIGN SYSTEM
- * 1. instrument (default) — IVUDEA Field Instrument (Dark Slate + Sea Glass + Brass)
- * 2. paper                — IVUDEA Drafting Paper (Warm Architectural Light)
- * 3. monograph            — Swiss Editorial Monograph (Gallery Paper + Serif + Vermilion)
- * 4. telemetry            — Modern Telemetry Workbench (Obsidian Contour + Tactical Amber)
+ * XHONIBORA.COM — TELEMETRY WORKBENCH THEME
+ * Obsidian contour ground (#0a0b0c), Tactical Amber (#ff7a3d), Signal Green (#6ee79c)
  * ============================================================================ */
 
-:root,
-:root[data-theme='instrument'] {
-  --font-sans: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --font-display: var(--font-sans);
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-
-  --bg: #0b0d10;
-  --bg-elevated: #11151b;
-  --surface: #141921;
-  --surface-hover: #1a212c;
-  --border: #232b36;
-  --border-strong: #323e4e;
-  --ink: #e8ecf1;
-  --ink-secondary: #b2bcc9;
-  --muted: #7f8b9c;
-
-  --accent: #75ccbc;        /* IVUDEA Sea Glass */
-  --accent-2: #dab464;      /* IVUDEA Brass Gold */
-  --accent-3: #969cd0;      /* Soft Violet */
-  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
-  --accent-2-soft: color-mix(in srgb, var(--accent-2) 14%, transparent);
-
-  --ok: #5dd39e;
-  --warn: #dab464;
-  --err: #e06c75;
-
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --max-w: 1120px;
-  --nav-h: 60px;
-
-  --grid-dot: rgba(117, 204, 188, 0.08);
-  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px rgba(0, 0, 0, 0.28);
-
-  color-scheme: dark;
-}
-
-/* Option 1 Light — IVUDEA Drafting Paper */
-:root[data-theme='paper'] {
-  --font-sans: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --font-display: var(--font-sans);
-
-  --bg: #f6f4ef;
-  --bg-elevated: #fbfaf7;
-  --surface: #ffffff;
-  --surface-hover: #f0ede5;
-  --border: #ddd8cc;
-  --border-strong: #bfb8a8;
-  --ink: #14171c;
-  --ink-secondary: #3c434d;
-  --muted: #666e78;
-
-  --accent: #1a6b60;        /* Deep Architectural Sea-Teal */
-  --accent-2: #9b6b14;      /* Burnished Brass */
-  --accent-3: #575d94;
-  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
-  --accent-2-soft: color-mix(in srgb, var(--accent-2) 11%, transparent);
-
-  --ok: #1b7a4a;
-  --warn: #9b6b14;
-  --err: #b83232;
-
-  --grid-dot: rgba(20, 23, 28, 0.07);
-  --shadow-card: 0 1px 2px rgba(20, 23, 28, 0.04), 0 8px 24px rgba(20, 23, 28, 0.05);
-
-  color-scheme: light;
-}
-
-/* Option 2 — Swiss Editorial Monograph */
-:root[data-theme='monograph'] {
-  --font-sans: "Inter", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
-  --font-display: "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", serif;
-
-  --bg: #faf9f5;
-  --bg-elevated: #faf9f5;
-  --surface: #ffffff;
-  --surface-hover: #f3f1ea;
-  --border: #d4d1c7;
-  --border-strong: #141517;
-  --ink: #111214;
-  --ink-secondary: #36383d;
-  --muted: #6a6c70;
-
-  --accent: #c83e2b;        /* Swiss Vermilion */
-  --accent-2: #111214;
-  --accent-3: #5b5e66;
-  --accent-soft: color-mix(in srgb, var(--accent) 9%, transparent);
-  --accent-2-soft: rgba(17, 18, 20, 0.06);
-
-  --ok: #1f6f43;
-  --warn: #9c6500;
-  --err: #c83e2b;
-
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --grid-dot: transparent;
-  --shadow-card: none;
-
-  color-scheme: light;
-}
-
-/* Option 3 — Modern Telemetry Workbench */
-:root[data-theme='telemetry'] {
+:root {
   --font-sans: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-display: var(--font-mono);
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --bg: #0a0b0c;
   --bg-elevated: #0f1114;
@@ -147,7 +41,7 @@
   --muted: #7d848e;
 
   --accent: #ff7a3d;        /* Tactical Amber-Orange */
-  --accent-2: #6ee79c;      /* Telemetry Green */
+  --accent-2: #6ee79c;      /* Telemetry Signal Green */
   --accent-3: #8db3ff;
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
   --accent-2-soft: color-mix(in srgb, var(--accent-2) 12%, transparent);
@@ -159,6 +53,9 @@
   --radius-sm: 2px;
   --radius-md: 3px;
   --radius-lg: 4px;
+  --max-w: 1120px;
+  --nav-h: 60px;
+
   --grid-dot: rgba(255, 122, 61, 0.08);
   --shadow-card: none;
 
@@ -193,16 +90,12 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: var(--bg);
-  color: var(--ink);
-}
-
-/* Subtle tactical contour backdrop exclusively in Telemetry mode */
-:root[data-theme='telemetry'] body {
   padding-bottom: 32px;
+  background-color: var(--bg);
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cg fill='none' stroke='%23191d22' stroke-width='1'%3E%3Cpath d='M0 45C80 15 160 85 240 50S340 25 360 45'/%3E%3Cpath d='M0 115C70 85 150 155 230 120S330 95 360 115'/%3E%3Cpath d='M0 195C90 165 170 230 250 195S340 175 360 195'/%3E%3Cpath d='M0 280C75 250 165 315 245 280S335 260 360 280'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 360px 360px;
+  color: var(--ink);
 }
 
 ::selection {
@@ -217,21 +110,15 @@ h4 {
   font-family: var(--font-display);
   color: var(--ink);
   line-height: 1.18;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
-:root[data-theme='monograph'] h1,
-:root[data-theme='monograph'] h2 {
-  font-weight: 500;
-  letter-spacing: -0.015em;
-}
-
-:root[data-theme='telemetry'] h1,
-:root[data-theme='telemetry'] h2,
-:root[data-theme='telemetry'] .section-kicker {
+h1,
+h2,
+.section-kicker {
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
 }
 
 a {
@@ -335,13 +222,14 @@ kbd {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
+  text-transform: uppercase;
   text-decoration: none;
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
 .btn:hover {
@@ -360,18 +248,6 @@ kbd {
   background: color-mix(in srgb, var(--accent) 88%, white);
   color: var(--bg);
   border-color: var(--accent);
-}
-
-:root[data-theme='monograph'] .btn-primary {
-  background: var(--ink);
-  color: var(--bg);
-  border-color: var(--ink);
-}
-
-:root[data-theme='monograph'] .btn-primary:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #ffffff;
 }
 
 .visually-hidden {
@@ -410,14 +286,14 @@ kbd {
 .prose h2 {
   margin-block: 2.1em 0.7em;
   padding-bottom: 0.35em;
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   border-bottom: 1px solid var(--border);
   scroll-margin-top: calc(var(--nav-h) + 24px);
 }
 
 .prose h3 {
   margin-block: 1.6em 0.55em;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   scroll-margin-top: calc(var(--nav-h) + 24px);
 }
 
@@ -500,12 +376,11 @@ kbd {
 }
 
 .prose mark {
-  background: var(--accent-2-soft);
+  background: var(--accent-soft);
   color: var(--ink);
   padding: 0 3px;
 }
 
-/* Astro-embed containers (YouTube, X/Twitter, Vimeo) */
 .prose :is(lite-youtube, .twitter-tweet, astro-embed-youtube) {
   margin-block: 1.5em;
   border-radius: var(--radius-md);

@@ -16,48 +16,16 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="icon" type="image/png" href="/favicon.png" />
+  <meta name="theme-color" content="#0a0b0c" />
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
   <link rel="preload" href="/fonts/IBMPlexMono-Regular.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/IBMPlexMono-SemiBold.woff2" as="font" type="font/woff2" crossorigin />
 
   <title>{fullTitle}</title>
-  <script is:inline>
-    (() => {
-      const VALID = ['instrument', 'paper', 'monograph', 'telemetry'];
-      const params = new URLSearchParams(location.search);
-      const fromUrl = params.get('theme');
-      const readStored = () => {
-        try {
-          const v = localStorage.getItem('xb-theme');
-          return VALID.includes(v) ? v : null;
-        } catch {
-          return null;
-        }
-      };
-
-      const initial = (fromUrl && VALID.includes(fromUrl)) ? fromUrl : (readStored() ?? 'instrument');
-      document.documentElement.dataset.theme = initial;
-      if (fromUrl && VALID.includes(fromUrl)) {
-        try { localStorage.setItem('xb-theme', fromUrl); } catch {}
-      }
-
-      window.__setTheme = (next) => {
-        if (!VALID.includes(next)) return;
-        document.documentElement.dataset.theme = next;
-        try { localStorage.setItem('xb-theme', next); } catch {}
-        window.dispatchEvent(new CustomEvent('xb-theme-change', { detail: { theme: next } }));
-      };
-
-      window.addEventListener('storage', (e) => {
-        if (e.key === 'xb-theme' && VALID.includes(e.newValue)) {
-          document.documentElement.dataset.theme = e.newValue;
-          window.dispatchEvent(new CustomEvent('xb-theme-change', { detail: { theme: e.newValue } }));
-        }
-      });
-    })();
-  </script>
-
   <meta name="description" content={description} />
   <link rel="canonical" href={canonicalURL} />
   <link rel="sitemap" href="/sitemap-index.xml" />

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="2" y="2" width="60" height="60" rx="8" fill="#0a0b0c" stroke="#2d333c" stroke-width="2.5"/>
+  <!-- Tactical amber corner brackets -->
+  <path d="M9 15 V9 H15 M49 9 H55 V15 M9 49 V55 H15 M49 55 H55 V49" fill="none" stroke="#ff7a3d" stroke-width="2" stroke-linecap="square"/>
+  <!-- Crisp geometric X (exact cap/baseline y=19..41) -->
+  <polygon points="13.5,19 18.2,19 29.5,41 24.8,41" fill="#eceae4"/>
+  <polygon points="29.5,19 24.8,19 13.5,41 18.2,41" fill="#eceae4"/>
+  <!-- Crisp geometric B (exact cap/baseline y=19..41) -->
+  <path d="M35.5 20.8 V39.2 H44.2 C47.6 39.2 49.4 37.3 49.4 34.4 C49.4 31.6 47.6 29.9 44.2 29.8 H35.5 M35.5 20.8 H43.6 C46.8 20.8 48.5 22.4 48.5 25.2 C48.5 27.9 46.8 29.6 43.6 29.8" fill="none" stroke="#eceae4" stroke-width="3.6" stroke-linecap="square" stroke-linejoin="miter"/>
+  <!-- Telemetry bar + signal green status dot -->
+  <rect x="13.5" y="46.5" width="29" height="2.4" fill="#ff7a3d"/>
+  <circle cx="48" cy="47.7" r="2.6" fill="#6ee79c"/>
+</svg>
