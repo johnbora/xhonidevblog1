@@ -8,7 +8,7 @@ company: "reduced"
 specimenId: "term"
 year: 2026
 role: "Lead Engineer & Technical Partner"
-impact: "Live Vercel production site (200 OK) · serverless intake & Postgres/Notion pipelines · 42-sheet Operational OS + WebGPU water/nacre R&D"
+impact: "Live reducedva.com site · photo quote intake · Postgres/Notion schemas & WebGPU R&D"
 stack: ["JavaScript", "TypeScript", "Vercel", "Neon Postgres", "PL/pgSQL", "Notion API", "WebGPU"]
 url: "https://reducedva.com"
 visibility: "private-case-study"
@@ -18,7 +18,7 @@ order: 4
 published: true
 ---
 
-## Forward-Deployed Delivery
+## Scope & Delivery
 
 Field-service companies operate on tight margins with non-technical crews and fragmented quoting spreadsheets. I built the complete digital stack around real operational constraints:
 

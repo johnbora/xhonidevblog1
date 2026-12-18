@@ -50,17 +50,7 @@
       {
         "name": "ChubbyCherry Workbench",
         "url": "https://chubbycherry-workbench.vercel.app",
-        "description": "SAP-GUI inspired operator workbench and EE switchgear indicator kit."
-      },
-      {
-        "name": "Stormwind Library",
-        "url": "https://stormwind-library.vercel.app",
-        "description": "Local-first writing app (TypeScript + Rust/Tauri) deployed on Vercel."
-      },
-      {
-        "name": "Watch Town 3D",
-        "url": "https://johnbora.github.io/watch-town/",
-        "description": "Three.js + GSAP pearlescent 3D watch-time ledger on GitHub Pages."
+        "description": "Keyboard-first operator workbench and switchgear indicator kit."
       },
       {
         "name": "Bora Company",

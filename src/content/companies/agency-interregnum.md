@@ -4,18 +4,18 @@ code: "INT"
 role: "Principal"
 industry: "Technical Systems, UI & Federal R&D Practice"
 stage: "BUILD"
-summary: "Technical systems and R&D practice spanning high-density enterprise operator UIs (ChubbyCherry Workbench), interactive 3D/WebGL toolchains (hoard-viewer-mcp & Watch Town), deterministic multi-agent orchestration (regnum-os), and federal solicitation readiness (DARPA PA-26-02)."
+summary: "Technical systems and R&D practice covering keyboard-first operator interfaces (ChubbyCherry Workbench), headless Three.js visual QA tooling (hoard-viewer-mcp), deterministic script-first agent orchestration (regnum-os), and federal solicitation documentation (DARPA PA-26-02)."
 plannedDomain: "studio-interregnum.vercel.app"
 liveUrl: "https://studio-interregnum.vercel.app"
 secondaryUrl: "https://chubbycherry-workbench.vercel.app"
 secondaryLabel: "ChubbyCherry"
-systems: ["chubbycherry-workbench", "hoard-viewer-mcp", "regnum-agent-ops", "stormwind-library", "watch-town", "xhonibora-com"]
+systems: ["chubbycherry-workbench", "hoard-viewer-mcp", "regnum-agent-ops"]
 specimens: ["term", "3d"]
 order: 6
 ---
 
 ## Operating Scope
 
-- **Enterprise Operator UIs & Tooling:** Designs keyboard-first SAP-inspired operator workbenches (`ChubbyCherry Workbench` + EE switchgear indicator kit) and local-first desktop/web applications (`Stormwind Library` in TypeScript + Rust/Tauri).
-- **AI Agent & Visual QA Infrastructure:** Built `regnum-os`'s 5-Tier Compute Ladder, `hoard-viewer-mcp` (headless Three.js multi-angle QA server for coding agents), and the overlapping Two-Letter Ring Cipher editorial framework.
-- **Federal R&D Readiness:** Compiled solicitation digests, SAM.gov registration runbooks, and CUI marking/handling compliance documentation around `DARPA-PA-26-02`.
+- **Operator Interfaces:** Keyboard-first workbenches (`ChubbyCherry Workbench` and switchgear indicator kit) built for dense tables, command codes, and clear state feedback.
+- **Agent & Visual QA Infrastructure:** Script-first automation (`regnum-os` 5-Tier Compute Ladder) and `hoard-viewer-mcp`, a headless Three.js server that renders multi-angle checks for coding agents.
+- **Federal R&D Documentation:** Solicitation digests, SAM.gov registration runbooks, and CUI marking/handling documentation around `DARPA-PA-26-02`.

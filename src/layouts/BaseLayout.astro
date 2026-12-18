@@ -2,6 +2,7 @@
 import Head, { type Props as HeadProps } from '@/components/Head.astro';
 import CommandPalette from '@/components/CommandPalette.astro';
 import PreviewDrawer from '@/components/PreviewDrawer.astro';
+import TerminalBg from '@/components/TerminalBg.astro';
 import { COMMANDS, SITE_BRAND, SOCIALS, SOCIAL_PROFILES, SPECIMENS, SYSTEM_ID, TRACKS } from '@/consts';
 import { getCompanies } from '@/lib/companies';
 import { getProjects } from '@/lib/projects';
@@ -25,6 +26,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
   <Head title={title} {...headProps} />
 
   <body>
+    <TerminalBg />
     <a class="skip-link" href="#main">Skip to content</a>
 
     <!-- TOP TRANSACTION COMMAND RAIL (CHUBBYCHERRY × TELEMETRY) -->
@@ -590,6 +592,8 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
 
   /* WORKBENCH SHELL */
   .wb-shell {
+    position: relative;
+    z-index: 1;
     display: grid;
     grid-template-columns: var(--tree-w) minmax(0, 1fr);
     min-height: calc(100vh - var(--rail-h) - var(--status-h));

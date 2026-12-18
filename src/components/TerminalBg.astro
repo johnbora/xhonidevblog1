@@ -1,0 +1,213 @@
+---
+/**
+ * Subtle animated terminal lattice background.
+ * Fixed behind the workbench shell; low-contrast slate grid + sparse drifting
+ * monospace glyphs + whisper-soft horizontal telemetry sweep.
+ * Honors prefers-reduced-motion and pauses when the tab is hidden.
+ */
+---
+
+<canvas id="xb-term-bg" class="xb-term-bg" aria-hidden="true"></canvas>
+
+<style>
+  .xb-term-bg {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    display: block;
+    background: var(--bg);
+  }
+</style>
+
+<script>
+  const canvas = document.getElementById('xb-term-bg') as HTMLCanvasElement | null;
+  if (canvas) {
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const CELL = 36;
+      const GLYPHS = ['·', '·', '·', ':', '-', '+', '/', '|', '=', '0', '1', 'x', '_'];
+      const HEX = ['00', '0A', '1F', '2C', '40', '7E', 'A4', 'C8', 'FF'];
+
+      interface CellPulse {
+        col: number;
+        row: number;
+        char: string;
+        birth: number;
+        life: number;
+        peak: number;
+        amber: boolean;
+      }
+
+      let width = 0;
+      let height = 0;
+      let cols = 0;
+      let rows = 0;
+      let dpr = 1;
+      let pulses: CellPulse[] = [];
+      let rafId = 0;
+      let lastDraw = 0;
+      let cursorCol = 0;
+      let cursorRow = 0;
+
+      const randomChar = () => (Math.random() < 0.14 ? HEX[Math.floor(Math.random() * HEX.length)] : GLYPHS[Math.floor(Math.random() * GLYPHS.length)]);
+
+      function spawnPulse(now: number) {
+        if (cols <= 0 || rows <= 0) return;
+        pulses.push({
+          col: Math.floor(Math.random() * cols),
+          row: Math.floor(Math.random() * rows),
+          char: randomChar(),
+          birth: now,
+          life: 3200 + Math.random() * 4800,
+          peak: 0.08 + Math.random() * 0.075,
+          amber: Math.random() < 0.12,
+        });
+      }
+
+      function resize() {
+        if (!canvas || !ctx) return;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cols = Math.ceil(width / CELL);
+        rows = Math.ceil(height / CELL);
+        cursorCol = Math.max(2, cols - 4);
+        cursorRow = Math.max(2, rows - 3);
+
+        // Seed a light baseline distribution so frame 1 is populated quietly
+        pulses = [];
+        const target = Math.min(72, Math.max(22, Math.floor((cols * rows) * 0.022)));
+        const now = performance.now();
+        for (let i = 0; i < target; i++) {
+          spawnPulse(now - Math.random() * 3500);
+        }
+      }
+
+      function draw(now: number) {
+        if (!ctx) return;
+        ctx.clearRect(0, 0, width, height);
+
+        // 1. Subtle horizontal telemetry sweep (18s period)
+        const sweepPeriod = 18000;
+        const sweepY = ((now % sweepPeriod) / sweepPeriod) * (height + 260) - 130;
+        if (!reducedMotion) {
+          const grad = ctx.createLinearGradient(0, sweepY - 120, 0, sweepY + 120);
+          grad.addColorStop(0, 'rgba(255, 122, 61, 0)');
+          grad.addColorStop(0.5, 'rgba(255, 122, 61, 0.022)');
+          grad.addColorStop(1, 'rgba(255, 122, 61, 0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, sweepY - 120, width, 240);
+        }
+
+        // 2. Quiet lattice dots and sparse crosshairs
+        for (let r = 0; r < rows; r++) {
+          const y = r * CELL + CELL * 0.5;
+          const distSweep = reducedMotion ? 999 : Math.abs(y - sweepY);
+          const sweepBoost = distSweep < 110 ? (1 - distSweep / 110) * 0.08 : 0;
+
+          for (let c = 0; c < cols; c++) {
+            const x = c * CELL + CELL * 0.5;
+            const isMajor = r % 4 === 0 && c % 4 === 0;
+            const alpha = (isMajor ? 0.14 : 0.07) + sweepBoost;
+
+            if (isMajor) {
+              ctx.strokeStyle = `rgba(120, 128, 138, ${alpha.toFixed(3)})`;
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(x - 3, y);
+              ctx.lineTo(x + 3, y);
+              ctx.moveTo(x, y - 3);
+              ctx.lineTo(x, y + 3);
+              ctx.stroke();
+            } else {
+              ctx.fillStyle = `rgba(120, 128, 138, ${alpha.toFixed(3)})`;
+              ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+            }
+          }
+        }
+
+        // 3. Sparse softly fading monospace glyphs
+        ctx.font = '10px "Iosevka", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const nextPulses: CellPulse[] = [];
+        for (const p of pulses) {
+          const age = now - p.birth;
+          if (!reducedMotion && age >= p.life) continue;
+          nextPulses.push(p);
+
+          const progress = reducedMotion ? 0.5 : Math.max(0, Math.min(1, age / p.life));
+          // Smooth sine fade in/out
+          const env = Math.sin(progress * Math.PI);
+          const py = p.row * CELL + CELL * 0.5;
+          const distSweep = reducedMotion ? 999 : Math.abs(py - sweepY);
+          const boost = distSweep < 90 ? (1 - distSweep / 90) * 0.09 : 0;
+          const a = Math.min(0.24, p.peak * env + boost);
+
+          if (p.amber) {
+            ctx.fillStyle = `rgba(255, 122, 61, ${(a * 0.9).toFixed(3)})`;
+          } else {
+            ctx.fillStyle = `rgba(180, 184, 190, ${a.toFixed(3)})`;
+          }
+          ctx.fillText(p.char, p.col * CELL + CELL * 0.5, py);
+        }
+        pulses = nextPulses;
+
+        const targetCount = Math.min(72, Math.max(22, Math.floor((cols * rows) * 0.022)));
+        while (!reducedMotion && pulses.length < targetCount) {
+          spawnPulse(now);
+        }
+
+        // 4. One faint terminal cursor block in the far bottom-right lattice cell
+        const blinkOn = reducedMotion || Math.floor(now / 650) % 2 === 0;
+        if (blinkOn && width > 720) {
+          ctx.fillStyle = 'rgba(255, 122, 61, 0.14)';
+          ctx.fillRect(cursorCol * CELL + CELL * 0.5 - 3, cursorRow * CELL + CELL * 0.5 - 5, 6, 11);
+        }
+      }
+
+      function tick(now: number) {
+        if (document.hidden) return;
+        // Throttle gently to ~24 fps for near-zero CPU footprint
+        if (now - lastDraw >= 40) {
+          lastDraw = now;
+          draw(now);
+        }
+        rafId = requestAnimationFrame(tick);
+      }
+
+      resize();
+      draw(performance.now());
+
+      if (!reducedMotion) {
+        rafId = requestAnimationFrame(tick);
+      }
+
+      let resizeTimer = 0;
+      window.addEventListener('resize', () => {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => {
+          resize();
+          draw(performance.now());
+        }, 120);
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          cancelAnimationFrame(rafId);
+        } else if (!reducedMotion) {
+          lastDraw = 0;
+          rafId = requestAnimationFrame(tick);
+        }
+      });
+    }
+  }
+</script>

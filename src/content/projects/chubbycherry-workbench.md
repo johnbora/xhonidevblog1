@@ -8,7 +8,7 @@ company: "agency-interregnum"
 specimenId: "term"
 year: 2026
 role: "Design & Engineering"
-impact: "Live Vercel production app (200 OK) demonstrating high-density B2B/operator UI craft"
+impact: "Live Vercel deployment · command-code bar, dense tables, and status strip"
 stack: ["HTML", "CSS", "JavaScript", "Enterprise UI", "Vercel"]
 url: "https://chubbycherry-workbench.vercel.app"
 repo: "https://github.com/johnbora/chubbycherry-workbench"
@@ -19,12 +19,10 @@ order: 6
 published: true
 ---
 
-## Why Build a Modern SAP-Style Workbench
+## Overview
 
-Most modern web portfolios only show marketing landing pages with massive whitespace. Real forward-deployed enterprise software—logistics, finance, defense, and manufacturing—requires **high information density, keyboard-first navigation, zero-latency feedback, and unambiguous system state**.
+Operations software in logistics, finance, and manufacturing depends on keyboard navigation, dense tables, and unambiguous system state. `ChubbyCherry Workbench` implements those patterns as a lightweight static web interface:
 
-`ChubbyCherry Workbench` translates classic enterprise GUI ergonomics onto the modern web:
-
-- **Command-code navigation** modeled on classic transaction codes for zero-mouse operator workflows.
-- **Dense data grids and structured header-data forms** engineered for scannability without modal fatigue.
-- **Live deployment on Vercel** (`chubbycherry-workbench.vercel.app`) backed by clean static/edge delivery.
+- **Command-code navigation** modeled on classic transaction codes so operators can jump between screens without a mouse.
+- **Structured tables and header-data forms** laid out for quick scanning without stacked modals.
+- **Static Vercel deployment** (`chubbycherry-workbench.vercel.app`) paired with the switchgear indicator component kit.

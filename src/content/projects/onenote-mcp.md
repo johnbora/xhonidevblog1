@@ -16,7 +16,7 @@ order: 1
 published: true
 ---
 
-## The Forward-Deployed Problem
+## The Problem
 
 Field-operations teams run real businesses inside legacy productivity suites like Microsoft OneNote—complete with freehand ink, nested status tables, and native to-do tags. Standard LLM/Graph integrations fail in production in three predictable ways:
 

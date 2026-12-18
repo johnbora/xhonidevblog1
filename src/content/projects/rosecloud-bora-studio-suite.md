@@ -1,14 +1,14 @@
 ---
 title: "RoseCloud, Bora & Studio 3D Web Suite"
 subtitle: "Live Vercel brand platforms, reusable 3D/motion web kits, and studio 5-sheet 3D portfolio vault"
-description: "Production Vercel web platforms for RoseCloud Design, Bora Company, and Studio Interregnum, backed by reusable Three.js/motion web kits and an ArtStation-grade Blender/Unreal technical art vault."
+description: "Vercel web platforms for RoseCloud Design, Bora Company, and Studio Interregnum, backed by reusable Three.js/motion web kits and a structured Blender/Unreal technical art vault."
 pillar: "spatial-3d"
 docCode: "RCD-009"
 company: "rosecloud-design"
 specimenId: "rcd3"
 year: 2026
 role: "Design Technologist & Technical Artist"
-impact: "3 live Vercel deployments (200 OK) · reusable 3D & motion web kits · structured Blender/Unreal/Shader portfolio vault"
+impact: "3 live Vercel deployments · reusable 3D & motion web kits · Blender/Unreal/Shader archive"
 stack: ["TypeScript", "Three.js", "Blender", "Unreal Engine", "Vercel", "Design Systems"]
 url: "https://rosecloud-web.vercel.app"
 repo: "https://github.com/johnbora/3d-portfolio-vault"

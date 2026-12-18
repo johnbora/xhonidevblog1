@@ -34,7 +34,7 @@ const notes = await getNotes();
       </div>
 
       <div class="cmd-group">
-        <div class="cmd-group-label">Proof-of-Work Dossiers</div>
+        <div class="cmd-group-label">System Dossiers</div>
         {projects.map((p) => (
           <a class="cmd-item" href={`/portfolio/${p.id}/`} data-search={`${p.data.title} ${p.data.stack.join(' ')} ${p.data.pillar}`.toLowerCase()}>
             <span class="cmd-code mono">CASE</span>

@@ -49,3 +49,11 @@ _Avoid_: Tag series, part 1/2/3
 **Bigram**:
 The two-letter overlapping key assigned to an **Essay** inside a **Cipher Ring** (for example, `IN → NT → TE` in `INTERREGNUM`).
 _Avoid_: Acronym, prefix code
+
+## Voice & Editorial Guardrails
+
+Public pages describe real work in plain, factual terms—constraints, architecture, stack, and endpoints.
+- **No self-referential dossiers:** Never list `xhonibora.com` itself as a portfolio entry or explain how the site's own design is impressive.
+- **No meta-commentary on portfolios or hiring:** Avoid phrasing like "Most modern web portfolios only show...", "Why It Matters for FDE Work", "demonstrating craft", or "clean client-handoff architecture" on owner-operated businesses.
+- **No internal plumbing on public copy:** Keep vault paths (`regnum-os/20_Ventures/...`), word-count targets, and HTTP status bragging (`200 OK`) out of visitor-facing pages.
+- **No inflated descriptors:** Skip buzzwords (`flagship`, `cutting-edge`, `seamless`, `zero-latency`, `ArtStation-grade`) and keep roles accurate (`Owner & Operations Manager`, not invented consulting titles).

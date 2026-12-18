@@ -38,7 +38,7 @@ const ogImage = /[^\x00-\x7F]/.test(title) ? '/og/portfolio.png' : `/og/work-${p
 
         {impact && (
           <div class="proof-box mono">
-            <span class="p-lbl">VERIFIED SPEC //</span> {impact}
+            <span class="p-lbl">SUMMARY //</span> {impact}
           </div>
         )}
 
@@ -92,9 +92,12 @@ const ogImage = /[^\x00-\x7F]/.test(title) ? '/og/portfolio.png' : `/og/work-${p
 <style>
   .dossier-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 200px;
-    gap: 28px;
+    grid-template-columns: minmax(0, 78ch) 210px;
+    justify-content: center;
+    gap: 36px;
     align-items: start;
+    max-width: 1120px;
+    margin-inline: auto;
   }
 
   .dossier-head {

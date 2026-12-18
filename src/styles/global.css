@@ -58,10 +58,7 @@ html {
 body {
   min-height: 100vh;
   padding-bottom: var(--status-h);
-  background-color: var(--bg);
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cg fill='none' stroke='%23161a1f' stroke-width='1'%3E%3Cpath d='M0 45C80 15 160 85 240 50S340 25 360 45'/%3E%3Cpath d='M0 115C70 85 150 155 230 120S330 95 360 115'/%3E%3Cpath d='M0 195C90 165 170 230 250 195S340 175 360 195'/%3E%3Cpath d='M0 280C75 250 165 315 245 280S335 260 360 280'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 360px 360px;
+  background: transparent;
   color: var(--ink);
 }
 

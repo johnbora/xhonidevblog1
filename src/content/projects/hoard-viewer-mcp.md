@@ -32,6 +32,6 @@ I split the system into two tightly integrated repositories:
    - Real-time Three.js interactive environment wired to the Blizzard API where trade goods dynamically populate physical stations (aquarium, tanning rack, herb planter, ore cart, and hoard pile).
    - Paired with a 10-session engineering walkthrough documenting the full Blender MCP → Visual QA → WebGL shipping pipeline.
 
-## Why It Matters for FDE Work
+## Verification Loop
 
-Demonstrates closed-loop **multimodal verification for AI agents**—giving models deterministic telemetry and visual feedback in the exact production rendering environment before promoting artifacts.
+The server gives coding agents deterministic geometry metrics and multi-angle screenshots from the exact production Three.js renderer before promoting any model into the runtime repository.

@@ -2,7 +2,7 @@
 /**
  * SPECIMEN 02 — XB-3D-001 (Lazy-Loaded Three.js GLB & Shader Pass Inspector)
  * Dynamically imports Three.js + GLTFLoader + OrbitControls ONLY when mounted.
- * Loads real /models/bora-mark.glb (91 KB) + procedural Watch-Town pearlescent calibre.
+ * Loads real /models/bora-mark.glb (91 KB) + procedural pearlescent calibre.
  * Passes: PBR | WIREFRAME | NORMALS | CLAY + live FPS / TRIS / CAMERA telemetry.
  */
 ---
@@ -12,12 +12,11 @@
     <div class="spec-id">
       <span class="tag tag-amber">XB-3D-001</span>
       <strong>THREE.JS GLB &amp; RENDER PASS INSPECTOR</strong>
-      <span class="spec-sub">LAZY-LOADED · BORA-MARK.GLB + WATCH-TOWN CALIBRE</span>
+      <span class="spec-sub">LAZY-LOADED · BORA-MARK.GLB + PROCEDURAL CALIBRE</span>
     </div>
     <div class="spec-bar-actions">
       <button type="button" class="btn is-active" data-3d-asset="bora" aria-pressed="true">BORA-MARK.GLB (91 KB)</button>
       <button type="button" class="btn" data-3d-asset="calibre" aria-pressed="false">PEARLESCENT CALIBRE</button>
-      <a class="btn" href="https://johnbora.github.io/watch-town/" data-preview-url="https://johnbora.github.io/watch-town/" data-preview-title="Watch Town 3D">Watch Town ↗</a>
     </div>
   </div>
 
@@ -249,7 +248,7 @@
     const normalMat = new THREE.MeshNormalMaterial({ flatShading: false });
     const clayMat = new THREE.MeshStandardMaterial({ color: 0x9aa1ab, roughness: 0.85, metalness: 0.05 });
 
-    // Procedural Watch-Town Pearlescent Calibre study
+    // Procedural pearlescent calibre study
     function buildCalibreGroup() {
       const g = new THREE.Group();
       const outerBezel = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.14, 28, 84), pbrMat);
