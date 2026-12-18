@@ -1,0 +1,130 @@
+/* ============================================================================
+ * ARCHIVED THEME REFERENCES (NOT LOADED BY XHONIBORA.COM PRODUCTION)
+ * Preserved from v2.0 design exploration for reuse across other ventures:
+ *   1. instrument — IVUDEA Field Instrument (Dark Slate + Sea Glass + Brass)
+ *   2. paper      — IVUDEA Drafting Paper (Warm Architectural Vellum Light)
+ *   3. monograph  — Swiss Editorial Monograph (Gallery Paper + Serif + Vermilion)
+ *
+ * Active production theme on XhoniBora.com is Telemetry (src/styles/global.css).
+ * ============================================================================ */
+
+/* 1. INSTRUMENT — IVUDEA Field Instrument (Dark)
+ * Best fit: Developer tools, IVUDEA-OS web companions, technical docs.
+ * WebGL2 uniforms:
+ *   bg:      vec3(0.043, 0.051, 0.063)  // #0b0d10
+ *   accent:  vec3(0.459, 0.800, 0.737)  // #75ccbc (Sea Glass)
+ *   accent2: vec3(0.855, 0.706, 0.392)  // #dab464 (Brass Gold)
+ */
+:root[data-theme-ref='instrument'] {
+  --font-sans: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --bg: #0b0d10;
+  --bg-elevated: #11151b;
+  --surface: #141921;
+  --surface-hover: #1a212c;
+  --border: #232b36;
+  --border-strong: #323e4e;
+  --ink: #e8ecf1;
+  --ink-secondary: #b2bcc9;
+  --muted: #7f8b9c;
+
+  --accent: #75ccbc;        /* IVUDEA Sea Glass */
+  --accent-2: #dab464;      /* IVUDEA Brass Gold */
+  --accent-3: #969cd0;      /* Soft Violet */
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-2-soft: color-mix(in srgb, var(--accent-2) 14%, transparent);
+
+  --ok: #5dd39e;
+  --warn: #dab464;
+  --err: #e06c75;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --grid-dot: rgba(117, 204, 188, 0.08);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px rgba(0, 0, 0, 0.28);
+
+  color-scheme: dark;
+}
+
+/* 2. PAPER — IVUDEA Drafting Paper (Warm Architectural Light)
+ * Best fit: RoseCloud Design, architectural portfolios, client proposals.
+ * WebGL2 uniforms:
+ *   bg:      vec3(0.965, 0.957, 0.937)  // #f6f4ef
+ *   accent:  vec3(0.102, 0.420, 0.376)  // #1a6b60 (Deep Sea-Teal)
+ *   accent2: vec3(0.608, 0.420, 0.078)  // #9b6b14 (Burnished Brass)
+ */
+:root[data-theme-ref='paper'] {
+  --font-sans: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --bg: #f6f4ef;
+  --bg-elevated: #fbfaf7;
+  --surface: #ffffff;
+  --surface-hover: #f0ede5;
+  --border: #ddd8cc;
+  --border-strong: #bfb8a8;
+  --ink: #14171c;
+  --ink-secondary: #3c434d;
+  --muted: #666e78;
+
+  --accent: #1a6b60;        /* Deep Architectural Sea-Teal */
+  --accent-2: #9b6b14;      /* Burnished Brass */
+  --accent-3: #575d94;
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-2-soft: color-mix(in srgb, var(--accent-2) 11%, transparent);
+
+  --ok: #1b7a4a;
+  --warn: #9b6b14;
+  --err: #b83232;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --grid-dot: rgba(20, 23, 28, 0.07);
+  --shadow-card: 0 1px 2px rgba(20, 23, 28, 0.04), 0 8px 24px rgba(20, 23, 28, 0.05);
+
+  color-scheme: light;
+}
+
+/* 3. MONOGRAPH — Swiss Editorial Monograph
+ * Best fit: Letters from Virginia, Antlerthorne editorial, essays & print lookbooks.
+ * Design notes: Zero border-radius, crisp 2px top rules on cards, serif display headlines,
+ *               no animated WebGL canvas (gallery stillness).
+ */
+:root[data-theme-ref='monograph'] {
+  --font-sans: "Inter", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --bg: #faf9f5;
+  --bg-elevated: #faf9f5;
+  --surface: #ffffff;
+  --surface-hover: #f3f1ea;
+  --border: #d4d1c7;
+  --border-strong: #141517;
+  --ink: #111214;
+  --ink-secondary: #36383d;
+  --muted: #6a6c70;
+
+  --accent: #c83e2b;        /* Swiss Vermilion */
+  --accent-2: #111214;
+  --accent-3: #5b5e66;
+  --accent-soft: color-mix(in srgb, var(--accent) 9%, transparent);
+  --accent-2-soft: rgba(17, 18, 20, 0.06);
+
+  --ok: #1f6f43;
+  --warn: #9c6500;
+  --err: #c83e2b;
+
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --grid-dot: transparent;
+  --shadow-card: none;
+
+  color-scheme: light;
+}
