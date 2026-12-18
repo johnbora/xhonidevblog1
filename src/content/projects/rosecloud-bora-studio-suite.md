@@ -4,6 +4,7 @@ subtitle: "Live Vercel brand platforms, reusable 3D/motion web kits, and studio 
 description: "Production Vercel web platforms for RoseCloud Design, Bora Company, and Studio Interregnum, backed by reusable Three.js/motion web kits and an ArtStation-grade Blender/Unreal technical art vault."
 pillar: "spatial-3d"
 docCode: "RCD-009"
+company: "rosecloud-design"
 specimenId: "rcd3"
 year: 2026
 role: "Design Technologist & Technical Artist"

@@ -3,6 +3,8 @@ title: "Stormwind Library"
 subtitle: "Local-first distraction-free writing application built with TypeScript, Rust, and Tauri"
 description: "Cross-platform long-form writing and story-organization environment pairing a fast TypeScript editor frontend with native Rust/Tauri desktop packaging and live Vercel web delivery."
 pillar: "production"
+docCode: "STR-007"
+company: "agency-interregnum"
 year: 2026
 role: "Creator & Full-Stack Engineer"
 impact: "Live Vercel web build (200 OK) + native Rust/Tauri desktop shell for offline-first writing"

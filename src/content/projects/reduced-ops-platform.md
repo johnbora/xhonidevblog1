@@ -4,12 +4,13 @@ subtitle: "Full-stack field-service quote intake, serverless ops backend, and We
 description: "End-to-end digital operations platform for a field-service business: live Vercel web presence, photo quote intake pipelines, Neon Postgres & Notion operational schemas, and interactive WebGPU shader studies."
 pillar: "production"
 docCode: "RED-004"
+company: "reduced"
 specimenId: "term"
 year: 2026
 role: "Lead Engineer & Technical Partner"
 impact: "Live Vercel production site (200 OK) · serverless intake & Postgres/Notion pipelines · 42-sheet Operational OS + WebGPU water/nacre R&D"
 stack: ["JavaScript", "TypeScript", "Vercel", "Neon Postgres", "PL/pgSQL", "Notion API", "WebGPU"]
-url: "https://reduced-site-one.vercel.app"
+url: "https://reducedva.com"
 visibility: "private-case-study"
 status: "live"
 featured: true

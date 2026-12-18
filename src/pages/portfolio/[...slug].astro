@@ -2,14 +2,19 @@
 import { render } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { PROJECT_PILLARS } from '@/consts';
+import { getCompanies } from '@/lib/companies';
 import { getProjects } from '@/lib/projects';
 
 export async function getStaticPaths() {
-  const projects = await getProjects();
-  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+  const [projects, companies] = await Promise.all([getProjects(), getCompanies()]);
+  const companyMap = new Map(companies.map((c) => [c.id, c]));
+  return projects.map((project) => ({
+    params: { slug: project.id },
+    props: { project, parentCompany: project.data.company ? companyMap.get(project.data.company) : undefined },
+  }));
 }
 
-const { project } = Astro.props;
+const { project, parentCompany } = Astro.props;
 const { Content, headings } = await render(project);
 const { title, docCode, subtitle, description, pillar, year, role, impact, stack, url, repo, specimenId, visibility, image, imageAlt } = project.data;
 const pillarObj = PROJECT_PILLARS.find((p) => p.id === pillar);
@@ -17,7 +22,7 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const ogImage = /[^\x00-\x7F]/.test(title) ? '/og/portfolio.png' : `/og/work-${project.id}.png`;
 ---
 
-<BaseLayout title={title} breadcrumb={`/02_LEDGER/${docCode ?? project.id.toUpperCase()}`} headProps={{ title, description, image: ogImage }}>
+<BaseLayout title={title} breadcrumb={`/03_LEDGER/${docCode ?? project.id.toUpperCase()}`} headProps={{ title, description, image: ogImage }}>
   <div class="dossier-grid">
     <div class="dossier-main">
       <header class="dossier-head">
@@ -38,6 +43,12 @@ const ogImage = /[^\x00-\x7F]/.test(title) ? '/og/portfolio.png' : `/og/work-${p
         )}
 
         <dl class="meta-tbl mono">
+          {parentCompany && (
+            <div>
+              <dt>COMPANY</dt>
+              <dd><a href={`/experience/#${parentCompany.id}`}>{parentCompany.data.name} ({parentCompany.data.role}) &rarr;</a></dd>
+            </div>
+          )}
           {role && <div><dt>ROLE</dt><dd>{role}</dd></div>}
           <div><dt>STACK</dt><dd>{stack.join(' · ')}</dd></div>
         </dl>

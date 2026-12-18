@@ -1,8 +1,8 @@
 export const SITE_TITLE = 'Xhoni Bora';
 export const SITE_BRAND = 'Xhoni Bora';
-export const SITE_ROLE = 'Forward Deployed Engineer · Systems, AI Tooling & 3D Architecture';
+export const SITE_ROLE = 'Founder & Operations Engineer · Operating Systems, AI Tooling & 3D Architecture';
 export const SITE_DESCRIPTION =
-  'Specialist engineering workbench by Xhoni Bora: interactive Loudoun VA architectural deck CAD, Three.js pass inspector, switchgear/quote terminal, MCP tooling, and DevOps tracks.';
+  'Operating record and specialist engineering workbench of Xhoni Bora: owner and operator across hearth services, real estate, hauling ops, design studios, and commerce—paired with interactive CAD, 3D, and protocol systems.';
 
 export const SITE_URL =
   process.env.SITE_URL ||
@@ -75,12 +75,19 @@ export const TRACKS = [
 export type TrackId = (typeof TRACKS)[number]['id'];
 export const TRACK_IDS = TRACKS.map((t) => t.id) as [TrackId, ...TrackId[]];
 
-export const COMMANDS: { code: string; href: string; label: string; group: 'Specimens' | 'Navigation' | 'DevOps Tracks' }[] = [
+export const COMMANDS: { code: string; href: string; label: string; group: 'Experience' | 'Specimens' | 'Navigation' | 'DevOps Tracks' }[] = [
+  { code: 'EXP', href: '/experience/', label: "Where I've Been — Companies & Operating Record", group: 'Experience' },
+  { code: 'MCH', href: '/experience/#mcleans-hearth', label: "McLean's Hearth — Owner & Ops Manager", group: 'Experience' },
+  { code: 'SPG', href: '/experience/#silver-properties-group', label: 'Silver Properties Group — Real Estate', group: 'Experience' },
+  { code: 'RED', href: '/experience/#reduced', label: 'Reduced — Ops & Systems Partner', group: 'Experience' },
+  { code: 'RCD', href: '/experience/#rosecloud-design', label: 'RoseCloud Design — Principal', group: 'Experience' },
+  { code: 'ANT', href: '/experience/#antlerthorne', label: 'Antlerthorne — Co-Founder', group: 'Experience' },
+  { code: 'INT', href: '/experience/#agency-interregnum', label: 'Agency Interregnum — Principal / R&D', group: 'Experience' },
   { code: 'RCD3', href: '/?spec=rcd3', label: 'Loudoun Deck S-1 CAD Planner', group: 'Specimens' },
   { code: '3D', href: '/?spec=3d', label: 'Three.js GLB / Shader Pass Viewport', group: 'Specimens' },
   { code: 'TERM', href: '/?spec=term', label: 'Switchgear & Reduced Quote Terminal', group: 'Specimens' },
   { code: 'HOME', href: '/', label: 'Specialist Workbench', group: 'Navigation' },
-  { code: 'WORK', href: '/portfolio/', label: 'Project Ledger', group: 'Navigation' },
+  { code: 'WORK', href: '/portfolio/', label: 'System Ledger', group: 'Navigation' },
   { code: 'NOTES', href: '/notes/', label: 'Technical Essays & Cipher Rings', group: 'Navigation' },
   { code: 'JRNL', href: '/journal/', label: 'Visual Media Archive', group: 'Navigation' },
   { code: 'DEVOPS', href: '/tracks/', label: 'DevOps Vol. 1 & 2', group: 'Navigation' },

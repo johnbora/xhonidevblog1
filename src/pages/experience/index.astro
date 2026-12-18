@@ -1,0 +1,363 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SPECIMENS } from '@/consts';
+import { getCompanies } from '@/lib/companies';
+import { getProjects } from '@/lib/projects';
+
+const [companies, projects] = await Promise.all([getCompanies(), getProjects()]);
+const projectMap = new Map(projects.map((p) => [p.id, p]));
+const specimenMap = new Map(SPECIMENS.map((s) => [s.id, s]));
+
+const rendered = await Promise.all(
+  companies.map(async (c) => {
+    const { Content } = await render(c);
+    return { entry: c, Content };
+  }),
+);
+---
+
+<BaseLayout
+  title="Where I've Been"
+  breadcrumb="/01_EXPERIENCE/RECORD"
+  headProps={{
+    title: "Where I've Been",
+    description: "Operating record across McLean's Hearth, Silver Properties Group, Reduced, RoseCloud Design, Antlerthorne, and Agency Interregnum.",
+    image: '/og/experience.png',
+  }}
+>
+  <header class="head-bar">
+    <div>
+      <div class="kicker">01_EXPERIENCE // OPERATING RECORD</div>
+      <h1>Where I've Been ({companies.length} Companies)</h1>
+      <p class="sub">
+        Owner, operator, broker, and principal across physical field businesses, real estate, studios, and commerce. These operating environments are where the software systems, MCP tools, and interactive specimens on this site were built and tested.
+      </p>
+    </div>
+  </header>
+
+  <!-- JUMP INDEX BAR -->
+  <nav class="jump-bar mono" aria-label="Companies index">
+    {companies.map((c) => (
+      <a href={`#${c.id}`}>
+        <span class="j-code">{c.data.code}</span>
+        <span class="j-name">{c.data.name}</span>
+        <span class="j-stage">{c.data.stage}</span>
+      </a>
+    ))}
+  </nav>
+
+  <!-- STRUCTURED OPERATING SHEETS -->
+  <div class="sheets">
+    {rendered.map(({ entry: c, Content }) => {
+      const linkedSystems = c.data.systems.map((id) => projectMap.get(id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
+      const linkedSpecs = c.data.specimens.map((id) => specimenMap.get(id as (typeof SPECIMENS)[number]['id'])).filter((x): x is NonNullable<typeof x> => Boolean(x));
+      const stageClass = c.data.stage === 'OPERATING' ? 'tag-ok' : c.data.stage === 'ROLLOUT' ? 'tag-amber' : 'tag';
+      const showDomainText = Boolean(c.data.plannedDomain);
+      const showDifferentLive = Boolean(c.data.liveUrl && (!c.data.plannedDomain || !c.data.liveUrl.includes(c.data.plannedDomain)));
+
+      return (
+        <section class="sheet" id={c.id}>
+          <div class="sheet-bar mono">
+            <div class="sb-left">
+              <span class="tag tag-amber">{c.data.code}</span>
+              <h2>{c.data.name}</h2>
+            </div>
+            <span class={`tag ${stageClass}`}>{c.data.stage}</span>
+          </div>
+
+          <dl class="sheet-meta mono">
+            <div>
+              <dt>ROLE</dt>
+              <dd>{c.data.role}</dd>
+            </div>
+            <div>
+              <dt>INDUSTRY</dt>
+              <dd>{c.data.industry}</dd>
+            </div>
+            {(showDomainText || c.data.liveUrl) && (
+              <div class="wide">
+                <dt>WEB</dt>
+                <dd class="web-links">
+                  {showDomainText && <span class="planned-domain">{c.data.plannedDomain}</span>}
+                  {c.data.liveUrl && (
+                    <a
+                      href={c.data.liveUrl}
+                      data-preview-url={c.data.liveUrl}
+                      data-preview-title={c.data.name}
+                    >
+                      {showDifferentLive ? `PREVIEW (${c.data.liveUrl.replace(/^https?:\/\//, '')}) ↗` : 'OPEN SITE ↗'}
+                    </a>
+                  )}
+                  {c.data.secondaryUrl && (
+                    <a
+                      href={c.data.secondaryUrl}
+                      data-preview-url={c.data.secondaryUrl}
+                      data-preview-title={`${c.data.name} · ${c.data.secondaryLabel ?? 'Endpoint'}`}
+                    >
+                      {c.data.secondaryLabel ?? 'SECONDARY'} ↗
+                    </a>
+                  )}
+                </dd>
+              </div>
+            )}
+          </dl>
+
+          <div class="sheet-body">
+            <p class="lead">{c.data.summary}</p>
+            <div class="prose sheet-prose">
+              <Content />
+            </div>
+
+            {(linkedSystems.length > 0 || linkedSpecs.length > 0) && (
+              <div class="sheet-links mono">
+                {linkedSpecs.length > 0 && (
+                  <div class="link-row">
+                    <span class="lr-lbl">SPECIMENS</span>
+                    <div class="lr-items">
+                      {linkedSpecs.map((s) => (
+                        <a class="btn" href={`/?spec=${s.id}`}>[{s.code}] {s.docNo} &rarr;</a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {linkedSystems.length > 0 && (
+                  <div class="link-row">
+                    <span class="lr-lbl">SYSTEMS</span>
+                    <div class="lr-items">
+                      {linkedSystems.map((p) => (
+                        <a class="btn" href={`/portfolio/${p.id}/`}>{p.data.docCode ?? 'SYS'} · {p.data.title}</a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+      );
+    })}
+  </div>
+</BaseLayout>
+
+<style>
+  .head-bar {
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  h1 {
+    font-size: 22px;
+    margin: 4px 0 8px;
+  }
+
+  .sub {
+    max-width: 74ch;
+    font-size: 13.5px;
+    color: var(--ink-secondary);
+  }
+
+  .jump-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+    margin-bottom: 22px;
+  }
+
+  .jump-bar a {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    text-decoration: none;
+    font-size: 11px;
+  }
+
+  .jump-bar a:hover {
+    background: var(--surface);
+  }
+
+  .j-code {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .j-name {
+    color: var(--ink);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .j-stage {
+    color: var(--muted);
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+  }
+
+  .sheets {
+    display: grid;
+    gap: 20px;
+  }
+
+  .sheet {
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+    scroll-margin-top: calc(var(--rail-h) + 16px);
+  }
+
+  .sheet-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  .sb-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .sheet-bar h2 {
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .sheet-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    font-size: 11.5px;
+  }
+
+  .sheet-meta > div {
+    display: grid;
+    grid-template-columns: 78px minmax(0, 1fr);
+    gap: 8px;
+    padding: 7px 12px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sheet-meta > div.wide {
+    grid-column: 1 / -1;
+    border-right: 0;
+  }
+
+  .sheet-meta dt {
+    color: var(--muted);
+  }
+
+  .sheet-meta dd {
+    color: var(--ink);
+  }
+
+  .web-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .planned-domain {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .web-links a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .web-links a:hover {
+    text-decoration: underline;
+  }
+
+  .sheet-body {
+    padding: 14px 16px 16px;
+  }
+
+  .lead {
+    max-width: 74ch;
+    font-size: 14.5px;
+    color: var(--ink);
+    margin-bottom: 12px;
+  }
+
+  .sheet-prose :global(h2) {
+    margin-top: 1em;
+    font-size: 12px;
+    color: var(--muted);
+    border-bottom-color: var(--border);
+  }
+
+  .sheet-prose :global(ul) {
+    margin-block: 0.6em;
+    font-size: 13.5px;
+  }
+
+  .sheet-links {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: grid;
+    gap: 10px;
+    font-size: 11px;
+  }
+
+  .link-row {
+    display: grid;
+    grid-template-columns: 78px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+  }
+
+  .lr-lbl {
+    color: var(--muted);
+    letter-spacing: 0.08em;
+  }
+
+  .lr-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  @media (width <= 860px) {
+    .jump-bar {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sheet-meta {
+      grid-template-columns: 1fr;
+    }
+
+    .sheet-meta > div {
+      border-right: 0;
+    }
+
+    .link-row {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+  }
+
+  @media (width <= 520px) {
+    .jump-bar {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

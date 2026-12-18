@@ -1,6 +1,7 @@
 ---
 title: "XhoniBora.com Specialist Workbench"
 docCode: "XB-010"
+company: "agency-interregnum"
 subtitle: "Kinetic Astro 7 specialist workbench, Loudoun Deck CAD, lazy-loaded Three.js viewport, and Obsidian AST compiler"
 description: "This site: a ChubbyCherry × Telemetry specialist workbench with mechanical audio feedback, stateful URL/session memory, an In-Workbench Preview Drawer, 3 native interactive specimens, and a unit-tested regnum-os publishing pipeline."
 pillar: "cloud-tooling"

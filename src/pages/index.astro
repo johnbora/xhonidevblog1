@@ -5,29 +5,56 @@ import ThreeViewport from '@/components/specimens/ThreeViewport.astro';
 import SwitchgearTerminal from '@/components/specimens/SwitchgearTerminal.astro';
 import { PROJECT_PILLARS, SITE_BRAND, SITE_DESCRIPTION, SPECIMENS } from '@/consts';
 import { formatMonth } from '@/lib/date';
+import { getCompanies } from '@/lib/companies';
 import { getProjects } from '@/lib/projects';
 import { getNotes } from '@/lib/notes';
 
-const [projects, notes] = await Promise.all([getProjects(), getNotes()]);
+const [companies, projects, notes] = await Promise.all([getCompanies(), getProjects(), getNotes()]);
+const companyMap = new Map(companies.map((c) => [c.id, c]));
 ---
 
-<BaseLayout title={SITE_BRAND} breadcrumb="/01_SPECIMENS/RCD-STD-003" headProps={{ title: SITE_BRAND, description: SITE_DESCRIPTION, image: '/og/index.png' }}>
-  <!-- TIGHT 3-LINE SPECIALIST HEADER (ZERO MARKETING HERO) -->
+<BaseLayout title={SITE_BRAND} breadcrumb="/01_EXPERIENCE + 02_SPECIMENS" headProps={{ title: SITE_BRAND, description: SITE_DESCRIPTION, image: '/og/index.png' }}>
+  <!-- TIGHT FOUNDER & OPERATIONS ENGINEER HEADER -->
   <section class="id-strip mono">
     <div class="id-line">
       <strong class="id-name">Xhoni Bora</strong>
       <span class="sep">//</span>
-      <span>FORWARD DEPLOYED ENGINEER</span>
+      <span>FOUNDER &amp; OPERATIONS ENGINEER</span>
       <span class="sep">//</span>
-      <span class="id-meta">AI TOOLING · FULL-STACK OPS · 3D &amp; CAD</span>
+      <span class="id-meta">HEARTH OPS · REAL ESTATE · FIELD SYSTEMS · AI &amp; 3D</span>
     </div>
     <p class="id-summary">
-      Working specimens mounted directly below. Switch cartridges with tabs, left tree, or <code>/nRCD3</code> · <code>/n3D</code> · <code>/nTERM</code>. Toggle <code>SFX</code> in the top rail for mechanical audio feedback.
+      Owner, operator, and builder behind working businesses across field service, real estate, architecture, and commerce. The interactive specimens below are extracted directly from those operating environments. Switch with tabs, tree, or <code>/nEXP</code> · <code>/nRCD3</code> · <code>/n3D</code> · <code>/nTERM</code>.
     </p>
+  </section>
+
+  <!-- COMPACT "WHERE I'VE BEEN" HORIZONTAL COMPANY STRIP -->
+  <section class="exp-strip-sec" aria-label="Where I've Been — Companies">
+    <div class="sec-bar mono">
+      <span>01_EXPERIENCE // WHERE I'VE BEEN ({companies.length} COMPANIES)</span>
+      <a href="/experience/">FULL OPERATING RECORD &rarr;</a>
+    </div>
+    <div class="exp-strip">
+      {companies.map((c) => (
+        <a class="exp-tile" href={`/experience/#${c.id}`}>
+          <div class="et-top mono">
+            <span class="et-code">{c.data.code}</span>
+            <span class="et-stage">{c.data.stage}</span>
+          </div>
+          <div class="et-name">{c.data.name}</div>
+          <div class="et-role">{c.data.role}</div>
+          <div class="et-ind mono">{c.data.industry}</div>
+        </a>
+      ))}
+    </div>
   </section>
 
   <!-- KINETIC SPECIMEN CARTRIDGE BAY -->
   <section class="cartridge-bay" aria-label="Interactive proof-of-work specimens">
+    <div class="sec-bar mono">
+      <span>02_SPECIMENS // INTERACTIVE SYSTEMS IN-FORM</span>
+      <span class="muted">CLICK TABS OR TYPE /nRCD3 · /n3D · /nTERM</span>
+    </div>
     <div class="cart-tabs mono" role="tablist" aria-label="Mountable specimens">
       {SPECIMENS.map((s, i) => (
         <button
@@ -60,10 +87,10 @@ const [projects, notes] = await Promise.all([getProjects(), getNotes()]);
     </div>
   </section>
 
-  <!-- RAZOR-DENSE PROOF-OF-WORK LEDGER TABLE (ZERO FAKE KPI STRIP / ZERO GIMMICK LEDS) -->
+  <!-- RAZOR-DENSE SYSTEM LEDGER TABLE -->
   <section class="ledger-sec">
     <div class="sec-bar mono">
-      <span>02_LEDGER // SHIPPED SYSTEMS &amp; ARCHITECTURE DOSSIERS ({projects.length})</span>
+      <span>03_LEDGER // ENGINEERED SYSTEMS ({projects.length})</span>
       <a href="/portfolio/">FILTERED VIEW &rarr;</a>
     </div>
 
@@ -72,7 +99,8 @@ const [projects, notes] = await Promise.all([getProjects(), getNotes()]);
         <thead>
           <tr class="mono">
             <th>DOC</th>
-            <th>PROJECT</th>
+            <th>SYSTEM</th>
+            <th>COMPANY</th>
             <th>DOMAIN</th>
             <th>PROOF / SPEC</th>
             <th>ENDPOINT</th>
@@ -81,12 +109,16 @@ const [projects, notes] = await Promise.all([getProjects(), getNotes()]);
         <tbody>
           {projects.map((p) => {
             const pillarObj = PROJECT_PILLARS.find((x) => x.id === p.data.pillar);
+            const comp = p.data.company ? companyMap.get(p.data.company) : undefined;
             return (
               <tr>
                 <td class="mono muted">{p.data.docCode ?? String(p.data.order).padStart(2, '0')}</td>
                 <td class="proj-cell">
                   <a href={`/portfolio/${p.id}/`}>{p.data.title}</a>
                   <span class="proj-stack mono">{p.data.stack.slice(0, 4).join(' · ')}</span>
+                </td>
+                <td class="mono comp-cell">
+                  {comp ? <a href={`/experience/#${comp.id}`}>{comp.data.name}</a> : <span class="muted">—</span>}
                 </td>
                 <td class="mono muted">{pillarObj?.short ?? p.data.pillar}</td>
                 <td class="proof-cell">{p.data.impact ?? p.data.description}</td>
@@ -119,7 +151,7 @@ const [projects, notes] = await Promise.all([getProjects(), getNotes()]);
   <!-- COMPACT WRITING & CIPHER INDEX -->
   <section class="notes-sec">
     <div class="sec-bar mono">
-      <span>03_WRITING // TECHNICAL NOTES &amp; CIPHER SERIES ({notes.length})</span>
+      <span>04_WRITING // TECHNICAL ESSAYS &amp; CIPHER SERIES ({notes.length})</span>
       <a href="/notes/">ALL WRITING &rarr;</a>
     </div>
     <ol class="notes-tbl">
@@ -145,9 +177,9 @@ const [projects, notes] = await Promise.all([getProjects(), getNotes()]);
   const crumb = document.getElementById('xb-crumb');
 
   const LABELS: Record<string, string> = {
-    rcd3: '/01_SPECIMENS/RCD-STD-003',
-    '3d': '/01_SPECIMENS/XB-3D-001',
-    term: '/01_SPECIMENS/CC-OPS-005',
+    rcd3: '/02_SPECIMENS/RCD-STD-003',
+    '3d': '/02_SPECIMENS/XB-3D-001',
+    term: '/02_SPECIMENS/CC-OPS-005',
   };
 
   function mountSpec(spec: string, silent = false) {
@@ -167,7 +199,7 @@ const [projects, notes] = await Promise.all([getProjects(), getNotes()]);
       a.classList.toggle('is-mounted', a.dataset.treeSpec === valid);
     });
 
-    if (crumb) crumb.textContent = LABELS[valid] ?? '/01_SPECIMENS';
+    if (crumb && !silent) crumb.textContent = LABELS[valid] ?? '/02_SPECIMENS';
 
     if (!silent) {
       playLatch();
@@ -177,7 +209,6 @@ const [projects, notes] = await Promise.all([getProjects(), getNotes()]);
       setTelemetryStatus(`MOUNTED ${LABELS[valid]} [OK]`);
     }
 
-    // Persist in URL + sessionStorage memory
     const u = new URL(location.href);
     u.searchParams.set('spec', valid);
     history.replaceState(null, '', u.toString());
@@ -197,7 +228,7 @@ const [projects, notes] = await Promise.all([getProjects(), getNotes()]);
       const s = btn.dataset.jumpSpec;
       if (s) {
         mountSpec(s, false);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        stage?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     });
   });
@@ -207,7 +238,6 @@ const [projects, notes] = await Promise.all([getProjects(), getNotes()]);
     if (s) mountSpec(s, false);
   });
 
-  // Restore initial specimen from URL param or sessionStorage memory
   const urlSpec = new URLSearchParams(location.search).get('spec');
   const initial = urlSpec || loadMemory().spec || 'rcd3';
   mountSpec(initial, true);
@@ -233,7 +263,7 @@ const [projects, notes] = await Promise.all([getProjects(), getNotes()]);
 
   .id-name {
     color: var(--ink);
-    letter-spacing: 0.08em;
+    letter-spacing: 0.02em;
   }
 
   .sep,
@@ -250,6 +280,74 @@ const [projects, notes] = await Promise.all([getProjects(), getNotes()]);
   .id-summary code {
     font-size: 11.5px;
     color: var(--accent);
+  }
+
+  /* WHERE I'VE BEEN — HORIZONTAL 6-COMPANY STRIP */
+  .exp-strip-sec {
+    margin-bottom: 18px;
+  }
+
+  .exp-strip {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+  }
+
+  .exp-tile {
+    padding: 9px 10px;
+    border-right: 1px solid var(--border);
+    text-decoration: none;
+    display: grid;
+    align-content: start;
+    gap: 3px;
+    transition: background-color 0.08s var(--snap), border-color 0.08s var(--snap);
+  }
+
+  .exp-tile:last-child {
+    border-right: 0;
+  }
+
+  .exp-tile:hover {
+    background: var(--surface);
+  }
+
+  .et-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9.5px;
+    letter-spacing: 0.06em;
+  }
+
+  .et-code {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .et-stage {
+    color: var(--muted);
+  }
+
+  .et-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.25;
+  }
+
+  .et-role {
+    font-size: 11px;
+    color: var(--ink-secondary);
+    line-height: 1.3;
+  }
+
+  .et-ind {
+    font-size: 9.5px;
+    color: var(--muted);
+    margin-top: 2px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   /* CARTRIDGE BAY */
@@ -337,8 +435,10 @@ const [projects, notes] = await Promise.all([getProjects(), getNotes()]);
 
   .sec-bar {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     padding: 7px 10px;
     background: var(--surface);
     border: 1px solid var(--border-strong);
@@ -395,7 +495,7 @@ const [projects, notes] = await Promise.all([getProjects(), getNotes()]);
   }
 
   .proj-cell {
-    min-width: 190px;
+    min-width: 185px;
   }
 
   .proj-cell a {
@@ -416,9 +516,23 @@ const [projects, notes] = await Promise.all([getProjects(), getNotes()]);
     margin-top: 2px;
   }
 
+  .comp-cell {
+    white-space: nowrap;
+    font-size: 11px;
+  }
+
+  .comp-cell a {
+    color: var(--ink-secondary);
+    text-decoration: none;
+  }
+
+  .comp-cell a:hover {
+    color: var(--accent);
+  }
+
   .proof-cell {
     color: var(--ink-secondary);
-    min-width: 240px;
+    min-width: 220px;
     font-size: 12.5px;
   }
 
@@ -480,7 +594,21 @@ const [projects, notes] = await Promise.all([getProjects(), getNotes()]);
     font-weight: 500;
   }
 
+  @media (width <= 1180px) {
+    .exp-strip {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .exp-tile {
+      border-bottom: 1px solid var(--border);
+    }
+  }
+
   @media (width <= 760px) {
+    .exp-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .cart-tabs {
       grid-template-columns: 1fr;
     }

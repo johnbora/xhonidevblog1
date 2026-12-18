@@ -1,6 +1,7 @@
 ---
 title: "Regnum OS — 5-Tier Agent Compute Ladder"
 docCode: "REG-003"
+company: "agency-interregnum"
 subtitle: "Deterministic script-first orchestration layer cutting multi-agent token spend by >90%"
 description: "Unified Git-synced knowledge graph consolidating 16 legacy vaults, backed by Tier-0 Node.js automation, SHA-256 PDF cataloging, and tiered LLM routing."
 pillar: "ai-mcp"

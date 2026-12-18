@@ -12,11 +12,12 @@ const font = await readFile('public/fonts/IBMPlexMono-Regular.woff2');
 export const getStaticPaths = (async () => {
   const [notes, projects] = await Promise.all([getNotes(), getProjects()]);
   return [
-    { params: { slug: 'index' }, props: { title: SITE_ROLE, kicker: 'ENGINEERING DOSSIER' } },
-    { params: { slug: 'portfolio' }, props: { title: 'Proof-of-Work Ledger & Case Studies', kicker: 'PORTFOLIO' } },
-    { params: { slug: 'notes' }, props: { title: 'Engineering Writing & Architecture Notes', kicker: 'WRITING' } },
-    { params: { slug: 'journal' }, props: { title: 'Visual Journal — 3D, Shaders & Field Studies', kicker: 'JOURNAL' } },
-    { params: { slug: 'links' }, props: { title: 'Live Deployments & Social Links', kicker: 'DIRECTORY' } },
+    { params: { slug: 'index' }, props: { title: SITE_ROLE, kicker: 'OPERATING RECORD' } },
+    { params: { slug: 'experience' }, props: { title: "Where I've Been — Companies & Operating Record", kicker: '01_EXPERIENCE' } },
+    { params: { slug: 'portfolio' }, props: { title: 'System Ledger & Architecture Dossiers', kicker: '03_LEDGER' } },
+    { params: { slug: 'notes' }, props: { title: 'Technical Writing & Cipher Rings', kicker: '04_WRITING' } },
+    { params: { slug: 'journal' }, props: { title: 'Visual Media Archive', kicker: '05_MEDIA' } },
+    { params: { slug: 'links' }, props: { title: 'Live Endpoints & Directory', kicker: '07_ENDPOINTS' } },
     ...notes
       .filter((note) => !/[^\x00-\x7F]/.test(note.data.title))
       .map((note) => ({
@@ -71,7 +72,7 @@ export const GET: APIRoute = async ({ props }) => {
               style: { display: 'flex', justifyContent: 'space-between', fontSize: 24, color: '#6ee79c' },
               children: [
                 { type: 'span', props: { children: SITE_BRAND } },
-                { type: 'span', props: { style: { color: '#7d848e' }, children: 'FDE · AI SYSTEMS · 3D' } },
+                { type: 'span', props: { style: { color: '#7d848e' }, children: 'FOUNDER · OPS · AI · 3D' } },
               ],
             },
           },

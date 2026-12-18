@@ -3,6 +3,8 @@ title: "Reduced OneNote MCP Server"
 subtitle: "Zero-dependency Node.js ESM Model Context Protocol server for legacy Microsoft OneNote automation"
 description: "Bridges AI coding agents into Microsoft OneNote across offline local fixtures, Microsoft Graph v1.0, and Windows Desktop COM—using surgical #data-id DOM patching and exact UTF-8 CF_HTML framing."
 pillar: "ai-mcp"
+docCode: "MCP-001"
+company: "reduced"
 year: 2026
 role: "Architect & Sole Engineer"
 impact: "12 MCP tools · 3 pluggable adapters (local / Graph v1.0 / Desktop COM) · 8 Graph compatibility validators (ON-01..08) · zero npm runtime dependencies"

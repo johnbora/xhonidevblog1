@@ -3,6 +3,7 @@ import Head, { type Props as HeadProps } from '@/components/Head.astro';
 import CommandPalette from '@/components/CommandPalette.astro';
 import PreviewDrawer from '@/components/PreviewDrawer.astro';
 import { COMMANDS, SITE_BRAND, SPECIMENS, SYSTEM_ID, TRACKS } from '@/consts';
+import { getCompanies } from '@/lib/companies';
 import { getProjects } from '@/lib/projects';
 import { getNotes } from '@/lib/notes';
 import { getJournalEntries } from '@/lib/journal';
@@ -15,8 +16,8 @@ export interface Props {
 
 const { title = SITE_BRAND, breadcrumb, headProps } = Astro.props;
 const path = Astro.url.pathname;
-const [projects, notes, journal] = await Promise.all([getProjects(), getNotes(), getJournalEntries()]);
-const activePathLabel = breadcrumb ?? (path === '/' ? '/01_SPECIMENS/RCD-STD-003' : path.toUpperCase());
+const [companies, projects, notes, journal] = await Promise.all([getCompanies(), getProjects(), getNotes(), getJournalEntries()]);
+const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECIMENS' : path.toUpperCase());
 ---
 
 <!doctype html>
@@ -47,7 +48,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_SPECIMENS/RCD-STD-003
           id="xb-tcode-input"
           class="tcode-input mono"
           type="text"
-          placeholder="RCD3 · 3D · TERM · WORK · AWS"
+          placeholder="EXP · MCH · RCD3 · 3D · TERM · WORK"
           spellcheck="false"
           maxlength="24"
         />
@@ -75,8 +76,28 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_SPECIMENS/RCD-STD-003
         </div>
 
         <nav class="tree-scroll mono">
+          <details class="tree-dir" data-dir="experience" open>
+            <summary>01_EXPERIENCE/ <span class="cnt">[{companies.length}]</span></summary>
+            <ul>
+              <li>
+                <a href="/experience/" aria-current={path === '/experience/' ? 'page' : undefined}>
+                  <span class="t-code">ALL</span>
+                  <span class="t-name">Where I've Been</span>
+                </a>
+              </li>
+              {companies.map((c) => (
+                <li>
+                  <a href={`/experience/#${c.id}`}>
+                    <span class="t-code">{c.data.code}</span>
+                    <span class="t-name">{c.data.name}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
+
           <details class="tree-dir" data-dir="specimens" open>
-            <summary>01_SPECIMENS/ <span class="cnt">[{SPECIMENS.length}]</span></summary>
+            <summary>02_SPECIMENS/ <span class="cnt">[{SPECIMENS.length}]</span></summary>
             <ul>
               {SPECIMENS.map((s) => (
                 <li>
@@ -90,12 +111,12 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_SPECIMENS/RCD-STD-003
           </details>
 
           <details class="tree-dir" data-dir="ledger" open={path.startsWith('/portfolio/') || path === '/'}>
-            <summary>02_LEDGER/ <span class="cnt">[{projects.length}]</span></summary>
+            <summary>03_LEDGER/ <span class="cnt">[{projects.length}]</span></summary>
             <ul>
               <li>
                 <a href="/portfolio/" aria-current={path === '/portfolio/' ? 'page' : undefined}>
                   <span class="t-code">ALL</span>
-                  <span class="t-name">INDEX.TBL</span>
+                  <span class="t-name">SYSTEMS.TBL</span>
                 </a>
               </li>
               {projects.map((p) => (
@@ -110,7 +131,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_SPECIMENS/RCD-STD-003
           </details>
 
           <details class="tree-dir" data-dir="writing" open={path.startsWith('/notes/')}>
-            <summary>03_WRITING/ <span class="cnt">[{notes.length}]</span></summary>
+            <summary>04_WRITING/ <span class="cnt">[{notes.length}]</span></summary>
             <ul>
               <li>
                 <a href="/notes/" aria-current={path === '/notes/' ? 'page' : undefined}>
@@ -130,7 +151,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_SPECIMENS/RCD-STD-003
           </details>
 
           <details class="tree-dir" data-dir="journal" open={path.startsWith('/journal/')}>
-            <summary>04_MEDIA/ <span class="cnt">[{journal.length}]</span></summary>
+            <summary>05_MEDIA/ <span class="cnt">[{journal.length}]</span></summary>
             <ul>
               <li>
                 <a href="/journal/" aria-current={path === '/journal/' ? 'page' : undefined}>
@@ -150,7 +171,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_SPECIMENS/RCD-STD-003
           </details>
 
           <details class="tree-dir" data-dir="devops" open={path.startsWith('/tracks/')}>
-            <summary>05_DEVOPS/ <span class="cnt">[{TRACKS.length}]</span></summary>
+            <summary>06_DEVOPS/ <span class="cnt">[{TRACKS.length}]</span></summary>
             <ul>
               <li>
                 <a href="/tracks/" aria-current={path === '/tracks/' ? 'page' : undefined}>
@@ -170,7 +191,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_SPECIMENS/RCD-STD-003
           </details>
 
           <details class="tree-dir" data-dir="endpoints" open={path === '/links/'}>
-            <summary>06_ENDPOINTS/</summary>
+            <summary>07_ENDPOINTS/</summary>
             <ul>
               <li>
                 <a href="/links/" aria-current={path === '/links/' ? 'page' : undefined}>

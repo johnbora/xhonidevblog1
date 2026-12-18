@@ -4,6 +4,7 @@ subtitle: "Interactive 3D pearlescent watch-time ledger built with Three.js and 
 description: "Real-time WebGL 3D experience featuring custom pearlescent material studies, dynamic lighting transitions, and choreographed camera motion powered by Three.js and GSAP."
 pillar: "spatial-3d"
 docCode: "WT-008"
+company: "agency-interregnum"
 specimenId: "3d"
 year: 2026
 role: "3D & Creative Engineer"

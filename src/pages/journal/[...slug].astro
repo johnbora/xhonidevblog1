@@ -17,7 +17,7 @@ const { Content } = await render(entry);
 const { title, date, kind, summary, image, imageAlt, video, poster, youtubeId, tweetUrl, tools, tags } = entry.data;
 ---
 
-<BaseLayout title={title} breadcrumb={`/04_MEDIA/${entry.id.toUpperCase()}`} headProps={{ title, description: summary, image: image ?? '/og/journal.png' }}>
+<BaseLayout title={title} breadcrumb={`/05_MEDIA/${entry.id.toUpperCase()}`} headProps={{ title, description: summary, image: image ?? '/og/journal.png' }}>
   <div class="j-single">
     <header class="j-head">
       <div class="j-meta mono">

@@ -1,24 +1,26 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { PROJECT_PILLARS } from '@/consts';
+import { getCompanies } from '@/lib/companies';
 import { getProjects } from '@/lib/projects';
 
-const projects = await getProjects();
+const [projects, companies] = await Promise.all([getProjects(), getCompanies()]);
+const companyMap = new Map(companies.map((c) => [c.id, c]));
 ---
 
 <BaseLayout
-  title="Project Ledger"
-  breadcrumb="/02_LEDGER/INDEX.TBL"
+  title="System Ledger"
+  breadcrumb="/03_LEDGER/SYSTEMS.TBL"
   headProps={{
-    title: 'Project Ledger',
-    description: 'Verified engineering builds: MCP servers, production web systems, CAD/3D pipelines, and cloud infrastructure.',
+    title: 'System Ledger',
+    description: 'Verified engineered systems: MCP servers, production web systems, CAD/3D pipelines, and cloud infrastructure.',
     image: '/og/portfolio.png',
   }}
 >
   <header class="head-bar">
     <div>
-      <div class="kicker">02_LEDGER // PROOF OF WORK</div>
-      <h1>Project Ledger ({projects.length})</h1>
+      <div class="kicker">03_LEDGER // ENGINEERED SYSTEMS</div>
+      <h1>System Ledger ({projects.length})</h1>
     </div>
 
     <div class="filter-bar mono" role="toolbar" aria-label="Filter projects by pillar">
@@ -39,7 +41,8 @@ const projects = await getProjects();
       <thead>
         <tr class="mono">
           <th>DOC</th>
-          <th>PROJECT</th>
+          <th>SYSTEM</th>
+          <th>COMPANY</th>
           <th>YEAR</th>
           <th>PILLAR</th>
           <th>VERIFIED PROOF</th>
@@ -49,12 +52,16 @@ const projects = await getProjects();
       <tbody>
         {projects.map((p) => {
           const pillarObj = PROJECT_PILLARS.find((x) => x.id === p.data.pillar);
+          const comp = p.data.company ? companyMap.get(p.data.company) : undefined;
           return (
             <tr data-pillar={p.data.pillar}>
               <td class="mono muted">{p.data.docCode ?? String(p.data.order).padStart(2, '0')}</td>
               <td class="name-col">
                 <a href={`/portfolio/${p.id}/`}>{p.data.title}</a>
                 <div class="stack mono">{p.data.stack.join(' · ')}</div>
+              </td>
+              <td class="mono comp-col">
+                {comp ? <a href={`/experience/#${comp.id}`}>{comp.data.name}</a> : <span class="muted">—</span>}
               </td>
               <td class="mono muted">{p.data.year}</td>
               <td class="mono"><span class="tag">{pillarObj?.short ?? p.data.pillar}</span></td>
@@ -178,6 +185,20 @@ const projects = await getProjects();
     font-size: 10.5px;
     color: var(--muted);
     margin-top: 3px;
+  }
+
+  .comp-col {
+    white-space: nowrap;
+    font-size: 11px;
+  }
+
+  .comp-col a {
+    color: var(--ink-secondary);
+    text-decoration: none;
+  }
+
+  .comp-col a:hover {
+    color: var(--accent);
   }
 
   .proof-col {

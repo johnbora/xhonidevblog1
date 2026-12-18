@@ -1,0 +1,51 @@
+# XhoniBora.com
+
+Specialist workbench and operating record documenting the **Company** ventures, engineered **System** builds, interactive **Specimen** instruments, and long-form **Essay** series built by Xhoni Bora.
+
+## Language
+
+### Identity & Record Entities
+
+**Company**:
+An operating business, brokerage, or studio where Xhoni Bora holds an ownership, management, or principal role (distinct from any standalone software artifact).
+_Avoid_: Venture card, client project, side project
+
+**System**:
+A concrete technical artifact, application, MCP server, or operational platform built inside or across one or more **Company** records.
+_Avoid_: Tool, app, demo
+
+**Specimen**:
+An interactive, in-form software instrument mounted directly inside the workbench (for example, `RCD-STD-003` Deck CAD, `XB-3D-001` GLB viewport, or `CC-OPS-005` switchgear/quote terminal) that lets a visitor operate real logic without leaving the site.
+_Avoid_: Widget, toy, mockup
+
+**Dossier**:
+The dedicated architecture and outcome page for a **System** inside the **Ledger**, documenting constraints, stack, and live **Endpoint** links without exposing client PII or private source code.
+_Avoid_: Case study card, portfolio blurb
+
+**Ledger**:
+The dense tabular index of all shipped **System** records, cross-referenced to their parent **Company**, **Specimen**, and **Endpoint**.
+_Avoid_: Portfolio grid, showcase
+
+**Endpoint**:
+A verified web address belonging to a **Company** or **System**. Planned custom domains are shown as plain text alongside working preview links when DNS is still rolling out.
+_Avoid_: Live badge, status light
+
+### Rollout Stages
+
+**Stage**:
+The plain-text operational state of a **Company** or **System**: `OPERATING`, `ROLLOUT`, `BUILD`, or `ARCHIVE`.
+_Avoid_: Status LED, green dot, "live" pill
+
+### Writing & Editorial
+
+**Essay**:
+A long-form technical post (3,500–5,000 words) authored under the Proof-of-Work Standard in `regnum-os` and synced via `vault:publish`.
+_Avoid_: Blog post, article blurb
+
+**Cipher Ring**:
+A closed essay series whose consecutive two-letter **Bigram** codes overlap to spell the series title, with the final **Essay** wrapping back to the opening letter (kept strictly isolated per series).
+_Avoid_: Tag series, part 1/2/3
+
+**Bigram**:
+The two-letter overlapping key assigned to an **Essay** inside a **Cipher Ring** (for example, `IN → NT → TE` in `INTERREGNUM`).
+_Avoid_: Acronym, prefix code
