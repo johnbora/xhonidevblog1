@@ -19,44 +19,51 @@ const notes = await getNotes();
   <header class="head-bar">
     <div>
       <div class="kicker">04_WRITING // PROOF-OF-WORK ESSAYS &amp; CIPHER RINGS</div>
-      <h1>Engineering Writing ({notes.length})</h1>
+      <h1>Engineering Writing</h1>
       <p class="sub">
-        Synced from <code>regnum-os/20_Ventures/XhoniBora_Blog</code> via <code>pnpm vault:publish</code>. Full expertise essays target 3,500–5,000 words under the Proof-of-Work Standard and overlapping Two-Letter Ring Cipher framework.
+        Synced from <code>regnum-os/20_Ventures/XhoniBora_Blog</code> via <code>pnpm vault:publish</code>. Full essays target 3,500–5,000 words under the Proof-of-Work Standard and overlapping Two-Letter Ring Cipher framework.
       </p>
     </div>
   </header>
 
-  <div class="table-wrap">
-    <table class="notes-tbl">
-      <thead>
-        <tr class="mono">
-          <th>DATE</th>
-          <th>SERIES / TAG</th>
-          <th>TITLE &amp; SUMMARY</th>
-          <th>TRACK</th>
-        </tr>
-      </thead>
-      <tbody>
-        {notes.map((note) => (
-          <tr>
-            <td class="mono muted date-col">{formatStamp(note.data.pubDate)}</td>
-            <td class="mono">
-              {note.data.cipherSeries && note.data.cipherBigram ? (
-                <span class="tag tag-amber">{note.data.cipherSeries} · {note.data.cipherBigram}</span>
-              ) : (
-                <span class="tag">{note.data.kicker ?? 'NOTE'}</span>
-              )}
-            </td>
-            <td>
-              <a class="n-link" href={`/notes/${note.id}/`}>{note.data.title}</a>
-              {note.data.description && <div class="n-desc">{note.data.description}</div>}
-            </td>
-            <td>{note.data.track ? <TrackChip track={note.data.track} /> : <span class="mono muted">—</span>}</td>
+  {notes.length > 0 ? (
+    <div class="table-wrap">
+      <table class="notes-tbl">
+        <thead>
+          <tr class="mono">
+            <th>DATE</th>
+            <th>SERIES / TAG</th>
+            <th>TITLE &amp; SUMMARY</th>
+            <th>TRACK</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          {notes.map((note) => (
+            <tr>
+              <td class="mono muted date-col">{formatStamp(note.data.pubDate)}</td>
+              <td class="mono">
+                {note.data.cipherSeries && note.data.cipherBigram ? (
+                  <span class="tag tag-amber">{note.data.cipherSeries} · {note.data.cipherBigram}</span>
+                ) : (
+                  <span class="tag">{note.data.kicker ?? 'NOTE'}</span>
+                )}
+              </td>
+              <td>
+                <a class="n-link" href={`/notes/${note.id}/`}>{note.data.title}</a>
+                {note.data.description && <div class="n-desc">{note.data.description}</div>}
+              </td>
+              <td>{note.data.track ? <TrackChip track={note.data.track} /> : <span class="mono muted">—</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : (
+    <div class="forthcoming mono">
+      <span class="f-tag">[04_WRITING]</span>
+      <p>Written content is forthcoming.</p>
+    </div>
+  )}
 </BaseLayout>
 
 <style>
@@ -146,5 +153,23 @@ const notes = await getNotes();
 
   .muted {
     color: var(--muted);
+  }
+
+  .forthcoming {
+    padding: 24px 18px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--ink-secondary);
+  }
+
+  .f-tag {
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
   }
 </style>

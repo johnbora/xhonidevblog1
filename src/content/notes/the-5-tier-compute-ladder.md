@@ -3,8 +3,8 @@ title: "The 5-Tier Compute Ladder: Never Pay an LLM to Run a For Loop"
 description: "How a deterministic Tier-0 script layer cuts multi-agent token spend by over 90% while eliminating context rot and hallucinated file audits."
 kicker: "AI Systems"
 pubDate: 2026-12-18
-featured: true
-published: true
+featured: false
+published: false
 track: "cicd"
 tags: ["ai-agents", "orchestration", "cost-engineering", "node"]
 ---

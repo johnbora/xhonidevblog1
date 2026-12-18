@@ -3,8 +3,8 @@ title: "Surgical DOM Patching & UTF-8 Byte Offsets: Building a Zero-Dependency M
 description: "Engineering notes from building a 12-tool Node.js ESM Model Context Protocol server across Microsoft Graph v1.0, Windows COM, and offline fixtures."
 kicker: "MCP Architecture"
 pubDate: 2026-12-16
-featured: true
-published: true
+featured: false
+published: false
 track: "security"
 tags: ["mcp", "nodejs", "microsoft-graph", "enterprise-integration"]
 ---

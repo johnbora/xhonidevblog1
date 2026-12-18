@@ -2,7 +2,7 @@
 import Head, { type Props as HeadProps } from '@/components/Head.astro';
 import CommandPalette from '@/components/CommandPalette.astro';
 import PreviewDrawer from '@/components/PreviewDrawer.astro';
-import { COMMANDS, SITE_BRAND, SPECIMENS, SYSTEM_ID, TRACKS } from '@/consts';
+import { COMMANDS, SITE_BRAND, SOCIALS, SOCIAL_PROFILES, SPECIMENS, SYSTEM_ID, TRACKS } from '@/consts';
 import { getCompanies } from '@/lib/companies';
 import { getProjects } from '@/lib/projects';
 import { getNotes } from '@/lib/notes';
@@ -131,12 +131,12 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
           </details>
 
           <details class="tree-dir" data-dir="writing" open={path.startsWith('/notes/')}>
-            <summary>04_WRITING/ <span class="cnt">[{notes.length}]</span></summary>
+            <summary>04_WRITING/ {notes.length > 0 && <span class="cnt">[{notes.length}]</span>}</summary>
             <ul>
               <li>
                 <a href="/notes/" aria-current={path === '/notes/' ? 'page' : undefined}>
                   <span class="t-code">IDX</span>
-                  <span class="t-name">All Essays</span>
+                  <span class="t-name">{notes.length > 0 ? 'All Essays' : 'Forthcoming'}</span>
                 </a>
               </li>
               {notes.map((n) => (
@@ -222,7 +222,78 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
       </aside>
 
       <main id="main" class="wb-main">
-        <slot />
+        <div class="wb-content">
+          <slot />
+        </div>
+
+        <footer class="xb-foot" aria-label="Site footer">
+          <div class="xb-foot-stripe" aria-hidden="true"></div>
+          <div class="xb-foot-inner">
+            <div class="xb-foot-col xb-foot-brand">
+              <div class="xb-foot-title">{SITE_BRAND}</div>
+              <p class="xb-foot-desc">
+                Founder &amp; Operations Engineer — operating systems, field tooling, AI infrastructure, and 3D.
+              </p>
+            </div>
+
+            <div class="xb-foot-col">
+              <div class="xb-foot-kicker mono">INDEX</div>
+              <ul class="xb-foot-list mono">
+                <li><a href="/experience/">Where I've Been</a></li>
+                <li><a href="/?spec=rcd3">Specimens</a></li>
+                <li><a href="/portfolio/">System Ledger</a></li>
+                <li><a href="/notes/">Writing</a></li>
+                <li><a href="/journal/">Media Archive</a></li>
+                <li><a href="/tracks/">DevOps Tracks</a></li>
+              </ul>
+            </div>
+
+            <div class="xb-foot-col">
+              <div class="xb-foot-kicker mono">CHANNELS</div>
+              <ul class="xb-foot-list mono">
+                {SOCIAL_PROFILES.map((s) => (
+                  <li>
+                    {s.href ? (
+                      <a href={s.href} target="_blank" rel="noopener noreferrer">
+                        <span>{s.label}</span>
+                        <span class="xb-foot-ext" aria-hidden="true">↗</span>
+                      </a>
+                    ) : (
+                      <span class="xb-foot-pending">
+                        <span>{s.label}</span>
+                        <span class="xb-foot-dash" aria-hidden="true">—</span>
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div class="xb-foot-col">
+              <div class="xb-foot-kicker mono">DIRECT</div>
+              <ul class="xb-foot-list mono">
+                {SOCIALS.map((s) => (
+                  <li>
+                    <a
+                      href={s.href}
+                      target={s.href.startsWith('http') ? '_blank' : undefined}
+                      rel={s.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                    >
+                      <span>{s.label}</span>
+                      <span class="xb-foot-meta">{s.handle}</span>
+                    </a>
+                  </li>
+                ))}
+                <li><a href="/links/">Live Endpoints</a></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="xb-foot-base mono">
+            <span>{SITE_BRAND} · {SYSTEM_ID}</span>
+            <span>NO TRACKING · STATIC BUILD</span>
+          </div>
+        </footer>
       </main>
     </div>
 
@@ -649,7 +720,125 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
 
   .wb-main {
     min-width: 0;
-    padding: 18px 22px 36px;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - var(--rail-h) - var(--status-h));
+    padding: 18px 22px 0;
+  }
+
+  .wb-content {
+    flex: 1 0 auto;
+    padding-bottom: 36px;
+  }
+
+  /* REDUCED-INSPIRED 4-COLUMN FOOTER */
+  .xb-foot {
+    margin-inline: -22px;
+    margin-top: auto;
+    background: var(--bg-elevated);
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .xb-foot-stripe {
+    height: 3px;
+    background: linear-gradient(
+      90deg,
+      var(--accent) 0%,
+      var(--accent) 28%,
+      var(--border-strong) 28%,
+      var(--border-strong) 34%,
+      var(--accent) 34%,
+      var(--accent) 36%,
+      transparent 36%,
+      transparent 100%
+    );
+  }
+
+  .xb-foot-inner {
+    display: grid;
+    grid-template-columns: minmax(220px, 1.45fr) repeat(3, minmax(0, 1fr));
+    gap: 24px 28px;
+    padding: 26px 22px 22px;
+  }
+
+  .xb-foot-title {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+
+  .xb-foot-desc {
+    max-width: 36ch;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+  }
+
+  .xb-foot-kicker {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+
+  .xb-foot-list {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 11.5px;
+  }
+
+  .xb-foot-list a,
+  .xb-foot-pending {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid var(--border);
+    text-decoration: none;
+    color: var(--ink-secondary);
+  }
+
+  .xb-foot-list a:hover {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .xb-foot-pending {
+    color: var(--muted);
+  }
+
+  .xb-foot-ext,
+  .xb-foot-meta,
+  .xb-foot-dash {
+    color: var(--muted);
+    font-size: 10.5px;
+  }
+
+  .xb-foot-list a:hover .xb-foot-ext,
+  .xb-foot-list a:hover .xb-foot-meta {
+    color: var(--accent);
+  }
+
+  .xb-foot-base {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 22px;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
   }
 
   /* BOTTOM TELEMETRY BAR */
@@ -743,12 +932,39 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     }
 
     .wb-main {
-      padding: 14px 12px 28px;
+      padding: 14px 12px 0;
+    }
+
+    .wb-content {
+      padding-bottom: 28px;
+    }
+
+    .xb-foot {
+      margin-inline: -12px;
+    }
+
+    .xb-foot-inner {
+      padding: 20px 12px 18px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .xb-foot-brand {
+      grid-column: 1 / -1;
+    }
+
+    .xb-foot-base {
+      padding: 9px 12px;
     }
 
     .t-coord,
     .t-route {
       display: none;
+    }
+  }
+
+  @media (width <= 560px) {
+    .xb-foot-inner {
+      grid-template-columns: 1fr;
     }
   }
 </style>

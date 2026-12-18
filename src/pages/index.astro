@@ -151,20 +151,24 @@ const companyMap = new Map(companies.map((c) => [c.id, c]));
   <!-- COMPACT WRITING & CIPHER INDEX -->
   <section class="notes-sec">
     <div class="sec-bar mono">
-      <span>04_WRITING // TECHNICAL ESSAYS &amp; CIPHER SERIES ({notes.length})</span>
-      <a href="/notes/">ALL WRITING &rarr;</a>
+      <span>04_WRITING // TECHNICAL ESSAYS &amp; CIPHER SERIES</span>
+      <a href="/notes/">OPEN INDEX &rarr;</a>
     </div>
-    <ol class="notes-tbl">
-      {notes.map((n) => (
-        <li>
-          <a href={`/notes/${n.id}/`}>
-            <span class="mono muted">{formatMonth(n.data.pubDate)}</span>
-            <span class="mono tag">{n.data.cipherBigram ? `${n.data.cipherSeries}:${n.data.cipherBigram}` : (n.data.kicker ?? 'NOTE')}</span>
-            <span class="nt-title">{n.data.title}</span>
-          </a>
-        </li>
-      ))}
-    </ol>
+    {notes.length > 0 ? (
+      <ol class="notes-tbl">
+        {notes.map((n) => (
+          <li>
+            <a href={`/notes/${n.id}/`}>
+              <span class="mono muted">{formatMonth(n.data.pubDate)}</span>
+              <span class="mono tag">{n.data.cipherBigram ? `${n.data.cipherSeries}:${n.data.cipherBigram}` : (n.data.kicker ?? 'NOTE')}</span>
+              <span class="nt-title">{n.data.title}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    ) : (
+      <div class="forthcoming mono">Written content is forthcoming.</div>
+    )}
   </section>
 </BaseLayout>
 
@@ -592,6 +596,14 @@ const companyMap = new Map(companies.map((c) => [c.id, c]));
   .nt-title {
     color: var(--ink);
     font-weight: 500;
+  }
+
+  .forthcoming {
+    padding: 14px 12px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+    font-size: 12px;
+    color: var(--muted);
   }
 
   @media (width <= 1180px) {

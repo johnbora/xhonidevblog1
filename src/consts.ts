@@ -15,6 +15,17 @@ export const SOCIALS = [
   { label: 'RSS', handle: '/rss.xml', href: '/rss.xml' },
 ] as const;
 
+/**
+ * External social profiles rendered in the site footer.
+ * Fill in your exact profile URLs below to activate each link.
+ */
+export const SOCIAL_PROFILES: { label: string; handle: string; href: string }[] = [
+  { label: 'X / Twitter', handle: '', href: '' },
+  { label: 'YouTube', handle: '', href: '' },
+  { label: 'LinkedIn', handle: '', href: '' },
+  { label: 'Instagram', handle: '', href: '' },
+];
+
 export const SPECIMENS = [
   {
     id: 'rcd3',
