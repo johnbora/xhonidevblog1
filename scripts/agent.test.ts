@@ -352,6 +352,8 @@ describe('build output', { skip: !hasDist && 'run pnpm build first' }, () => {
       assert.ok(visibleText(main).length >= 500, `/${page}/ main text is ${visibleText(main).length} chars`);
       assert.match(html, /<h1\b/);
     }
+    const contact = readFileSync(join(DIST, 'contact', 'index.html'), 'utf8');
+    assert.match(contact, /href="mailto:Xhoni@XhoniBora\.com"/);
   });
 
   it('publishes llms.txt, the catalog, the server card and the AI catalog', () => {

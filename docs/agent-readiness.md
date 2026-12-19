@@ -19,7 +19,7 @@ Rules:
 
 - Every term in `HOME_KNOWS_ABOUT` must appear in the homepage text. `pnpm test` checks it against `dist/`.
 - When the server's tools or versions change, bump `SERVER_INFO.version` in `mcp.ts` and the server card together.
-- `CONTACT_EMAIL` in `src/consts.ts` is empty until a public inbox is chosen. Set it and `/contact/` lists it.
+- `CONTACT_EMAIL` in `src/consts.ts` feeds `/contact/` and the homepage JSON-LD.
 
 Verify after a deploy:
 

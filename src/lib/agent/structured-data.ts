@@ -12,6 +12,7 @@ export interface HomeJsonLdInput {
   jobTitle: string;
   description: string;
   sameAs: string[];
+  email?: string;
   knowsAbout: string[];
   organizations: { name: string; url?: string }[];
 }
@@ -39,6 +40,7 @@ export function buildHomeJsonLd(input: HomeJsonLdInput): Record<string, unknown>
         jobTitle: input.jobTitle,
         description: input.description,
         sameAs: input.sameAs,
+        ...(input.email ? { email: `mailto:${input.email}` } : {}),
         knowsAbout: input.knowsAbout,
         worksFor: input.organizations.map((o) => ({
           '@type': 'Organization',

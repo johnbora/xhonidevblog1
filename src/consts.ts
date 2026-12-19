@@ -119,8 +119,8 @@ export const SYSTEM_ID = 'XB-01';
 
 /**
  * Public contact address shown on /contact/ and in the homepage JSON-LD.
- * Leave empty until a public inbox is chosen; the page then lists GitHub only.
+ * Leave empty to list GitHub only.
  */
-export const CONTACT_EMAIL = '';
+export const CONTACT_EMAIL = 'Xhoni@XhoniBora.com';
 export const GITHUB_URL = 'https://github.com/johnbora';
 export const SITE_REPO_URL = 'https://github.com/johnbora/xhonidevblog1';

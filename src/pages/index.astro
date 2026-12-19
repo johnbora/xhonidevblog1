@@ -5,7 +5,7 @@ import LoudounDeckCad from '@/components/specimens/LoudounDeckCad.astro';
 import ThreeViewport from '@/components/specimens/ThreeViewport.astro';
 import SwitchgearTerminal from '@/components/specimens/SwitchgearTerminal.astro';
 import linkGroups from '@/data/links.json';
-import { GITHUB_URL, PROJECT_PILLARS, SITE_BRAND, SITE_DESCRIPTION, SITE_ROLE, SITE_URL, SPECIMENS, TRACKS } from '@/consts';
+import { CONTACT_EMAIL, GITHUB_URL, PROJECT_PILLARS, SITE_BRAND, SITE_DESCRIPTION, SITE_ROLE, SITE_URL, SPECIMENS, TRACKS } from '@/consts';
 import { buildHomeJsonLd, HOME_KNOWS_ABOUT } from '@/lib/agent/structured-data';
 import { formatMonth, formatStamp } from '@/lib/date';
 import { getCompanies } from '@/lib/companies';
@@ -29,6 +29,7 @@ const jsonLd = buildHomeJsonLd({
   jobTitle: 'Founder & Operations Engineer',
   description: SITE_DESCRIPTION,
   sameAs: [GITHUB_URL],
+  email: CONTACT_EMAIL || undefined,
   knowsAbout: HOME_KNOWS_ABOUT,
   organizations: companies.map((c) => ({ name: c.data.name, url: c.data.liveUrl })),
 });
