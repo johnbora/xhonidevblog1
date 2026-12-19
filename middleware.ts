@@ -6,14 +6,14 @@
  * - POST /mcp/ -> read-only MCP server (Streamable HTTP).
  * Everything else falls through to the static build untouched.
  */
-import { routeAgentRequest } from './src/lib/agent/router.ts';
+import { routeAgentRequest, SUBREQUEST_HEADER } from './src/lib/agent/router.ts';
 
 export const config = {
   // Vercel compiles each .ts file on its own; tsconfig's
   // rewriteRelativeImportExtensions turns the `.ts` import specifiers into `.js`.
   runtime: 'nodejs',
   // Skip static assets: build chunks, fonts and any path with a file extension.
-  matcher: ['/((?!_astro/|fonts/|.*\\..*).*)'],
+  matcher: ['/((?!_astro/|fonts/|.*\\..*).*)', '/.well-known/mcp/server-card.json', '/.well-known/ai-catalog.json'],
 };
 
 export default function middleware(request: Request): Promise<Response | undefined> {
@@ -21,7 +21,8 @@ export default function middleware(request: Request): Promise<Response | undefin
   // deployments answer them too.
   const cookie = request.headers.get('cookie');
   return routeAgentRequest(request, {
-    fetchAsset: (url) => fetch(url, { headers: { accept: '*/*', ...(cookie ? { cookie } : {}) } }),
+    fetchAsset: (url) =>
+      fetch(url, { headers: { accept: '*/*', [SUBREQUEST_HEADER]: '1', ...(cookie ? { cookie } : {}) } }),
     allowedOrigins: ['https://xhonibora.com', 'https://www.xhonibora.com'],
   });
 }

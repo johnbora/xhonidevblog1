@@ -11,7 +11,7 @@ How xhonibora.com serves software agents. All of it runs on the static build plu
 | `/agent/catalog.json` | page catalog read by the MCP server | integration |
 | `POST /mcp/` | read-only MCP server, Streamable HTTP, protocol 2026-07-28 and 2025-03-26 … 2025-11-25 | `src/lib/agent/mcp.ts` |
 | `/mcp/` (GET, HTML) | MCP API reference page | `src/pages/mcp.astro` |
-| `/.well-known/mcp/server-card.json` | MCP Server Card (SEP-2127) | `public/` |
+| `/.well-known/mcp/server-card.json` | MCP Server Card (SEP-2127); the middleware sets its media type because Vercel skips vercel.json header rules under `/.well-known/` | `public/` |
 | `/.well-known/ai-catalog.json` | AI Catalog pointing at the server card | `public/` |
 | Homepage JSON-LD (`WebSite` + `Person`) | `<head>` of `/` | `src/lib/agent/structured-data.ts` |
 
