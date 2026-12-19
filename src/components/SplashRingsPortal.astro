@@ -929,6 +929,9 @@ const { rings } = Astro.props;
           uSoftness: { value: number };
           uHover: { value: number };
           uDim: { value: number };
+          uSand: { value: number };
+          uLevel: { value: number };
+          uPrismH: { value: number };
         }
 
         const ringUniforms: RingUniforms[] = [];
@@ -966,6 +969,9 @@ const { rings } = Astro.props;
             uSoftness: { value: 1.35 },
             uHover: { value: 0 },
             uDim: { value: 0 },
+            uSand: { value: 0 },
+            uLevel: { value: 0 },
+            uPrismH: { value: 1 },
           };
           ringUniforms.push(uniforms);
 
@@ -999,6 +1005,9 @@ const { rings } = Astro.props;
                 uniform float uSoftness;
                 uniform float uHover;
                 uniform float uDim;
+                uniform float uSand;
+                uniform float uLevel;
+                uniform float uPrismH;
                 varying vec3 vLocalPos;
                 varying vec3 vWorldNormal;
                 varying vec3 vWorldPos;
@@ -1033,6 +1042,17 @@ const { rings } = Astro.props;
                           + mix(uCyan, uGlint, uHover * 0.55) * ((0.26 + 0.44 * uHover) * fres);
                   em *= (1.0 - 0.72 * uDim);
 
+                  // Hourglass prisms: the lit part is the sand. uLevel is the
+                  // sand height as a fraction of the pyramid, measured from the
+                  // end that holds it (apex for the top bulb, base for the bottom).
+                  if (uSand > 0.5) {
+                    float hN = clamp(vLocalPos.y / uPrismH + 0.5, 0.0, 1.0);
+                    float inSand = 1.0 - smoothstep(uLevel - 0.01, uLevel + 0.01, hN);
+                    float edge = exp(-pow((hN - uLevel) / 0.022, 2.0)) * step(0.002, uLevel) * step(uLevel, 0.998);
+                    base = mix(base * 0.34, mix(base, uGlint, 0.38), inSand);
+                    em = mix(em * 0.28, em * 1.4 + uCyan * 0.32, inSand) + uGlint * edge * 0.85;
+                  }
+
                   XbSpec res;
                   res.albedo = base;
                   res.emissive = em;
@@ -1061,6 +1081,11 @@ const { rings } = Astro.props;
         // tip to tip at the waist: the top one hangs point-down, the bottom one
         // stands point-up, so the stack reads as an hourglass.
         const PRISM_H = 0.235;
+        // The two prisms live in their own group so the hourglass can turn over
+        // about the waist. Hit meshes stay in root: the links never move.
+        const sandGroup = new THREE.Group();
+        root.add(sandGroup);
+        const prismUniforms: { top: RingUniforms | null; bottom: RingUniforms | null } = { top: null, bottom: null };
         ringMetas.forEach((meta, idx) => {
           const isPrism = idx === 2 || idx === 3;
           const pointsDown = meta.y > 0;
@@ -1080,7 +1105,16 @@ const { rings } = Astro.props;
           const mesh = new THREE.Mesh(geo, mat);
           mesh.position.y = posY;
           mesh.userData.ringIdx = idx;
-          root.add(mesh);
+          if (isPrism) {
+            const u = ringUniforms[ringUniforms.length - 1];
+            u.uSand.value = 1;
+            u.uPrismH.value = PRISM_H;
+            if (pointsDown) prismUniforms.top = u;
+            else prismUniforms.bottom = u;
+            sandGroup.add(mesh);
+          } else {
+            root.add(mesh);
+          }
           ringMeshes.push(mesh);
 
           // Invisible hit volume for picking: a thick torus for rings, a slightly
@@ -1119,6 +1153,100 @@ const { rings } = Astro.props;
         });
         const halo = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), haloMat);
         glint.add(halo);
+
+        // The thread of sand between the two tips.
+        const streamMat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color('#e8f7fd'),
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.06, 8, 1, true), streamMat);
+        sandGroup.add(stream);
+
+        // The pulse: a thin flat shock ring that leaves the waist every 3.3 s.
+        const shockMat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color('#9fe6fa'),
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+        });
+        const shock = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.036, 64), shockMat);
+        shock.rotation.x = -Math.PI / 2;
+        root.add(shock);
+
+        // Hourglass clock. One pour is 60 pulses of 3.3 s = 198 s (3 min 18 s),
+        // then the glass turns over in 1.8 s and pours again. Sand volume moves
+        // linearly; height follows the cube root because the bulbs are pyramids.
+        const PULSE_MS = 3300;
+        const POUR_MS = PULSE_MS * 60;
+        const FLIP_MS = 1800;
+        let pourStart = performance.now();
+        let flipStart = -1;
+        let lastPulse = pourStart;
+
+        function easeInOutCubic(t: number) {
+          const x = Math.max(0, Math.min(1, t));
+          return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+        }
+
+        function updateHourglass(now: number, fade: number) {
+          const top = prismUniforms.top;
+          const bottom = prismUniforms.bottom;
+          if (!top || !bottom) return;
+
+          if (reducedMotion) {
+            // Still frame: half poured, no pulse, no turn.
+            const t = 0.5;
+            top.uLevel.value = Math.cbrt(1 - t);
+            bottom.uLevel.value = 1 - Math.cbrt(1 - t);
+            streamMat.opacity = 0.5 * fade;
+            shockMat.opacity = 0;
+            return;
+          }
+
+          if (flipStart >= 0) {
+            const f = (now - flipStart) / FLIP_MS;
+            if (f >= 1) {
+              // Turned over: the full bulb is on top again. Snap the group back;
+              // the square pyramids are symmetric under a half turn, so the
+              // swap is seamless.
+              sandGroup.rotation.z = 0;
+              flipStart = -1;
+              pourStart = now;
+              lastPulse = now;
+            } else {
+              sandGroup.rotation.z = Math.PI * easeInOutCubic(f);
+              top.uLevel.value = 0;
+              bottom.uLevel.value = 1;
+              streamMat.opacity = 0;
+              shockMat.opacity = 0;
+              return;
+            }
+          }
+
+          const t = Math.min(1, (now - pourStart) / POUR_MS);
+          top.uLevel.value = Math.cbrt(1 - t);
+          bottom.uLevel.value = 1 - Math.cbrt(1 - t);
+          streamMat.opacity = (0.55 + 0.25 * Math.sin(now * 0.031)) * fade;
+
+          if (now - lastPulse >= PULSE_MS) lastPulse += PULSE_MS * Math.floor((now - lastPulse) / PULSE_MS);
+          const k = (now - lastPulse) / 900;
+          if (k < 1) {
+            const e = 1 - Math.pow(1 - k, 3);
+            shock.scale.setScalar(1 + e * 7.5);
+            shockMat.opacity = 0.42 * (1 - k) * (1 - k) * fade;
+            halo.scale.setScalar(1 + 1.6 * (1 - k) * (1 - k));
+          } else {
+            shockMat.opacity = 0;
+            halo.scale.setScalar(1);
+          }
+
+          if (t >= 1) flipStart = now;
+        }
 
         // Full-page framing: dynamically fill ~88% viewport height (and fit cleanly on portrait mobile)
         const BASE_ELEV = THREE.MathUtils.degToRad(16.2);
@@ -1311,6 +1439,7 @@ const { rings } = Astro.props;
 
           glintMat.opacity = Math.max(0, 1 - p * 2.4) * (reducedMotion ? 1 : 0.75 + 0.25 * Math.sin(now * 0.0021));
           haloMat.opacity = glintMat.opacity * 0.22;
+          updateHourglass(now, Math.max(0, 1 - p * 2.4));
           renderer.render(scene, camera);
         }
 
