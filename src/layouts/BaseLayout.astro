@@ -34,11 +34,6 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     <!-- TOP TRANSACTION COMMAND RAIL (CHUBBYCHERRY × TELEMETRY) -->
     <header class="top-rail">
       <div class="rail-left">
-        {!splashMode && (
-          <button type="button" class="tree-mobile-btn mono" id="xb-tree-toggle" aria-expanded="false" aria-controls="xb-tree-pane">
-            [TREE]
-          </button>
-        )}
         <a class="brand" href="/" data-xb-home-reset>
           <img src="/favicon.svg" alt="" width="22" height="22" class="brand-mark" />
           <span class="brand-name">{SITE_BRAND}</span>
@@ -79,159 +74,6 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
       </main>
     ) : (
       <div class="wb-shell">
-        <div class="tree-backdrop" id="xb-tree-backdrop"></div>
-
-        <aside class="tree-pane" id="xb-tree-pane" aria-label="Specialist folder tree">
-          <div class="tree-head mono">
-            <span>INDEX</span>
-            <button type="button" class="tree-close mono" id="xb-tree-close">[X]</button>
-          </div>
-
-          <nav class="tree-scroll mono">
-            <details class="tree-dir" data-dir="experience" open>
-              <summary>01_EXPERIENCE/ <span class="cnt">[{companies.length}]</span></summary>
-              <ul>
-                <li>
-                  <a href="/experience/" aria-current={path === '/experience/' ? 'page' : undefined}>
-                    <span class="t-code">ALL</span>
-                    <span class="t-name">Where I've Been</span>
-                  </a>
-                </li>
-                {companies.map((c) => (
-                  <li>
-                    <a href={`/experience/#${c.id}`}>
-                      <span class="t-code">{c.data.code}</span>
-                      <span class="t-name">{c.data.name}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </details>
-
-            <details class="tree-dir" data-dir="specimens" open>
-              <summary>02_SPECIMENS/ <span class="cnt">[{SPECIMENS.length}]</span></summary>
-              <ul>
-                {SPECIMENS.map((s) => (
-                  <li>
-                    <a href={s.href} data-tree-spec={s.id}>
-                      <span class="t-code">{s.code}</span>
-                      <span class="t-name">{s.docNo}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </details>
-
-            <details class="tree-dir" data-dir="ledger" open={path.startsWith('/portfolio/') || path === '/'}>
-              <summary>03_LEDGER/ <span class="cnt">[{projects.length}]</span></summary>
-              <ul>
-                <li>
-                  <a href="/portfolio/" aria-current={path === '/portfolio/' ? 'page' : undefined}>
-                    <span class="t-code">ALL</span>
-                    <span class="t-name">SYSTEMS.TBL</span>
-                  </a>
-                </li>
-                {projects.map((p) => (
-                  <li>
-                    <a href={`/portfolio/${p.id}/`} aria-current={path === `/portfolio/${p.id}/` ? 'page' : undefined}>
-                      <span class="t-code">{p.data.docCode ?? p.data.pillar.slice(0, 4).toUpperCase()}</span>
-                      <span class="t-name">{p.data.title}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </details>
-
-            <details class="tree-dir" data-dir="journal" open={path.startsWith('/journal/')}>
-              <summary>04_MEDIA/ <span class="cnt">[{journal.length}]</span></summary>
-              <ul>
-                <li>
-                  <a href="/journal/" aria-current={path === '/journal/' ? 'page' : undefined}>
-                    <span class="t-code">ALL</span>
-                    <span class="t-name">Visual Plates</span>
-                  </a>
-                </li>
-                {journal.map((j) => (
-                  <li>
-                    <a href={`/journal/${j.id}/`} aria-current={path === `/journal/${j.id}/` ? 'page' : undefined}>
-                      <span class="t-code">{j.data.kind.slice(0, 3).toUpperCase()}</span>
-                      <span class="t-name">{j.data.title}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </details>
-
-            <details class="tree-dir" data-dir="devops" open={path.startsWith('/tracks/')}>
-              <summary>05_DEVOPS/ <span class="cnt">[{TRACKS.length}]</span></summary>
-              <ul>
-                <li>
-                  <a href="/tracks/" aria-current={path === '/tracks/' ? 'page' : undefined}>
-                    <span class="t-code">VOL</span>
-                    <span class="t-name">Vol. 1 &amp; Vol. 2</span>
-                  </a>
-                </li>
-                {TRACKS.map((t) => (
-                  <li>
-                    <a href={`/tracks/${t.id}/`} aria-current={path === `/tracks/${t.id}/` ? 'page' : undefined}>
-                      <span class="t-code">{t.code}</span>
-                      <span class="t-name">{t.label}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </details>
-
-            <details class="tree-dir" data-dir="writing" open={path.startsWith('/notes/')}>
-              <summary>06_JOURNAL/ {notes.length > 0 && <span class="cnt">[{notes.length}]</span>}</summary>
-              <ul>
-                <li>
-                  <a href="/notes/" aria-current={path === '/notes/' ? 'page' : undefined}>
-                    <span class="t-code">IDX</span>
-                    <span class="t-name">{notes.length > 0 ? 'All Entries' : 'Forthcoming'}</span>
-                  </a>
-                </li>
-                {notes.map((n) => (
-                  <li>
-                    <a href={`/notes/${n.id}/`} aria-current={path === `/notes/${n.id}/` ? 'page' : undefined}>
-                      <span class="t-code">{n.data.cipherBigram ?? 'DOC'}</span>
-                      <span class="t-name">{n.data.title}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </details>
-
-            <details class="tree-dir" data-dir="endpoints" open={path === '/links/'}>
-              <summary>07_ENDPOINTS/</summary>
-              <ul>
-                <li>
-                  <a href="/links/" aria-current={path === '/links/' ? 'page' : undefined}>
-                    <span class="t-code">NET</span>
-                    <span class="t-name">Live Deployments</span>
-                  </a>
-                </li>
-                <li>
-                  <a href="https://github.com/johnbora" target="_blank" rel="noopener noreferrer">
-                    <span class="t-code">GIT</span>
-                    <span class="t-name">github.com/johnbora ↗</span>
-                  </a>
-                </li>
-                <li>
-                  <a href="/rss.xml">
-                    <span class="t-code">RSS</span>
-                    <span class="t-name">rss.xml</span>
-                  </a>
-                </li>
-              </ul>
-            </details>
-          </nav>
-
-          <div class="tree-foot mono">
-            <span>XHONI BORA</span>
-            <span>{SYSTEM_ID}</span>
-          </div>
-        </aside>
 
         <main id="main" class="wb-main">
           <div class="wb-content">
@@ -699,7 +541,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     position: relative;
     z-index: 1;
     display: grid;
-    grid-template-columns: var(--tree-w) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     min-height: calc(100vh - var(--rail-h) - var(--status-h));
   }
 

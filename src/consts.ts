@@ -58,9 +58,9 @@ export const SPECIMENS = [
 
 export const PROJECT_PILLARS = [
   { id: 'ai-mcp', label: 'AI Tools', short: 'AI' },
-  { id: 'production', label: 'Production Web & Ops', short: 'PROD' },
-  { id: 'spatial-3d', label: '3D, WebGL & Spatial', short: '3D/CAD' },
-  { id: 'cloud-tooling', label: 'Cloud & Publishing Infra', short: 'INFRA' },
+  { id: 'production', label: 'Websites & Operations', short: 'PROD' },
+  { id: 'spatial-3d', label: '3D & Spatial', short: '3D/CAD' },
+  { id: 'cloud-tooling', label: 'Cloud & Publishing', short: 'INFRA' },
 ] as const;
 
 export type PillarId = (typeof PROJECT_PILLARS)[number]['id'];

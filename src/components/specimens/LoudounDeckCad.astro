@@ -456,7 +456,7 @@
           <rect x="${sx}" y="${sy}" width="${sw}" height="${sd}" fill="#101824" stroke="#8db3ff" stroke-width="1.4"/>
           ${treads}
           <line x1="${sx + sw / 2}" y1="${sy + 4}" x2="${sx + sw / 2}" y2="${sy + sd - 4}" stroke="#ff7a3d" stroke-width="1.2"/>
-          <text x="${sx + sw + 6}" y="${sy + sd / 2 + 4}" fill="#8db3ff" font-family="Iosevka, monospace" font-size="9.5">DN ${c.risers}R</text>
+          <text x="${sx + sw + 6}" y="${sy + sd / 2 + 4}" fill="#8db3ff" font-family="'Monaspace Argon', monospace" font-size="9.5">DN ${c.risers}R</text>
         `;
       }
 
@@ -474,12 +474,12 @@
 
         <!-- Existing Dwelling Wall -->
         <rect x="${Math.max(40, ox - 54)}" y="46" width="${Math.min(680, dw + 108)}" height="66" fill="url(#house-hatch)" stroke="#4c5767" stroke-width="1.5"/>
-        <text x="380" y="83" text-anchor="middle" fill="#8b95a5" font-family="Iosevka, monospace" font-size="11" letter-spacing="2">EXISTING RESIDENCE (LOUDOUN CO. VA)</text>
+        <text x="380" y="83" text-anchor="middle" fill="#8b95a5" font-family="'Monaspace Argon', monospace" font-size="11" letter-spacing="2">EXISTING RESIDENCE (LOUDOUN CO. VA)</text>
 
         <!-- Ledger / Attachment Line -->
         ${state.att === 'ledger'
-          ? `<line x1="${ox}" y1="${oy}" x2="${ox + dw}" y2="${oy}" stroke="#ff7a3d" stroke-width="4"/><text x="${ox}" y="${oy - 6}" fill="#ff7a3d" font-family="Iosevka, monospace" font-size="9.5">2x${c.joistSize.slice(2)} LEDGER + FLASHING + 1/2" LAG BOLTS</text>`
-          : `<text x="${ox}" y="${oy - 6}" fill="#6ee79c" font-family="Iosevka, monospace" font-size="9.5">FREESTANDING (NO LEDGER · 2 BEAM LINES · DIAGONAL BRACING)</text>`
+          ? `<line x1="${ox}" y1="${oy}" x2="${ox + dw}" y2="${oy}" stroke="#ff7a3d" stroke-width="4"/><text x="${ox}" y="${oy - 6}" fill="#ff7a3d" font-family="'Monaspace Argon', monospace" font-size="9.5">2x${c.joistSize.slice(2)} LEDGER + FLASHING + 1/2" LAG BOLTS</text>`
+          : `<text x="${ox}" y="${oy - 6}" fill="#6ee79c" font-family="'Monaspace Argon', monospace" font-size="9.5">FREESTANDING (NO LEDGER · 2 BEAM LINES · DIAGONAL BRACING)</text>`
         }
 
         <!-- Deck Perimeter & Joists -->
@@ -493,36 +493,36 @@
         <line x1="${ox}" y1="${oy - 27}" x2="${ox}" y2="${oy - 17}" stroke="#eceae4" stroke-width="1"/>
         <line x1="${ox + dw}" y1="${oy - 27}" x2="${ox + dw}" y2="${oy - 17}" stroke="#eceae4" stroke-width="1"/>
         <rect x="${ox + dw / 2 - 34}" y="${oy - 30}" width="68" height="16" fill="#0a0d12"/>
-        <text x="${ox + dw / 2}" y="${oy - 19}" text-anchor="middle" fill="#eceae4" font-family="Iosevka, monospace" font-size="11">${state.w}'-0"</text>
+        <text x="${ox + dw / 2}" y="${oy - 19}" text-anchor="middle" fill="#eceae4" font-family="'Monaspace Argon', monospace" font-size="11">${state.w}'-0"</text>
 
         <!-- Depth Dimension Line -->
         <line x1="${ox - 24}" y1="${oy}" x2="${ox - 24}" y2="${oy + dd}" stroke="#eceae4" stroke-width="1"/>
         <line x1="${ox - 29}" y1="${oy}" x2="${ox - 19}" y2="${oy}" stroke="#eceae4" stroke-width="1"/>
         <line x1="${ox - 29}" y1="${oy + dd}" x2="${ox - 19}" y2="${oy + dd}" stroke="#eceae4" stroke-width="1"/>
-        <text x="${ox - 34}" y="${oy + dd / 2 + 4}" text-anchor="end" fill="#eceae4" font-family="Iosevka, monospace" font-size="11">${state.d}'-0"</text>
+        <text x="${ox - 34}" y="${oy + dd / 2 + 4}" text-anchor="end" fill="#eceae4" font-family="'Monaspace Argon', monospace" font-size="11">${state.d}'-0"</text>
 
         <!-- Callout Legend -->
-        <text x="30" y="424" fill="#6ee79c" font-family="Iosevka, monospace" font-size="10">Ø FOOTINGS: ${c.totalPosts}x Ø${c.footDia}" CONC. PIER (24" MIN FROST DEPTH)</text>
-        <text x="30" y="440" fill="#ff7a3d" font-family="Iosevka, monospace" font-size="10">━ BEAM: ${c.footingRows}x ${c.beamSpec} ON 6x6 PT POSTS (SIMPSON BCS)</text>
-        <text x="30" y="456" fill="#8db3ff" font-family="Iosevka, monospace" font-size="10">┆ JOISTS: ${c.joistSize} SYP #2 @ ${state.oc}" OC · ${c.cantilever}' MAX CANTILEVER</text>
-        <text x="30" y="472" fill="#eceae4" font-family="Iosevka, monospace" font-size="10">□ GUARD: ${c.guardReq ? '36" MIN HEIGHT · <4" SPHERE RULE' : 'NOT REQUIRED (<30" ABOVE GRADE)'}</text>
+        <text x="30" y="424" fill="#6ee79c" font-family="'Monaspace Argon', monospace" font-size="10">Ø FOOTINGS: ${c.totalPosts}x Ø${c.footDia}" CONC. PIER (24" MIN FROST DEPTH)</text>
+        <text x="30" y="440" fill="#ff7a3d" font-family="'Monaspace Argon', monospace" font-size="10">━ BEAM: ${c.footingRows}x ${c.beamSpec} ON 6x6 PT POSTS (SIMPSON BCS)</text>
+        <text x="30" y="456" fill="#8db3ff" font-family="'Monaspace Argon', monospace" font-size="10">┆ JOISTS: ${c.joistSize} SYP #2 @ ${state.oc}" OC · ${c.cantilever}' MAX CANTILEVER</text>
+        <text x="30" y="472" fill="#eceae4" font-family="'Monaspace Argon', monospace" font-size="10">□ GUARD: ${c.guardReq ? '36" MIN HEIGHT · <4" SPHERE RULE' : 'NOT REQUIRED (<30" ABOVE GRADE)'}</text>
 
         <!-- Architectural Title Block -->
         <rect x="466" y="424" width="280" height="82" fill="#0e1116" stroke="#3a424e" stroke-width="1.2"/>
         <line x1="466" y1="450" x2="746" y2="450" stroke="#2d3644"/>
         <line x1="466" y1="478" x2="746" y2="478" stroke="#2d3644"/>
         <line x1="654" y1="450" x2="654" y2="506" stroke="#2d3644"/>
-        <text x="476" y="441" fill="#ff7a3d" font-family="Iosevka, monospace" font-size="11" font-weight="600">ROSECLOUD DESIGN · RCD-STD-003</text>
-        <text x="476" y="468" fill="#eceae4" font-family="Iosevka, monospace" font-size="10.5">DECK FRAMING PLAN (${state.w}'x${state.d}')</text>
-        <text x="664" y="468" fill="#6ee79c" font-family="Iosevka, monospace" font-size="11" font-weight="600">SHEET S-1</text>
-        <text x="476" y="495" fill="#78808a" font-family="Iosevka, monospace" font-size="9.5">LOUDOUN CO. VA · 2021 VRC</text>
-        <text x="664" y="495" fill="#eceae4" font-family="Iosevka, monospace" font-size="9.5">${c.area} SF</text>
+        <text x="476" y="441" fill="#ff7a3d" font-family="'Monaspace Argon', monospace" font-size="11" font-weight="600">ROSECLOUD DESIGN · RCD-STD-003</text>
+        <text x="476" y="468" fill="#eceae4" font-family="'Monaspace Argon', monospace" font-size="10.5">DECK FRAMING PLAN (${state.w}'x${state.d}')</text>
+        <text x="664" y="468" fill="#6ee79c" font-family="'Monaspace Argon', monospace" font-size="11" font-weight="600">SHEET S-1</text>
+        <text x="476" y="495" fill="#78808a" font-family="'Monaspace Argon', monospace" font-size="9.5">LOUDOUN CO. VA · 2021 VRC</text>
+        <text x="664" y="495" fill="#eceae4" font-family="'Monaspace Argon', monospace" font-size="9.5">${c.area} SF</text>
 
         <!-- North Arrow -->
         <g transform="translate(714, 52)">
           <circle r="14" fill="none" stroke="#3a424e" stroke-width="1"/>
           <polygon points="0,-11 4,5 0,2 -4,5" fill="#ff7a3d"/>
-          <text x="0" y="25" text-anchor="middle" fill="#78808a" font-family="Iosevka, monospace" font-size="9">N</text>
+          <text x="0" y="25" text-anchor="middle" fill="#78808a" font-family="'Monaspace Argon', monospace" font-size="9">N</text>
         </g>
       `;
     }
@@ -549,35 +549,35 @@
 
         <!-- Parcel Boundary -->
         <rect x="${px}" y="${py}" width="${pw}" height="${ph}" fill="#0d1218" stroke="#eceae4" stroke-width="1.8"/>
-        <text x="${px + 8}" y="${py + 16}" fill="#78808a" font-family="Iosevka, monospace" font-size="10">PARCEL BOUNDARY (TYPICAL R-2 LOT · LOUDOUN CO.)</text>
+        <text x="${px + 8}" y="${py + 16}" fill="#78808a" font-family="'Monaspace Argon', monospace" font-size="10">PARCEL BOUNDARY (TYPICAL R-2 LOT · LOUDOUN CO.)</text>
 
         <!-- Setback Envelope -->
         <line x1="${px}" y1="${rearLineY}" x2="${px + pw}" y2="${rearLineY}" stroke="${rearColor}" stroke-width="1.3" stroke-dasharray="6 4"/>
-        <text x="${px + 8}" y="${rearLineY - 5}" fill="${rearColor}" font-family="Iosevka, monospace" font-size="9.5">15'-0" MIN REAR DECK SETBACK</text>
+        <text x="${px + 8}" y="${rearLineY - 5}" fill="${rearColor}" font-family="'Monaspace Argon', monospace" font-size="9.5">15'-0" MIN REAR DECK SETBACK</text>
 
         <line x1="${sideLineX}" y1="${py}" x2="${sideLineX}" y2="${py + ph}" stroke="${sideColor}" stroke-width="1.3" stroke-dasharray="6 4"/>
-        <text x="${sideLineX - 4}" y="${py + 34}" text-anchor="end" fill="${sideColor}" font-family="Iosevka, monospace" font-size="9.5">8' SIDE</text>
+        <text x="${sideLineX - 4}" y="${py + 34}" text-anchor="end" fill="${sideColor}" font-family="'Monaspace Argon', monospace" font-size="9.5">8' SIDE</text>
 
         <!-- House Footprint -->
         <rect x="${px + 38}" y="${houseBottomY - 120}" width="${pw - 84}" height="120" fill="#171e27" stroke="#5e6a7c" stroke-width="1.4"/>
-        <text x="${px + pw / 2}" y="${houseBottomY - 56}" text-anchor="middle" fill="#8b95a5" font-family="Iosevka, monospace" font-size="11">EXISTING HOUSE</text>
+        <text x="${px + pw / 2}" y="${houseBottomY - 56}" text-anchor="middle" fill="#8b95a5" font-family="'Monaspace Argon', monospace" font-size="11">EXISTING HOUSE</text>
 
         <!-- Proposed Deck -->
         <rect x="${deckLeftX}" y="${houseBottomY}" width="${deckW}" height="${deckD}" fill="${c.rearPass && c.sidePass ? 'rgba(255,122,61,0.22)' : 'rgba(255,94,87,0.35)'}" stroke="${c.rearPass && c.sidePass ? '#ff7a3d' : '#ff5e57'}" stroke-width="2"/>
-        <text x="${deckLeftX + deckW / 2}" y="${houseBottomY + deckD / 2 + 4}" text-anchor="middle" fill="#eceae4" font-family="Iosevka, monospace" font-size="10.5">PROPOSED ${state.w}'x${state.d}'</text>
+        <text x="${deckLeftX + deckW / 2}" y="${houseBottomY + deckD / 2 + 4}" text-anchor="middle" fill="#eceae4" font-family="'Monaspace Argon', monospace" font-size="10.5">PROPOSED ${state.w}'x${state.d}'</text>
 
         <!-- Live Clearance Callouts -->
         <line x1="${deckLeftX + deckW / 2}" y1="${houseBottomY + deckD}" x2="${deckLeftX + deckW / 2}" y2="${py + ph}" stroke="${rearColor}" stroke-width="1.4"/>
-        <text x="${deckLeftX + deckW / 2 + 8}" y="${(houseBottomY + deckD + py + ph) / 2 + 4}" fill="${rearColor}" font-family="Iosevka, monospace" font-size="11" font-weight="600">${c.rearRemaining}' REAR</text>
+        <text x="${deckLeftX + deckW / 2 + 8}" y="${(houseBottomY + deckD + py + ph) / 2 + 4}" fill="${rearColor}" font-family="'Monaspace Argon', monospace" font-size="11" font-weight="600">${c.rearRemaining}' REAR</text>
 
         <line x1="${deckRightX}" y1="${houseBottomY + deckD / 2}" x2="${px + pw}" y2="${houseBottomY + deckD / 2}" stroke="${sideColor}" stroke-width="1.4"/>
-        <text x="${px + pw + 10}" y="${houseBottomY + deckD / 2 + 4}" fill="${sideColor}" font-family="Iosevka, monospace" font-size="11" font-weight="600">${state.setbackSide}' SIDE</text>
+        <text x="${px + pw + 10}" y="${houseBottomY + deckD / 2 + 4}" fill="${sideColor}" font-family="'Monaspace Argon', monospace" font-size="11" font-weight="600">${state.setbackSide}' SIDE</text>
 
         <!-- Verdict Stamp -->
         <rect x="30" y="36" width="168" height="72" fill="#0e1116" stroke="${c.rearPass && c.sidePass ? '#6ee79c' : '#ff5e57'}" stroke-width="1.5"/>
-        <text x="42" y="60" fill="${c.rearPass && c.sidePass ? '#6ee79c' : '#ff5e57'}" font-family="Iosevka, monospace" font-size="12" font-weight="600">${c.rearPass && c.sidePass ? 'PLAT CHECK: PASS' : 'SETBACK VIOLATION'}</text>
-        <text x="42" y="80" fill="#b4b8be" font-family="Iosevka, monospace" font-size="9.5">REAR: ${c.rearRemaining}' (MIN 15')</text>
-        <text x="42" y="95" fill="#b4b8be" font-family="Iosevka, monospace" font-size="9.5">SIDE: ${state.setbackSide}' (MIN 8')</text>
+        <text x="42" y="60" fill="${c.rearPass && c.sidePass ? '#6ee79c' : '#ff5e57'}" font-family="'Monaspace Argon', monospace" font-size="12" font-weight="600">${c.rearPass && c.sidePass ? 'PLAT CHECK: PASS' : 'SETBACK VIOLATION'}</text>
+        <text x="42" y="80" fill="#b4b8be" font-family="'Monaspace Argon', monospace" font-size="9.5">REAR: ${c.rearRemaining}' (MIN 15')</text>
+        <text x="42" y="95" fill="#b4b8be" font-family="'Monaspace Argon', monospace" font-size="9.5">SIDE: ${state.setbackSide}' (MIN 8')</text>
       `;
     }
 
