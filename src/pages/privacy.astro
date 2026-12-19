@@ -1,0 +1,58 @@
+---
+import InfoPage from '@/components/InfoPage.astro';
+import { SITE_BRAND, SITE_REPO_URL } from '@/consts';
+
+const EFFECTIVE = '2026-12-19';
+---
+
+<InfoPage
+  title="Privacy"
+  heading="Privacy Notice"
+  kicker="00_PRIVACY // DATA HANDLING"
+  breadcrumb="/00_PRIVACY"
+  description={`What data xhonibora.com collects, what it does not collect, and how browser storage, hosting logs and embedded media are handled.`}
+  lede={`Effective ${EFFECTIVE}. This notice covers xhonibora.com, the personal site of ${SITE_BRAND}.`}
+>
+  <h2>Summary</h2>
+  <p>
+    This site is a static website. It has no user accounts, no sign-up forms, no comment system, no advertising and no
+    analytics or tracking scripts. It sets no cookies of its own and does not sell or share personal data.
+  </p>
+
+  <h2>Hosting logs</h2>
+  <p>
+    The site is served by Vercel. Like any web host, Vercel processes the technical data that every request carries, such
+    as IP address, user agent, requested URL and time, to deliver pages, keep the service secure and diagnose faults.
+    Vercel handles that data under its own privacy policy at
+    <a href="https://vercel.com/legal/privacy-policy">vercel.com/legal/privacy-policy</a>. The site owner does not use these
+    logs to identify visitors.
+  </p>
+
+  <h2>Browser storage</h2>
+  <p>The interactive workbench stores two small settings in your own browser. Neither leaves your device.</p>
+  <ul>
+    <li><strong>localStorage:</strong> whether interface sound effects are switched on.</li>
+    <li><strong>sessionStorage:</strong> the open panel and folder-tree state, cleared when the tab is closed.</li>
+  </ul>
+  <p>You can clear both at any time in your browser settings.</p>
+
+  <h2>Embedded media and links</h2>
+  <p>
+    A few media archive pages embed a YouTube video or an X post. Those players and images load from the provider's
+    servers, which then receive your IP address and may set their own cookies under their own policies. Links to other
+    sites, including the operating companies, lead to sites with their own privacy practices.
+  </p>
+
+  <h2>Agent endpoints</h2>
+  <p>
+    The Markdown versions of pages and the read-only <a href="/mcp/">MCP server</a> serve the same public content as the
+    HTML pages. Requests to them are handled like any other page request and are not stored by the site.
+  </p>
+
+  <h2>Contact and changes</h2>
+  <p>
+    Questions about this notice go through the <a href="/contact/">contact page</a>. Changes are published on this page
+    with a new effective date, and the full history is visible in the site's public repository at
+    <a href={SITE_REPO_URL}>github.com/johnbora/xhonidevblog1</a>.
+  </p>
+</InfoPage>

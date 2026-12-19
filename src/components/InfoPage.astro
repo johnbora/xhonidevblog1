@@ -1,0 +1,52 @@
+---
+/**
+ * Plain document page inside the workbench shell: kicker, H1, lede, prose body.
+ * Used by /about/, /contact/, /privacy/ and /mcp/.
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+export interface Props {
+  title: string;
+  heading?: string;
+  description: string;
+  kicker: string;
+  breadcrumb: string;
+  lede?: string;
+}
+
+const { title, heading = title, description, kicker, breadcrumb, lede } = Astro.props;
+---
+
+<BaseLayout title={title} breadcrumb={breadcrumb} headProps={{ title, description }}>
+  <header class="head-bar">
+    <div class="kicker">{kicker}</div>
+    <h1>{heading}</h1>
+    {lede && <p class="sub">{lede}</p>}
+  </header>
+  <article class="prose info-body">
+    <slot />
+  </article>
+</BaseLayout>
+
+<style>
+  .head-bar {
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  h1 {
+    font-size: 20px;
+    margin: 4px 0 6px;
+  }
+
+  .sub {
+    font-size: 13px;
+    color: var(--ink-secondary);
+    max-width: 72ch;
+  }
+
+  .info-body {
+    max-width: 76ch;
+  }
+</style>

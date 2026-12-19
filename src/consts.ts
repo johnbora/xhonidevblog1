@@ -103,6 +103,10 @@ export const COMMANDS: { code: string; href: string; label: string; group: 'Expe
   { code: 'DEVOPS', href: '/tracks/', label: 'DevOps Vol. 1 & 2', group: 'Navigation' },
   { code: 'LINKS', href: '/links/', label: 'Live Endpoints', group: 'Navigation' },
   { code: 'RSS', href: '/rss.xml', label: 'RSS Feed', group: 'Navigation' },
+  { code: 'ABOUT', href: '/about/', label: 'About', group: 'Navigation' },
+  { code: 'CONTACT', href: '/contact/', label: 'Contact', group: 'Navigation' },
+  { code: 'MCP', href: '/mcp/', label: 'MCP Server API', group: 'Navigation' },
+  { code: 'PRIV', href: '/privacy/', label: 'Privacy Notice', group: 'Navigation' },
   ...TRACKS.map((t) => ({
     code: t.code,
     href: `/tracks/${t.id}/`,
@@ -112,3 +116,11 @@ export const COMMANDS: { code: string; href: string; label: string; group: 'Expe
 ];
 
 export const SYSTEM_ID = 'XB-01';
+
+/**
+ * Public contact address shown on /contact/ and in the homepage JSON-LD.
+ * Leave empty until a public inbox is chosen; the page then lists GitHub only.
+ */
+export const CONTACT_EMAIL = '';
+export const GITHUB_URL = 'https://github.com/johnbora';
+export const SITE_REPO_URL = 'https://github.com/johnbora/xhonidevblog1';

@@ -5,7 +5,8 @@ import LoudounDeckCad from '@/components/specimens/LoudounDeckCad.astro';
 import ThreeViewport from '@/components/specimens/ThreeViewport.astro';
 import SwitchgearTerminal from '@/components/specimens/SwitchgearTerminal.astro';
 import linkGroups from '@/data/links.json';
-import { PROJECT_PILLARS, SITE_BRAND, SITE_DESCRIPTION, SPECIMENS, TRACKS } from '@/consts';
+import { GITHUB_URL, PROJECT_PILLARS, SITE_BRAND, SITE_DESCRIPTION, SITE_ROLE, SITE_URL, SPECIMENS, TRACKS } from '@/consts';
+import { buildHomeJsonLd, HOME_KNOWS_ABOUT } from '@/lib/agent/structured-data';
 import { formatMonth, formatStamp } from '@/lib/date';
 import { getCompanies } from '@/lib/companies';
 import { getProjects } from '@/lib/projects';
@@ -21,6 +22,16 @@ const [companies, projects, notes, rawJournal] = await Promise.all([
 
 const journal = rawJournal.filter((e) => Boolean(e.data.image || e.data.video || e.data.youtubeId || e.data.tweetUrl));
 const companyMap = new Map(companies.map((c) => [c.id, c]));
+
+const jsonLd = buildHomeJsonLd({
+  site: SITE_URL,
+  name: SITE_BRAND,
+  jobTitle: 'Founder & Operations Engineer',
+  description: SITE_DESCRIPTION,
+  sameAs: [GITHUB_URL],
+  knowsAbout: HOME_KNOWS_ABOUT,
+  organizations: companies.map((c) => ({ name: c.data.name, url: c.data.liveUrl })),
+});
 
 const rings: RingDef[] = [
   {
@@ -77,8 +88,9 @@ const rings: RingDef[] = [
 <BaseLayout
   title={SITE_BRAND}
   splashMode={true}
-  headProps={{ title: SITE_BRAND, description: SITE_DESCRIPTION, image: '/og/index.png' }}
+  headProps={{ title: SITE_BRAND, description: SITE_DESCRIPTION, image: '/og/index.png', jsonLd }}
 >
+  <h1 class="visually-hidden">{SITE_BRAND}: {SITE_ROLE}</h1>
   <SplashRingsPortal rings={rings}>
     <!-- RING 01 LENS: MY WORK (SYSTEM LEDGER) -->
     <div slot="work" class="lens-sec">

@@ -15,11 +15,15 @@ export interface Props {
   title?: string;
   description?: string;
   image?: string;
+  /** Structured data emitted as application/ld+json. */
+  jsonLd?: Record<string, unknown>;
 }
 
-const { title = SITE_BRAND, description = SITE_DESCRIPTION, image } = Astro.props;
+const { title = SITE_BRAND, description = SITE_DESCRIPTION, image, jsonLd } = Astro.props;
 const fullTitle = title === SITE_BRAND ? SITE_BRAND : `${title} · ${SITE_BRAND}`;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+// Every page directory has a Markdown twin written at build time.
+const markdownURL = Astro.url.pathname.endsWith('/') ? new URL('index.md', canonicalURL) : undefined;
 ---
 
 <head>
@@ -37,6 +41,8 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
   <link rel="canonical" href={canonicalURL} />
   <link rel="sitemap" href="/sitemap-index.xml" />
   <link rel="alternate" type="application/rss+xml" title={SITE_BRAND} href="/rss.xml" />
+  {markdownURL && <link rel="alternate" type="text/markdown" href={markdownURL} />}
+  <link rel="help" type="text/plain" href="/llms.txt" title="llms.txt" />
 
   <meta property="og:type" content="website" />
   <meta property="og:url" content={canonicalURL} />
@@ -44,4 +50,5 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
   <meta property="og:description" content={description} />
   {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
   <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+  {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />}
 </head>
