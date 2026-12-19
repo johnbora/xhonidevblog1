@@ -1,7 +1,7 @@
 ---
 /**
  * Pure Full-Viewport 6-Ring Hourglass Splash Portal for xhonibora.com.
- * - Full-page liquid-chrome Three.js hourglass: four outer rings and two inner prisms
+ * - Full-page liquid-chrome Three.js hourglass: four outer rings and two inner cones
  *   whose tips meet at a single lit point at the waist
  * - Zero headline clutter, zero side panels, zero bottom footer on initial load
  * - Desktop hover or mobile first tap -> rack focus: the rings blur back and the
@@ -1043,7 +1043,7 @@ const { rings } = Astro.props;
                   em *= (1.0 - 0.72 * uDim);
 
                   // Hourglass prisms: the lit part is the sand. uLevel is the
-                  // sand height as a fraction of the pyramid, measured from the
+                  // sand height as a fraction of the cone, measured from the
                   // end that holds it (apex for the top bulb, base for the bottom).
                   if (uSand > 0.5) {
                     float hN = clamp(vLocalPos.y / uPrismH + 0.5, 0.0, 1.0);
@@ -1077,10 +1077,17 @@ const { rings } = Astro.props;
 
         const hitMat = new THREE.MeshBasicMaterial({ visible: false });
 
-        // Outer four are tori. The two inner ones are square pyramids that meet
-        // tip to tip at the waist: the top one hangs point-down, the bottom one
-        // stands point-up, so the stack reads as an hourglass.
-        const PRISM_H = 0.235;
+        // Outer four are tori. The two inner ones are round cones that meet tip
+        // to tip at the waist, so the stack reads as an hourglass.
+        // The X: the line from the top outer ring's rim (0.78, 0.84) through the
+        // waist (0, 0) to the bottom outer ring's far rim has slope 0.78 / 0.84.
+        // The middle rings already sit on it (0.54 x 0.929 = 0.50). Each cone's
+        // wall lies on the same line: apex at the waist, base at the old inner
+        // ring height, base radius = height x 0.78 / 0.84. The cones are a small
+        // copy of the whole X inside it.
+        const X_SLOPE = 0.78 / 0.84;
+        const PRISM_H = 0.26;
+        const CONE_R = PRISM_H * X_SLOPE;
         // The two prisms live in their own group so the hourglass can turn over
         // about the waist. Hit meshes stay in root: the links never move.
         const sandGroup = new THREE.Group();
@@ -1092,16 +1099,14 @@ const { rings } = Astro.props;
           let geo: import('three').BufferGeometry;
           let posY = meta.y;
           if (isPrism) {
-            geo = new THREE.ConeGeometry(meta.r, PRISM_H, 4, 1, false, Math.PI / 4);
+            geo = new THREE.ConeGeometry(CONE_R, PRISM_H, 96, 1, false);
             if (pointsDown) geo.rotateX(Math.PI);
-            posY = pointsDown ? meta.y - PRISM_H / 2 + 0.004 : meta.y + PRISM_H / 2 - 0.004;
-            geo.computeVertexNormals();
+            posY = pointsDown ? PRISM_H / 2 : -PRISM_H / 2;
           } else {
             geo = new THREE.TorusGeometry(meta.r, meta.tubeR, 28, 128);
             geo.rotateX(Math.PI / 2);
           }
           const mat = makeRingMaterial(cyanLadderAngleRad(meta.y));
-          if (isPrism) mat.flatShading = true;
           const mesh = new THREE.Mesh(geo, mat);
           mesh.position.y = posY;
           mesh.userData.ringIdx = idx;
@@ -1118,7 +1123,7 @@ const { rings } = Astro.props;
           ringMeshes.push(mesh);
 
           // Invisible hit volume for picking: a thick torus for rings, a slightly
-          // enlarged copy of the pyramid for prisms.
+          // enlarged copy of the cone for the hourglass.
           let hitGeo: import('three').BufferGeometry;
           if (isPrism) {
             hitGeo = geo.clone();
@@ -1143,6 +1148,9 @@ const { rings } = Astro.props;
           depthWrite: false,
         });
         const glint = new THREE.Mesh(new THREE.SphereGeometry(0.014, 16, 12), glintMat);
+        // The tips meet inside the point, so draw it over them.
+        glint.renderOrder = 10;
+        glintMat.depthTest = false;
         root.add(glint);
         const haloMat = new THREE.MeshBasicMaterial({
           color: new THREE.Color('#5fd3f3'),
@@ -1150,20 +1158,10 @@ const { rings } = Astro.props;
           opacity: 0.22,
           depthWrite: false,
           blending: THREE.AdditiveBlending,
+          depthTest: false,
         });
         const halo = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), haloMat);
         glint.add(halo);
-
-        // The thread of sand between the two tips.
-        const streamMat = new THREE.MeshBasicMaterial({
-          color: new THREE.Color('#e8f7fd'),
-          transparent: true,
-          opacity: 0,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-        });
-        const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.06, 8, 1, true), streamMat);
-        sandGroup.add(stream);
 
         // The pulse: a thin flat shock ring that leaves the waist every 3.3 s.
         const shockMat = new THREE.MeshBasicMaterial({
@@ -1180,7 +1178,7 @@ const { rings } = Astro.props;
 
         // Hourglass clock. One pour is 60 pulses of 3.3 s = 198 s (3 min 18 s),
         // then the glass turns over in 1.8 s and pours again. Sand volume moves
-        // linearly; height follows the cube root because the bulbs are pyramids.
+        // linearly; height follows the cube root because the bulbs are cones.
         const PULSE_MS = 3300;
         const POUR_MS = PULSE_MS * 60;
         const FLIP_MS = 1800;
@@ -1203,7 +1201,6 @@ const { rings } = Astro.props;
             const t = 0.5;
             top.uLevel.value = Math.cbrt(1 - t);
             bottom.uLevel.value = 1 - Math.cbrt(1 - t);
-            streamMat.opacity = 0.5 * fade;
             shockMat.opacity = 0;
             return;
           }
@@ -1212,7 +1209,7 @@ const { rings } = Astro.props;
             const f = (now - flipStart) / FLIP_MS;
             if (f >= 1) {
               // Turned over: the full bulb is on top again. Snap the group back;
-              // the square pyramids are symmetric under a half turn, so the
+              // the cones are symmetric under a half turn, so the
               // swap is seamless.
               sandGroup.rotation.z = 0;
               flipStart = -1;
@@ -1222,7 +1219,6 @@ const { rings } = Astro.props;
               sandGroup.rotation.z = Math.PI * easeInOutCubic(f);
               top.uLevel.value = 0;
               bottom.uLevel.value = 1;
-              streamMat.opacity = 0;
               shockMat.opacity = 0;
               return;
             }
@@ -1231,7 +1227,6 @@ const { rings } = Astro.props;
           const t = Math.min(1, (now - pourStart) / POUR_MS);
           top.uLevel.value = Math.cbrt(1 - t);
           bottom.uLevel.value = 1 - Math.cbrt(1 - t);
-          streamMat.opacity = (0.55 + 0.25 * Math.sin(now * 0.031)) * fade;
 
           if (now - lastPulse >= PULSE_MS) lastPulse += PULSE_MS * Math.floor((now - lastPulse) / PULSE_MS);
           const k = (now - lastPulse) / 900;
