@@ -4,14 +4,14 @@ code: "SPG"
 role: "Real Estate Brokerage & Operations"
 industry: "Residential & Commercial Real Estate"
 stage: "OPERATING"
-summary: "Real estate brokerage operations covering client deal coordination, property transaction dossiers, licensing/CE compliance tracking, and regional market research."
+summary: "Real estate brokerage: client deal coordination, transaction files, licensing and continuing education, and regional market research."
 systems: []
 specimens: []
 order: 2
 ---
 
-## Operating Scope
+## Operating scope
 
-- **Transaction & Deal Management:** Coordinates property dossiers, contract documentation, disclosures, and multi-party client milestones across residential and commercial real estate transactions. *(All client records remain private and are omitted from public web pages.)*
-- **Licensing & Compliance:** Tracks brokerage licensing, continuing education requirements, and association renewals.
-- **Web & Market Research:** Maintains internal market research references and digital property presentation workflows (`FlorisRealty` / `realtyspectrum` rollout).
+- **Transactions:** property files, contracts, disclosures and client milestones across residential and commercial deals. Client records stay private and do not appear here.
+- **Licensing:** brokerage licences, continuing education and association renewals.
+- **Market research:** regional market references and property presentations.

@@ -4,7 +4,7 @@ code: "RCD"
 role: "Principal"
 industry: "Architecture & Design Studio"
 stage: "ROLLOUT"
-summary: "Architecture and design studio building residential permitting tools (including the Loudoun Co. deck & outdoor structures checker RCD-STD-003), spatial/groundscapes concepts, and custom architectural stationery and planner frameworks."
+summary: "Architecture and design studio: residential permit tools, including a Loudoun County deck and outdoor structure checker, landscape concepts, and architectural stationery and planners."
 plannedDomain: "rosecloud.co"
 liveUrl: "https://rosecloud-web.vercel.app"
 secondaryUrl: "https://tools.rosecloud.co"
@@ -14,8 +14,8 @@ specimens: ["rcd3"]
 order: 4
 ---
 
-## Operating Scope
+## Operating scope
 
-- **Architectural Drafting & Permitting Tools:** Authored `RCD-STD-003` (Loudoun County VA deck prescriptive checker, permit sketch S-1, and plat setback overlay) plus parcel evolution studio prototypes.
-- **Physical & Print Product Line:** Built repeatable Python generators producing calibrated architectural drawing papers (`GR-1`–`GR-12`, ARCH D sets), Hobonichi-style planners, and Circa/ring-binder inserts.
-- **Studio Web Rollout:** Custom static studio site and gated tools hub running on Vercel (`rosecloud-web.vercel.app`) while `rosecloud.co` DNS completes rollout.
+- **Permit tools:** a Loudoun County, Virginia deck checker that tests a design against the prescriptive code, draws the permit sketch and overlays plat setbacks. Also early parcel planning studies.
+- **Print products:** calibrated architectural drawing papers in twelve grids and full ARCH D sets, plus planners and ring-binder inserts.
+- **Website:** the studio site and a tools hub.

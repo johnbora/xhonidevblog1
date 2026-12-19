@@ -26,11 +26,11 @@ importers:
       '@fontsource/alegreya-sans-sc':
         specifier: ^5.3.1
         version: 5.3.1
-      '@fontsource/iosevka':
-        specifier: ^5.3.1
-        version: 5.3.1
       '@fontsource/marcellus':
         specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/monaspace-argon':
+        specifier: 5.3.1
         version: 5.3.1
       '@fontsource/unbounded':
         specifier: ^5.3.1
@@ -417,11 +417,11 @@ packages:
   '@fontsource/alegreya-sans-sc@5.3.1':
     resolution: {integrity: sha512-zG8ypw/G3DzbBdmaCAVDALi1tZVrdg5Dyu1dYlot6FADd+8dKnrLjaLXourpxgIBQrWJ7jYYCuiUpssKAslQzQ==}
 
-  '@fontsource/iosevka@5.3.1':
-    resolution: {integrity: sha512-pIHbaABqzTDmBCV/+QfAFZuzLphcJwW1uBlmsMvUJwBbl/L3DDOYsn+b62gRqRSJqsbiipEDSQvGMr2tvRewZQ==}
-
   '@fontsource/marcellus@5.3.1':
     resolution: {integrity: sha512-Fb/9aP5tbrWsHyv7NtNsxFsISNGzYqDREtQgB3OXTT//gtr6tZoNl9+PD0keraTcuQfClmKYypz56MDn3PZMTg==}
+
+  '@fontsource/monaspace-argon@5.3.1':
+    resolution: {integrity: sha512-i0xs5ymN4c3EGiEEyZ7gIehGkEQcJWRgXJx5aCin8EC109fI2kPKY5+/bojWFlvyysLCrempafhGCKMdTss5iQ==}
 
   '@fontsource/unbounded@5.3.1':
     resolution: {integrity: sha512-X1xvgcIEPHZ3CdsDlp/s7F8LNNg6IzuIuGKqd8QU6MHcrD9J2+AL3kcb/KO8M+4mS4aS9fEnKrEGWDt4sSK0Ew==}
@@ -2367,16 +2367,22 @@ packages:
     resolution: {integrity: sha512-9K2k72s4n7rV9s4bX0MyjbX9iBribvKZbBJKuEmTCZfeWJXs6Yh7bGpY4eoc7UufAjvpheBqwyZCOIPBvxCv0A==}
     peerDependencies:
       '@volar/language-service': ~2.4.0
+      typescript: '*'
     peerDependenciesMeta:
       '@volar/language-service':
+        optional: true
+      typescript:
         optional: true
 
   volar-service-typescript@0.0.71:
     resolution: {integrity: sha512-yTtM/BVT6hoyEYnDtaCyAtNhdNeS/mhTTABlBOdw3NNiRBUin3IznFJpgfjer4c6RYopiPjjQjc9VFhxVl1mLw==}
     peerDependencies:
       '@volar/language-service': ~2.4.0
+      typescript: '*'
     peerDependenciesMeta:
       '@volar/language-service':
+        optional: true
+      typescript:
         optional: true
 
   volar-service-yaml@0.0.71:
@@ -2647,8 +2653,8 @@ snapshots:
       volar-service-emmet: 0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))
       volar-service-html: 0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))
       volar-service-prettier: 0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))(prettier@3.10.1)
-      volar-service-typescript: 0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))
-      volar-service-typescript-twoslash-queries: 0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))
+      volar-service-typescript: 0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))(typescript@6.0.3)
+      volar-service-typescript-twoslash-queries: 0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))(typescript@6.0.3)
       volar-service-yaml: 0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))
       vscode-html-languageservice: 5.6.2
       vscode-uri: 3.2.0
@@ -2904,9 +2910,9 @@ snapshots:
 
   '@fontsource/alegreya-sans-sc@5.3.1': {}
 
-  '@fontsource/iosevka@5.3.1': {}
-
   '@fontsource/marcellus@5.3.1': {}
+
+  '@fontsource/monaspace-argon@5.3.1': {}
 
   '@fontsource/unbounded@5.3.1': {}
 
@@ -5199,13 +5205,14 @@ snapshots:
       '@volar/language-service': 2.4.31(typescript@6.0.3)
       prettier: 3.10.1
 
-  volar-service-typescript-twoslash-queries@0.0.71(@volar/language-service@2.4.31(typescript@6.0.3)):
+  volar-service-typescript-twoslash-queries@0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))(typescript@6.0.3):
     dependencies:
       vscode-uri: 3.2.0
     optionalDependencies:
       '@volar/language-service': 2.4.31(typescript@6.0.3)
+      typescript: 6.0.3
 
-  volar-service-typescript@0.0.71(@volar/language-service@2.4.31(typescript@6.0.3)):
+  volar-service-typescript@0.0.71(@volar/language-service@2.4.31(typescript@6.0.3))(typescript@6.0.3):
     dependencies:
       path-browserify: 1.0.1
       semver: 7.8.6
@@ -5215,6 +5222,7 @@ snapshots:
       vscode-uri: 3.2.0
     optionalDependencies:
       '@volar/language-service': 2.4.31(typescript@6.0.3)
+      typescript: 6.0.3
 
   volar-service-yaml@0.0.71(@volar/language-service@2.4.31(typescript@6.0.3)):
     dependencies:

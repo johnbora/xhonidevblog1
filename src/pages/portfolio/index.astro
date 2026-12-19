@@ -6,6 +6,13 @@ import { getProjects } from '@/lib/projects';
 
 const [projects, companies] = await Promise.all([getProjects(), getCompanies()]);
 const companyMap = new Map(companies.map((c) => [c.id, c]));
+// One continuous sheet. Each category opens with a merged header row.
+const groups = PROJECT_PILLARS.map((pillar, i) => ({
+  pillar,
+  hue: i,
+  rows: projects.filter((p) => p.data.pillar === pillar.id),
+})).filter((g) => g.rows.length > 0);
+const COLS = 5;
 ---
 
 <BaseLayout
@@ -13,94 +20,190 @@ const companyMap = new Map(companies.map((c) => [c.id, c]));
   breadcrumb="/03_LEDGER/SYSTEMS.TBL"
   headProps={{
     title: 'System Ledger',
-    description: 'Verified engineered systems: MCP servers, production web systems, CAD/3D pipelines, and cloud infrastructure.',
+    description: 'Working systems for each business: AI tools, websites and operations, and 3D work.',
     image: '/og/portfolio.png',
   }}
 >
   <header class="head-bar">
     <div>
-      <div class="kicker">03_LEDGER // ENGINEERED SYSTEMS</div>
+      <div class="kicker">03_LEDGER</div>
       <h1>System Ledger ({projects.length})</h1>
     </div>
-
-    <div class="filter-bar mono" role="toolbar" aria-label="Filter projects by pillar">
-      <button type="button" class="btn is-active" data-filter="all" aria-pressed="true">ALL ({projects.length})</button>
-      {PROJECT_PILLARS.map((pillar) => {
-        const count = projects.filter((p) => p.data.pillar === pillar.id).length;
-        return (
-          <button type="button" class="btn" data-filter={pillar.id} aria-pressed="false">
-            {pillar.short} ({count})
-          </button>
-        );
-      })}
-    </div>
+    <nav class="jump mono" aria-label="Categories">
+      {groups.map((g) => (
+        <a class="btn" href={`#cat-${g.pillar.id}`}>{g.pillar.label} ({g.rows.length})</a>
+      ))}
+    </nav>
   </header>
 
-  <div class="table-wrap">
-    <table class="ledger-tbl" id="ledger-tbl">
-      <thead>
-        <tr class="mono">
-          <th>DOC</th>
-          <th>SYSTEM</th>
-          <th>COMPANY</th>
-          <th>YEAR</th>
-          <th>PILLAR</th>
-          <th>SUMMARY</th>
-          <th>ACTION</th>
-        </tr>
-      </thead>
-      <tbody>
-        {projects.map((p) => {
-          const pillarObj = PROJECT_PILLARS.find((x) => x.id === p.data.pillar);
-          const comp = p.data.company ? companyMap.get(p.data.company) : undefined;
-          return (
-            <tr data-pillar={p.data.pillar}>
-              <td class="mono muted">{p.data.docCode ?? String(p.data.order).padStart(2, '0')}</td>
-              <td class="name-col">
-                <a href={`/portfolio/${p.id}/`}>{p.data.title}</a>
-                <div class="stack mono">{p.data.stack.join(' · ')}</div>
-              </td>
-              <td class="mono comp-col">
-                {comp ? <a href={`/experience/#${comp.id}`}>{comp.data.name}</a> : <span class="muted">—</span>}
-              </td>
-              <td class="mono muted">{p.data.year}</td>
-              <td class="mono"><span class="tag">{pillarObj?.short ?? p.data.pillar}</span></td>
-              <td class="proof-col">{p.data.impact ?? p.data.description}</td>
-              <td class="mono act-col">
-                <a href={`/portfolio/${p.id}/`}>DOSSIER</a>
-                {p.data.specimenId && <a href={`/?spec=${p.data.specimenId}`} class="spec-a">[MOUNT]</a>}
-                {p.data.url && (
-                  <a href={p.data.url} data-preview-url={p.data.url} data-preview-title={p.data.title} class="live-a">PREVIEW ↗</a>
-                )}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
+  <div class="sheet-wrap">
+    <table class="sheet" id="ledger-tbl">
+      <colgroup>
+        <col class="c-doc" />
+        <col class="c-name" />
+        <col class="c-comp" />
+        <col class="c-year" />
+        <col class="c-sum" />
+      </colgroup>
+      {groups.map((g, gi) => (
+        <tbody data-pillar={g.pillar.id}>
+          <tr class="cat-row" id={`cat-${g.pillar.id}`}>
+            <th colspan={COLS} scope="colgroup" class="cat-cell">
+              <canvas class="fluid" data-hue={g.hue} aria-hidden="true"></canvas>
+              <span class="cat-word">{g.pillar.label}</span>
+              <span class="cat-count mono">{String(gi + 1).padStart(2, '0')} · {g.rows.length} {g.rows.length === 1 ? 'item' : 'items'}</span>
+            </th>
+          </tr>
+          <tr class="col-row mono" aria-hidden={gi > 0 ? 'true' : undefined}>
+            <th scope="col">DOC</th>
+            <th scope="col">SYSTEM</th>
+            <th scope="col">COMPANY</th>
+            <th scope="col">YEAR</th>
+            <th scope="col">WHAT IT DOES</th>
+          </tr>
+          {g.rows.map((p) => {
+            const comp = p.data.company ? companyMap.get(p.data.company) : undefined;
+            return (
+              <tr class="item-row" data-href={`/portfolio/${p.id}/`}>
+                <td class="mono muted">{p.data.docCode ?? String(p.data.order).padStart(2, '0')}</td>
+                <td class="name-col">
+                  <a href={`/portfolio/${p.id}/`}>{p.data.title}</a>
+                  {p.data.subtitle && <div class="sub">{p.data.subtitle}</div>}
+                </td>
+                <td class="mono comp-col">{comp ? comp.data.name : '—'}</td>
+                <td class="mono muted">{p.data.year}</td>
+                <td class="sum-col">{p.data.impact ?? p.data.description}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      ))}
     </table>
   </div>
 </BaseLayout>
 
 <script>
-  import { playKey } from '@/lib/kinetic';
-
-  const btns = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
-  const rows = [...document.querySelectorAll<HTMLTableRowElement>('#ledger-tbl tbody tr')];
-
-  btns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      playKey();
-      const target = btn.dataset.filter || 'all';
-      btns.forEach((b) => {
-        const on = b === btn;
-        b.classList.toggle('is-active', on);
-        b.setAttribute('aria-pressed', String(on));
-      });
-      rows.forEach((r) => {
-        r.hidden = target !== 'all' && r.dataset.pillar !== target;
-      });
+  // Whole row opens the dossier; the title link stays the real, focusable link.
+  document.querySelectorAll<HTMLTableRowElement>('.item-row').forEach((row) => {
+    row.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('a')) return;
+      const href = row.dataset.href;
+      if (href) window.location.href = href;
     });
   });
+
+  // Fluid field behind each category header: domain-warped noise, drawn only
+  // while the header is on screen. One still frame under reduced motion.
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`;
+  const FRAG = `precision mediump float;
+uniform vec2 uRes; uniform float uT; uniform float uHue; uniform vec2 uPtr; uniform float uPtrOn;
+float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
+  return mix(mix(h(i), h(i+vec2(1,0)), u.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), u.x), u.y); }
+float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ v += a*n(p); p = p*2.03 + 7.1; a *= 0.5; } return v; }
+void main(){
+  vec2 uv = gl_FragCoord.xy / uRes; vec2 p = uv * vec2(uRes.x/uRes.y, 1.0) * 1.6;
+  float t = uT * 0.06;
+  vec2 d = p - uPtr * vec2(uRes.x/uRes.y, 1.0) * 1.6;
+  float swirl = uPtrOn * 0.55 * exp(-dot(d, d) * 3.0);
+  p += swirl * vec2(-d.y, d.x);
+  vec2 q = vec2(fbm(p + vec2(0.0, t)), fbm(p + vec2(5.2, -t*0.8)));
+  vec2 r = vec2(fbm(p + 3.2*q + vec2(1.7, 9.2) + t*0.7), fbm(p + 3.2*q + vec2(8.3, 2.8) - t*0.5));
+  float f = fbm(p + 3.0*r);
+  vec3 ground = vec3(0.043, 0.047, 0.055);
+  vec3 cyan = vec3(0.373, 0.827, 0.953);
+  vec3 violet = vec3(0.545, 0.486, 0.965);
+  vec3 teal = vec3(0.102, 0.639, 0.639);
+  vec3 a = uHue < 0.5 ? cyan : (uHue < 1.5 ? teal : violet);
+  vec3 b = uHue < 0.5 ? violet : (uHue < 1.5 ? cyan : cyan);
+  vec3 col = mix(ground, a * 0.55, smoothstep(0.25, 0.95, f));
+  col = mix(col, b * 0.6, smoothstep(0.35, 1.0, length(r)) * 0.55);
+  col += vec3(0.9, 0.95, 1.0) * pow(smoothstep(0.62, 0.95, f), 3.0) * 0.18;
+  col *= 0.55 + 0.45 * smoothstep(0.0, 0.5, uv.y) * smoothstep(1.0, 0.45, uv.y);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+  type Field = { gl: WebGLRenderingContext; canvas: HTMLCanvasElement; u: Record<string, WebGLUniformLocation | null>; hue: number; on: boolean; ptr: [number, number]; ptrOn: number; ptrTarget: number };
+  const fields: Field[] = [];
+
+  function makeField(canvas: HTMLCanvasElement): Field | null {
+    const gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false, powerPreference: 'low-power' });
+    if (!gl) return null;
+    const sh = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const prog = gl.createProgram()!;
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const u: Field['u'] = {};
+    for (const k of ['uRes', 'uT', 'uHue', 'uPtr', 'uPtrOn']) u[k] = gl.getUniformLocation(prog, k);
+    const f: Field = { gl, canvas, u, hue: Number(canvas.dataset.hue || 0), on: false, ptr: [0.5, 0.5], ptrOn: 0, ptrTarget: 0 };
+    const cell = canvas.parentElement!;
+    cell.addEventListener('pointermove', (e) => {
+      const r = canvas.getBoundingClientRect();
+      f.ptr = [(e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height];
+      f.ptrTarget = 1;
+    });
+    cell.addEventListener('pointerleave', () => { f.ptrTarget = 0; });
+    return f;
+  }
+
+  function size(f: Field) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const w = Math.max(1, Math.round(f.canvas.clientWidth * dpr * 0.5));
+    const h = Math.max(1, Math.round(f.canvas.clientHeight * dpr * 0.5));
+    if (f.canvas.width !== w || f.canvas.height !== h) { f.canvas.width = w; f.canvas.height = h; f.gl.viewport(0, 0, w, h); }
+  }
+
+  function draw(f: Field, t: number) {
+    size(f);
+    const { gl, u } = f;
+    gl.uniform2f(u.uRes, f.canvas.width, f.canvas.height);
+    gl.uniform1f(u.uT, t);
+    gl.uniform1f(u.uHue, f.hue);
+    gl.uniform2f(u.uPtr, f.ptr[0], f.ptr[1]);
+    gl.uniform1f(u.uPtrOn, f.ptrOn);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  document.querySelectorAll<HTMLCanvasElement>('canvas.fluid').forEach((c, i) => {
+    const f = makeField(c);
+    if (!f) return;
+    fields.push(f);
+    draw(f, 11 + i * 7);
+  });
+
+  if (!reduced && fields.length) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        const f = fields.find((x) => x.canvas === en.target);
+        if (f) f.on = en.isIntersecting;
+      });
+    });
+    fields.forEach((f) => io.observe(f.canvas));
+    let last = performance.now();
+    const loop = (now: number) => {
+      requestAnimationFrame(loop);
+      if (document.hidden) { last = now; return; }
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const k = 1 - Math.exp(-6 * dt);
+      fields.forEach((f, i) => {
+        if (!f.on) return;
+        f.ptrOn += (f.ptrTarget - f.ptrOn) * k;
+        draw(f, now / 1000 + 11 + i * 7);
+      });
+    };
+    requestAnimationFrame(loop);
+  }
 </script>
 
 <style>
@@ -110,122 +213,203 @@ const companyMap = new Map(companies.map((c) => [c.id, c]));
     align-items: flex-end;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 14px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--border-strong);
+    margin-bottom: 16px;
   }
 
   h1 {
-    font-size: 20px;
+    font-size: clamp(24px, 2.6vw, 34px);
+    letter-spacing: -0.02em;
     margin-top: 4px;
   }
 
-  .filter-bar {
+  .jump {
     display: flex;
     flex-wrap: wrap;
     gap: 6px 18px;
   }
 
-  .table-wrap {
+  .sheet-wrap {
     overflow-x: auto;
     border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
+    border-radius: 14px;
     background: var(--bg-elevated);
-    backdrop-filter: blur(12px);
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.28), var(--rim-top);
   }
 
-  .ledger-tbl {
+  .sheet {
     width: 100%;
+    min-width: 760px;
     border-collapse: collapse;
-    font-size: 12.5px;
+    font-size: 15px;
   }
 
-  .ledger-tbl th,
-  .ledger-tbl td {
-    padding: 9px 10px;
+  .c-doc { width: 96px; }
+  .c-name { width: 40%; }
+  .c-comp { width: 170px; }
+  .c-year { width: 72px; }
+
+  .sheet td,
+  .col-row th {
+    padding: 18px 20px;
     text-align: left;
+    vertical-align: middle;
     border-bottom: 1px solid var(--border);
     border-right: 1px solid var(--border);
-    vertical-align: top;
   }
 
-  .ledger-tbl th:last-child,
-  .ledger-tbl td:last-child {
+  .sheet td:last-child,
+  .col-row th:last-child {
     border-right: 0;
   }
 
-  .ledger-tbl tbody tr:last-child td {
-    border-bottom: 0;
+  /* Merged category header: the fluid field fills the cell, the word sits on it. */
+  .cat-cell {
+    position: relative;
+    height: clamp(110px, 12vw, 170px);
+    padding: 0;
+    overflow: hidden;
+    text-align: left;
+    vertical-align: bottom;
+    border-bottom: 1px solid var(--border-strong);
   }
 
-  .ledger-tbl tbody tr[hidden] {
-    display: none;
+  .cat-row:not(:first-child) .cat-cell,
+  tbody + tbody .cat-cell {
+    border-top: 1px solid var(--border-strong);
   }
 
-  .ledger-tbl th {
-    font-size: 10px;
+  .fluid {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .cat-word {
+    position: relative;
+    display: block;
+    padding: 0 22px 16px;
+    font-family: var(--font-sans);
+    font-size: clamp(34px, 5.6vw, 84px);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+    text-shadow: 0 2px 30px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+  }
+
+  .cat-count {
+    position: absolute;
+    top: 14px;
+    right: 18px;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(233, 231, 225, 0.7);
+    pointer-events: none;
+  }
+
+  .col-row th {
+    font-size: 11px;
+    font-weight: 600;
     letter-spacing: 0.1em;
     color: var(--muted);
-    background: var(--bg);
+    background: rgba(0, 0, 0, 0.18);
   }
 
-  .ledger-tbl tbody tr:hover {
-    background: var(--surface);
+  .item-row {
+    cursor: pointer;
+    transition: background-color 0.18s var(--snap);
   }
 
-  .name-col {
-    min-width: 200px;
+  .item-row:hover {
+    background: rgba(95, 211, 243, 0.05);
   }
 
   .name-col a {
+    position: relative;
+    font-size: 17px;
     font-weight: 600;
+    letter-spacing: -0.01em;
     color: var(--ink);
     text-decoration: none;
+    background: var(--grad-run) left bottom / 0% 1px no-repeat;
+    transition: background-size 0.3s var(--snap);
   }
 
-  .stack {
-    font-size: 10.5px;
+  .item-row:hover .name-col a,
+  .name-col a:focus-visible {
+    background-size: 100% 1px;
+  }
+
+  .sub {
+    margin-top: 5px;
+    font-size: 14px;
     color: var(--muted);
-    margin-top: 3px;
   }
 
   .comp-col {
-    white-space: nowrap;
-    font-size: 11px;
-  }
-
-  .comp-col a {
-    color: var(--ink-secondary);
-    text-decoration: none;
-  }
-
-  .comp-col a:hover {
-    color: var(--accent);
-  }
-
-  .proof-col {
-    min-width: 240px;
+    font-size: 13px;
     color: var(--ink-secondary);
   }
 
-  .act-col {
-    white-space: nowrap;
-    font-size: 11px;
-    display: flex;
-    gap: 10px;
-  }
-
-  .act-col a {
-    text-decoration: none;
-  }
-
-  .spec-a,
-  .live-a {
-    color: var(--accent);
+  .sum-col {
+    font-size: 15.5px;
+    line-height: 1.45;
+    color: var(--ink);
   }
 
   .muted {
     color: var(--muted);
+  }
+
+  .sheet td.mono {
+    font-size: 12.5px;
+  }
+
+  /* Narrow screens: keep the sheet on screen. Drop company and year; the
+     summary moves under the title. */
+  @media (width <= 720px) {
+    .sheet {
+      min-width: 0;
+    }
+
+    .c-comp,
+    .c-year,
+    .sheet tr > :nth-child(3),
+    .sheet tr > :nth-child(4) {
+      display: none;
+    }
+
+    .c-doc {
+      width: 82px;
+    }
+
+    .sheet td:first-child {
+      white-space: nowrap;
+      font-size: 11px;
+    }
+
+    .sheet td,
+    .col-row th {
+      padding: 13px 12px;
+    }
+
+    .name-col a {
+      font-size: 15.5px;
+    }
+
+    .sub {
+      font-size: 13px;
+    }
+
+    .c-name {
+      width: auto;
+    }
+
+    .sheet tr > :nth-child(5):not(.cat-cell) {
+      display: none;
+    }
   }
 </style>

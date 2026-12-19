@@ -32,7 +32,7 @@ export const SPECIMENS = [
     code: 'RCD3',
     docNo: 'RCD-STD-003',
     rev: 'CAD',
-    label: 'Loudoun Deck S-1 CAD',
+    label: 'Loudoun Deck Planner',
     discipline: 'Architecture · RoseCloud',
     href: '/?spec=rcd3',
   },
@@ -57,10 +57,10 @@ export const SPECIMENS = [
 ] as const;
 
 export const PROJECT_PILLARS = [
-  { id: 'ai-mcp', label: 'AI & MCP Tooling', short: 'AI/MCP' },
-  { id: 'production', label: 'Production Web & Ops', short: 'PROD' },
-  { id: 'spatial-3d', label: '3D, WebGL & Spatial', short: '3D/CAD' },
-  { id: 'cloud-tooling', label: 'Cloud & Publishing Infra', short: 'INFRA' },
+  { id: 'ai-mcp', label: 'AI Tools', short: 'AI' },
+  { id: 'production', label: 'Websites & Operations', short: 'PROD' },
+  { id: 'spatial-3d', label: '3D & Spatial', short: '3D/CAD' },
+  { id: 'cloud-tooling', label: 'Cloud & Publishing', short: 'INFRA' },
 ] as const;
 
 export type PillarId = (typeof PROJECT_PILLARS)[number]['id'];
@@ -93,8 +93,8 @@ export const COMMANDS: { code: string; href: string; label: string; group: 'Expe
   { code: 'RCD', href: '/experience/#rosecloud-design', label: 'RoseCloud Design — Principal', group: 'Experience' },
   { code: 'ANT', href: '/experience/#antlerthorne', label: 'Antlerthorne — Co-Founder', group: 'Experience' },
   { code: 'INT', href: '/experience/#agency-interregnum', label: 'Agency Interregnum — Principal / R&D', group: 'Experience' },
-  { code: 'RCD3', href: '/?spec=rcd3', label: 'Loudoun Deck S-1 CAD Planner', group: 'Specimens' },
-  { code: '3D', href: '/?spec=3d', label: 'Three.js GLB / Shader Pass Viewport', group: 'Specimens' },
+  { code: 'RCD3', href: '/?spec=rcd3', label: 'Loudoun Deck Planner', group: 'Specimens' },
+  { code: '3D', href: '/?spec=3d', label: '3D Model Viewer', group: 'Specimens' },
   { code: 'TERM', href: '/?spec=term', label: 'Switchgear & Reduced Quote Terminal', group: 'Specimens' },
   { code: 'HOME', href: '/', label: 'Specialist Workbench', group: 'Navigation' },
   { code: 'WORK', href: '/portfolio/', label: 'System Ledger', group: 'Navigation' },

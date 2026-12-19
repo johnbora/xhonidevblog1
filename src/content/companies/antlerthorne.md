@@ -4,7 +4,7 @@ code: "ANT"
 role: "Co-Founder"
 industry: "Stationery, Brand & Commerce"
 stage: "ROLLOUT"
-summary: "Co-founded stationery and lifestyle brand covering entity formation, brand identity direction, vendor/manufacturing coordination, multi-channel catalog feeds (direct web, Etsy, Instagram Shop, TikTok Shop), and launch storefront engineering."
+summary: "Stationery and lifestyle brand: company formation, brand identity, manufacturing, and catalogs for the brand's own store, Etsy, Instagram Shop and TikTok Shop."
 plannedDomain: "antlerthorne.com"
 liveUrl: "https://antlerthorne.com"
 systems: []
@@ -12,8 +12,8 @@ specimens: []
 order: 5
 ---
 
-## Operating Scope
+## Operating scope
 
-- **Brand & Product Execution:** Managed full identity direction (brand manual, stationery systems, custom packaging specs) and catalog architecture for multi-channel physical goods.
-- **Multi-Channel Commerce:** Prepared direct-to-consumer launch page infrastructure with waitlist persistence alongside marketplace feeds and fulfillment workflows.
-- **Gradual Rollout:** Domain `antlerthorne.com` is provisioned and protected/staged as the 2027 collection moves toward open launch.
+- **Brand and product:** brand manual, stationery line and custom packaging.
+- **Sales channels:** the brand's own store with a waitlist, plus Etsy, Instagram Shop and TikTok Shop catalogs and fulfilment.
+- **Launch:** the 2027 collection opens on antlerthorne.com.

@@ -65,7 +65,7 @@ export const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'Keywords, for example "OneNote MCP" or "real estate".' },
+        query: { type: 'string', description: 'Keywords, for example "OneNote" or "real estate".' },
         limit: { type: 'integer', minimum: 1, maximum: 20, description: 'Maximum results. Default 5.' },
       },
       required: ['query'],

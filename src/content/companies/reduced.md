@@ -4,7 +4,7 @@ code: "RED"
 role: "Operations & Systems Partner"
 industry: "Hauling & Field Service Operations"
 stage: "OPERATING"
-summary: "Field-service hauling and junk removal operation pairing physical truck/crew workflows with a custom photo-quote intake frontend, Neon Postgres / Notion operational pipelines, and zero-dependency OneNote MCP tooling."
+summary: "Hauling and junk removal company. Trucks and crews on the ground; a photo quote form, job and pricing records, and a OneNote assistant behind them."
 plannedDomain: "reducedva.com"
 liveUrl: "https://reducedva.com"
 secondaryUrl: "https://reduced-site-one.vercel.app"
@@ -14,8 +14,8 @@ specimens: ["term"]
 order: 3
 ---
 
-## Operating Scope
+## Operating scope
 
-- **Field-Service Architecture:** Translates truck load fractions, stair carry surcharges, haul distance, disposal fees, and crew dispatch rules into deterministic pricing and operational procedures.
-- **Data & Integration Stack:** Operates a structured rulebook beside live Notion / Neon Postgres (`PL/pgSQL`) tables, serverless photo-quote intake endpoints, and a custom **zero-dependency Node.js OneNote MCP server** for safe surgical `#data-id` notebook automation.
-- **Visual R&D:** Houses an isolated R&D suite covering WebGPU water studies and interactive canvas tooling.
+- **Pricing rules:** truck load fraction, stair carry, haul distance, disposal fees and crew dispatch, written as fixed rules that give the same price every time.
+- **Records:** a rulebook alongside a Postgres database and a Notion workspace. Quote requests with photos come straight in from the website. A OneNote assistant edits the field notebooks one block at a time.
+- **Visual studies:** water and surface shading experiments and canvas tools for the brand.
