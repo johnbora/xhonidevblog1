@@ -9,6 +9,9 @@
 import { routeAgentRequest } from './src/lib/agent/router.ts';
 
 export const config = {
+  // Edge runtime: Vercel bundles edge middleware with all of its imports.
+  // The Node runtime loads middleware unbundled and cannot resolve the .ts imports.
+  runtime: 'edge',
   // Skip static assets: build chunks, fonts and any path with a file extension.
   matcher: ['/((?!_astro/|fonts/|.*\\..*).*)'],
 };
