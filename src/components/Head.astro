@@ -23,7 +23,8 @@ const { title = SITE_BRAND, description = SITE_DESCRIPTION, image, jsonLd } = As
 const fullTitle = title === SITE_BRAND ? SITE_BRAND : `${title} · ${SITE_BRAND}`;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 // Every page directory has a Markdown twin written at build time.
-const markdownURL = Astro.url.pathname.endsWith('/') ? new URL('index.md', canonicalURL) : undefined;
+const markdownURL =
+  Astro.url.pathname.endsWith('/') && !Astro.url.pathname.startsWith('/404') ? new URL('index.md', canonicalURL) : undefined;
 ---
 
 <head>

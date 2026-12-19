@@ -296,6 +296,13 @@ function htmlFiles(dir: string): string[] {
 }
 
 describe('build output', { skip: !hasDist && 'run pnpm build first' }, () => {
+  it('advertises a Markdown alternate only where one exists', () => {
+    const notFound = readFileSync(join(DIST, '404.html'), 'utf8');
+    assert.doesNotMatch(notFound, /type="text\/markdown"/);
+    const about = readFileSync(join(DIST, 'about', 'index.html'), 'utf8');
+    assert.match(about, /<link rel="alternate" type="text\/markdown" href="https:\/\/xhonibora\.com\/about\/index\.md">/);
+  });
+
   it('writes a Markdown twin for every page', () => {
     for (const file of htmlFiles(DIST)) {
       const md = file.replace(/index\.html$/, 'index.md');
