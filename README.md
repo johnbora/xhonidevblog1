@@ -10,7 +10,7 @@ Forward Deployed Engineer portfolio, proof-of-work project ledger, engineering w
   - `XB-3D-001` — Lazy-loaded Three.js GLB & shader pass inspector (`bora-mark.glb` + procedural Watch-Town pearlescent calibre, `PBR` / `WIREFRAME` / `NORMALS` / `CLAY` passes + live FPS/tris/camera HUD).
   - `CC-OPS-005` — ChubbyCherry clickable switchgear interlock bus + Reduced field-ops quote calculator + live tcode CLI.
 - **Visual Media Archive (`/journal/`):** Strictly real studio renders, VFX lookdev plates, `.mp4`/`.webm` turntables, and zero-bloat YouTube/X embeds via `astro-embed` (zero placeholder boxes).
-- **Obsidian → Astro Pipeline (`pnpm vault:publish`):** Syncs ready/published notes (including 3,500–5,000 word Proof-of-Work essays & Two-Letter Cipher Ring series) from `C:\Users\xhoni\Vaults\regnum-os\20_Ventures\XhoniBora_Blog` with 17 unit tests (`pnpm test`).
+- **Obsidian → Astro Pipeline (`pnpm vault:publish`):** Syncs ready/published notes (including 3,500–5,000 word Proof-of-Work essays & Two-Letter Cipher Ring series) from `C:\Users\xhoni\HQ\20_Vaults\regnum-os\20_Ventures\XhoniBora_Blog` with 17 unit tests (`pnpm test`).
 
 ## Commands
 

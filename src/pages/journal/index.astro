@@ -121,12 +121,19 @@ const kinds = ['render', 'video', 'study', 'photo', 'embed'] as const;
     display: flex;
     flex-direction: column;
     border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
     background: var(--bg-elevated);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.28), var(--rim-top);
+    overflow: hidden;
     text-decoration: none;
+    transition: border-color 0.28s var(--snap), box-shadow 0.34s var(--snap), transform 0.28s var(--snap);
   }
 
   .plate-card:hover {
-    border-color: var(--accent);
+    border-color: rgba(95, 211, 243, 0.5);
+    box-shadow: 0 20px 54px rgba(0, 0, 0, 0.38), 0 0 32px rgba(95, 211, 243, 0.12);
+    transform: translateY(-2px);
   }
 
   .plate-frame {

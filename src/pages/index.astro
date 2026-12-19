@@ -1,269 +1,403 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import NavShowcase from '@/components/NavShowcase.astro';
+import SplashRingsPortal, { type RingDef } from '@/components/SplashRingsPortal.astro';
 import LoudounDeckCad from '@/components/specimens/LoudounDeckCad.astro';
 import ThreeViewport from '@/components/specimens/ThreeViewport.astro';
 import SwitchgearTerminal from '@/components/specimens/SwitchgearTerminal.astro';
-import { PROJECT_PILLARS, SITE_BRAND, SITE_DESCRIPTION, SPECIMENS } from '@/consts';
-import { formatMonth } from '@/lib/date';
+import linkGroups from '@/data/links.json';
+import { PROJECT_PILLARS, SITE_BRAND, SITE_DESCRIPTION, SPECIMENS, TRACKS } from '@/consts';
+import { formatMonth, formatStamp } from '@/lib/date';
 import { getCompanies } from '@/lib/companies';
 import { getProjects } from '@/lib/projects';
 import { getNotes } from '@/lib/notes';
+import { getJournalEntries } from '@/lib/journal';
 
-const [companies, projects, notes] = await Promise.all([getCompanies(), getProjects(), getNotes()]);
+const [companies, projects, notes, rawJournal] = await Promise.all([
+  getCompanies(),
+  getProjects(),
+  getNotes(),
+  getJournalEntries(),
+]);
+
+const journal = rawJournal.filter((e) => Boolean(e.data.image || e.data.video || e.data.youtubeId || e.data.tweetUrl));
 const companyMap = new Map(companies.map((c) => [c.id, c]));
+
+const rings: RingDef[] = [
+  {
+    id: 'work',
+    num: '01',
+    label: 'My Work',
+    sub: `${projects.length} engineered systems & architecture dossiers`,
+    href: '/portfolio/',
+    countLabel: `${projects.length} SYSTEMS`,
+  },
+  {
+    id: 'experience',
+    num: '02',
+    label: "Where I've Been",
+    sub: `${companies.length} companies & active operating roles`,
+    href: '/experience/',
+    countLabel: `${companies.length} COMPANIES`,
+  },
+  {
+    id: 'specimens',
+    num: '03',
+    label: 'Specimens',
+    sub: 'Live CAD planner, 3D inspector & quote terminal',
+    href: '/?spec=rcd3',
+    countLabel: `${SPECIMENS.length} LIVE TOOLS`,
+  },
+  {
+    id: 'media',
+    num: '04',
+    label: 'Media Archive',
+    sub: `${journal.length} 3D renders, shaders & visual plates`,
+    href: '/journal/',
+    countLabel: `${journal.length} PLATES`,
+  },
+  {
+    id: 'devops',
+    num: '05',
+    label: 'DevOps & Endpoints',
+    sub: `${TRACKS.length} infrastructure tracks & live deployments`,
+    href: '/tracks/',
+    countLabel: `${TRACKS.length} TRACKS`,
+  },
+  {
+    id: 'writing',
+    num: '06',
+    label: 'Journal',
+    sub: notes.length > 0 ? `${notes.length} essays & engineering notes` : 'Engineering essays & notes',
+    href: '/notes/',
+    countLabel: notes.length > 0 ? `${notes.length} ENTRIES` : 'FORTHCOMING',
+  },
+];
 ---
 
-<BaseLayout title={SITE_BRAND} breadcrumb="/01_EXPERIENCE + 02_SPECIMENS" headProps={{ title: SITE_BRAND, description: SITE_DESCRIPTION, image: '/og/index.png' }}>
-  <!-- CALM ABOVE-THE-FOLD BRIEFING / STOP BEFORE THE WORKBENCH -->
-  <section class="landing-gate" aria-label="Introduction">
-    <div class="lg-inner">
-      <div class="lg-kicker mono">
-        <span class="lg-bar" aria-hidden="true"></span>
-        <span>FOUNDER &amp; OPERATIONS ENGINEER</span>
-      </div>
-
-      <h1 class="lg-headline">I build and run the operating systems behind real businesses.</h1>
-
-      <p class="lg-lead">
-        Owner and operator across hearth services, real estate, hauling ops, design studios, and commerce. I design the field workflows, internal software, AI tooling, and 3D interfaces those companies rely on—and keep live, inspectable pieces of them inside the workbench below.
-      </p>
-
-      <div class="lg-actions">
-        <a class="btn btn-primary lg-cta" href="#workbench" data-enter-wb>Enter the workbench ↓</a>
-        <a class="btn lg-cta" href="/experience/">Where I've been →</a>
-        <a class="btn lg-cta" href="/portfolio/">System ledger</a>
-      </div>
-
-      <div class="lg-map" aria-label="What is inside the workbench">
-        <a class="lg-map-item" href="#exp-strip">
-          <span class="lg-num mono">01</span>
-          <span class="lg-map-title">Operating record</span>
-          <span class="lg-map-desc">{companies.length} companies and the roles I hold in each.</span>
-        </a>
-        <a class="lg-map-item" href="#xb-cart-stage">
-          <span class="lg-num mono">02</span>
-          <span class="lg-map-title">Interactive specimens</span>
-          <span class="lg-map-desc">Live CAD framing planner, 3D viewport, and quote terminal.</span>
-        </a>
-        <a class="lg-map-item" href="#system-ledger">
-          <span class="lg-num mono">03</span>
-          <span class="lg-map-title">System ledger</span>
-          <span class="lg-map-desc">{projects.length} engineered systems mapped back to their company.</span>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- SPLIT NAVIGATION SHOWCASE BEFORE WORKBENCH & PROJECTS -->
-  <NavShowcase companyCount={companies.length} projectCount={projects.length} />
-
-  <!-- WORKBENCH STARTS RIGHT UNDER THE FOLD -->
-  <div id="workbench" class="wb-anchor">
-  <!-- COMPACT "WHERE I'VE BEEN" HORIZONTAL COMPANY STRIP -->
-  <section id="exp-strip" class="exp-strip-sec" aria-label="Where I've Been — Companies">
-    <div class="sec-bar mono">
-      <span>01_EXPERIENCE // WHERE I'VE BEEN ({companies.length} COMPANIES)</span>
-      <a href="/experience/">FULL OPERATING RECORD &rarr;</a>
-    </div>
-    <div class="exp-strip">
-      {companies.map((c) => (
-        <a class={`exp-tile et-brand-${c.id}`} href={`/experience/#${c.id}`}>
-          <div class="et-top mono">
-            <span class="et-code">{c.data.code}</span>
-            <span class="et-stage">{c.data.stage}</span>
-          </div>
-          <div class={`et-name brand-name-${c.id}`}>{c.data.name}</div>
-          <div class="et-role">{c.data.role}</div>
-          <div class="et-ind mono">{c.data.industry}</div>
-        </a>
-      ))}
-    </div>
-  </section>
-
-  <!-- KINETIC SPECIMEN CARTRIDGE BAY -->
-  <section class="cartridge-bay" aria-label="Interactive system specimens">
-    <div class="sec-bar mono">
-      <span>02_SPECIMENS // INTERACTIVE SYSTEMS IN-FORM</span>
-      <span class="muted">CLICK TABS OR TYPE /nRCD3 · /n3D · /nTERM</span>
-    </div>
-    <div class="cart-tabs mono" role="tablist" aria-label="Mountable specimens">
-      {SPECIMENS.map((s, i) => (
-        <button
-          type="button"
-          role="tab"
-          class:list={['cart-tab', { 'is-mounted': i === 0 }]}
-          data-spec-tab={s.id}
-          aria-selected={i === 0 ? 'true' : 'false'}
-        >
-          <span class="ct-top">
-            <span class="ct-code">[{s.code}]</span>
-            <span class="ct-rev">{s.rev}</span>
-          </span>
-          <span class="ct-title">{s.label}</span>
-          <span class="ct-sub">{s.discipline}</span>
-        </button>
-      ))}
-    </div>
-
-    <div class="cart-stage" id="xb-cart-stage">
-      <div class="cart-slot" data-spec-panel="rcd3">
-        <LoudounDeckCad />
-      </div>
-      <div class="cart-slot" data-spec-panel="3d" hidden>
-        <ThreeViewport />
-      </div>
-      <div class="cart-slot" data-spec-panel="term" hidden>
-        <SwitchgearTerminal />
-      </div>
-    </div>
-  </section>
-
-  <!-- RAZOR-DENSE SYSTEM LEDGER TABLE -->
-  <section id="system-ledger" class="ledger-sec">
-    <div class="sec-bar mono">
-      <span>03_LEDGER // ENGINEERED SYSTEMS ({projects.length})</span>
-      <a href="/portfolio/">FILTERED VIEW &rarr;</a>
-    </div>
-
-    <div class="table-wrap">
-      <table class="ledger-tbl">
-        <thead>
-          <tr class="mono">
-            <th>DOC</th>
-            <th>SYSTEM</th>
-            <th>COMPANY</th>
-            <th>DOMAIN</th>
-            <th>SUMMARY</th>
-            <th>ENDPOINT</th>
-          </tr>
-        </thead>
-        <tbody>
-          {projects.map((p) => {
-            const pillarObj = PROJECT_PILLARS.find((x) => x.id === p.data.pillar);
-            const comp = p.data.company ? companyMap.get(p.data.company) : undefined;
+<BaseLayout
+  title={SITE_BRAND}
+  splashMode={true}
+  headProps={{ title: SITE_BRAND, description: SITE_DESCRIPTION, image: '/og/index.png' }}
+>
+  <SplashRingsPortal rings={rings}>
+    <!-- RING 01 LENS: MY WORK (SYSTEM LEDGER) -->
+    <div slot="work" class="lens-sec">
+      <header class="lens-head">
+        <div>
+          <div class="kicker">01 // MY WORK</div>
+          <h2>System Ledger ({projects.length})</h2>
+          <p class="lens-sub">Production operating systems, MCP tooling, 3D pipelines, and client infrastructure mapped back to each business.</p>
+        </div>
+        <div class="lens-filters mono" role="toolbar" aria-label="Filter work by domain">
+          <button type="button" class="btn is-active" data-lfilter="all" aria-pressed="true">ALL ({projects.length})</button>
+          {PROJECT_PILLARS.map((pillar) => {
+            const count = projects.filter((p) => p.data.pillar === pillar.id).length;
             return (
-              <tr>
-                <td class="mono muted">{p.data.docCode ?? String(p.data.order).padStart(2, '0')}</td>
-                <td class="proj-cell">
-                  <a href={`/portfolio/${p.id}/`}>{p.data.title}</a>
-                  <span class="proj-stack mono">{p.data.stack.slice(0, 4).join(' · ')}</span>
-                </td>
-                <td class="mono comp-cell">
-                  {comp ? <a href={`/experience/#${comp.id}`}>{comp.data.name}</a> : <span class="muted">—</span>}
-                </td>
-                <td class="mono muted">{pillarObj?.short ?? p.data.pillar}</td>
-                <td class="proof-cell">{p.data.impact ?? p.data.description}</td>
-                <td class="mono ep-cell">
-                  {p.data.specimenId ? (
-                    <button type="button" class="inline-cmd" data-jump-spec={p.data.specimenId}>[MOUNT]</button>
-                  ) : null}
-                  {p.data.url ? (
-                    <a
-                      href={p.data.url}
-                      data-preview-url={p.data.url}
-                      data-preview-title={p.data.title}
-                    >
-                      PREVIEW ↗
-                    </a>
-                  ) : p.data.repo ? (
-                    <a href={p.data.repo} target="_blank" rel="noopener noreferrer">REPO ↗</a>
-                  ) : (
-                    <a href={`/portfolio/${p.id}/`}>DOSSIER &rarr;</a>
-                  )}
-                </td>
-              </tr>
+              <button type="button" class="btn" data-lfilter={pillar.id} aria-pressed="false">
+                {pillar.short} ({count})
+              </button>
             );
           })}
-        </tbody>
-      </table>
-    </div>
-  </section>
+        </div>
+      </header>
 
-  <!-- COMPACT WRITING & CIPHER INDEX -->
-  <section class="notes-sec">
-    <div class="sec-bar mono">
-      <span>04_WRITING // ESSAYS &amp; NOTES</span>
-      <a href="/notes/">OPEN INDEX &rarr;</a>
+      <div class="lens-table-wrap">
+        <table class="lens-tbl" id="xb-lens-ledger">
+          <thead>
+            <tr class="mono">
+              <th>DOC</th>
+              <th>SYSTEM</th>
+              <th>COMPANY</th>
+              <th>DOMAIN</th>
+              <th>SUMMARY</th>
+              <th>ACTION</th>
+            </tr>
+          </thead>
+          <tbody>
+            {projects.map((p) => {
+              const pillarObj = PROJECT_PILLARS.find((x) => x.id === p.data.pillar);
+              const comp = p.data.company ? companyMap.get(p.data.company) : undefined;
+              return (
+                <tr data-lpillar={p.data.pillar}>
+                  <td class="mono muted">{p.data.docCode ?? String(p.data.order).padStart(2, '0')}</td>
+                  <td class="lt-name">
+                    <a href={`/portfolio/${p.id}/`}>{p.data.title}</a>
+                    <span class="lt-stack mono">{p.data.stack.slice(0, 4).join(' · ')}</span>
+                  </td>
+                  <td class="mono lt-comp">
+                    {comp ? <a href={`/experience/#${comp.id}`}>{comp.data.name}</a> : <span class="muted">—</span>}
+                  </td>
+                  <td class="mono muted">{pillarObj?.short ?? p.data.pillar}</td>
+                  <td class="lt-proof">{p.data.impact ?? p.data.description}</td>
+                  <td class="mono lt-act">
+                    {p.data.specimenId ? (
+                      <button type="button" class="inline-cmd" data-jump-spec={p.data.specimenId}>[MOUNT]</button>
+                    ) : null}
+                    {p.data.url ? (
+                      <a href={p.data.url} data-preview-url={p.data.url} data-preview-title={p.data.title}>PREVIEW ↗</a>
+                    ) : (
+                      <a href={`/portfolio/${p.id}/`}>DOSSIER →</a>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
-    {notes.length > 0 ? (
-      <ol class="notes-tbl">
-        {notes.map((n) => (
-          <li>
-            <a href={`/notes/${n.id}/`}>
-              <span class="mono muted">{formatMonth(n.data.pubDate)}</span>
-              <span class="mono tag">{n.data.cipherBigram ? `${n.data.cipherSeries}:${n.data.cipherBigram}` : (n.data.kicker ?? 'NOTE')}</span>
-              <span class="nt-title">{n.data.title}</span>
+
+    <!-- RING 02 LENS: WHERE I'VE BEEN (OPERATING RECORD) -->
+    <div slot="experience" class="lens-sec">
+      <header class="lens-head">
+        <div>
+          <div class="kicker">02 // OPERATING RECORD</div>
+          <h2>Where I've Been ({companies.length} Companies)</h2>
+          <p class="lens-sub">Owner, operator, broker, and principal across physical trades, real estate, studios, and commerce.</p>
+        </div>
+        <a class="btn" href="/experience/">Full operating sheets →</a>
+      </header>
+
+      <div class="exp-cards">
+        {companies.map((c) => {
+          const brandClass =
+            c.id === 'reduced'
+              ? 'ec-reduced'
+              : c.id === 'rosecloud-design'
+                ? 'ec-rosecloud'
+                : c.id === 'antlerthorne'
+                  ? 'ec-antlerthorne'
+                  : '';
+          return (
+            <a class:list={['exp-card', brandClass]} href={`/experience/#${c.id}`}>
+              {c.id === 'reduced' && <div class="ec-red-stripe" aria-hidden="true"></div>}
+              <div class="ec-top mono">
+                <span class="ec-code">{c.data.code}</span>
+                <span class="ec-stage">{c.data.stage}</span>
+              </div>
+              <div class="ec-brand-row">
+                {c.id === 'reduced' && (
+                  <img src="/brands/reduced/shell-r-pearl.svg" alt="" width="24" height="24" />
+                )}
+                {c.id === 'rosecloud-design' && (
+                  <img src="/brands/rosecloud/rcd-crest-bone.png" alt="" class="ec-rcd-crest" />
+                )}
+                <h3 class={`brand-name-${c.id}`}>{c.data.name}</h3>
+              </div>
+              <div class="ec-role">{c.data.role}</div>
+              <p class="ec-sum">{c.data.summary}</p>
+              <div class="ec-foot mono">
+                <span>{c.data.industry}</span>
+                <span>OPEN SHEET →</span>
+              </div>
             </a>
-          </li>
+          );
+        })}
+      </div>
+    </div>
+
+    <!-- RING 03 LENS: SPECIMENS (INTERACTIVE WORKBENCH) -->
+    <div slot="specimens" class="lens-sec">
+      <header class="lens-head">
+        <div>
+          <div class="kicker">03 // INTERACTIVE SPECIMENS</div>
+          <h2>Live Systems In-Form</h2>
+          <p class="lens-sub">Inspectable CAD framing planner, real-time 3D viewport with render passes, and hauling quote calculator.</p>
+        </div>
+      </header>
+
+      <div class="cart-tabs mono" role="tablist" aria-label="Mountable specimens">
+        {SPECIMENS.map((s, i) => (
+          <button
+            type="button"
+            role="tab"
+            class:list={['cart-tab', { 'is-mounted': i === 0 }]}
+            data-spec-tab={s.id}
+            aria-selected={i === 0 ? 'true' : 'false'}
+          >
+            <span class="ct-top">
+              <span class="ct-code">[{s.code}]</span>
+              <span class="ct-rev">{s.rev}</span>
+            </span>
+            <span class="ct-title">{s.label}</span>
+            <span class="ct-sub">{s.discipline}</span>
+          </button>
         ))}
-      </ol>
-    ) : (
-      <div class="forthcoming mono">Written content is forthcoming.</div>
-    )}
-  </section>
-  </div>
+      </div>
+
+      <div class="cart-stage" id="xb-cart-stage">
+        <div class="cart-slot" data-spec-panel="rcd3">
+          <LoudounDeckCad />
+        </div>
+        <div class="cart-slot" data-spec-panel="3d" hidden>
+          <ThreeViewport />
+        </div>
+        <div class="cart-slot" data-spec-panel="term" hidden>
+          <SwitchgearTerminal />
+        </div>
+      </div>
+    </div>
+
+    <!-- RING 06 LENS: JOURNAL (WRITING) -->
+    <div slot="writing" class="lens-sec">
+      <header class="lens-head">
+        <div>
+          <div class="kicker">06 // JOURNAL</div>
+          <h2>Journal</h2>
+          <p class="lens-sub">Long-form architecture breakdowns, operational field notes, and system case studies.</p>
+        </div>
+        <a class="btn" href="/notes/">Open journal index →</a>
+      </header>
+
+      {notes.length > 0 ? (
+        <ol class="lens-notes">
+          {notes.map((n) => (
+            <li>
+              <a href={`/notes/${n.id}/`}>
+                <span class="mono muted">{formatMonth(n.data.pubDate)}</span>
+                <span class="mono tag">{n.data.cipherBigram ? `${n.data.cipherSeries}:${n.data.cipherBigram}` : (n.data.kicker ?? 'NOTE')}</span>
+                <span class="ln-title">{n.data.title}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <div class="lens-empty mono">Written content is forthcoming.</div>
+      )}
+    </div>
+
+    <!-- RING 04 LENS: MEDIA ARCHIVE -->
+    <div slot="media" class="lens-sec">
+      <header class="lens-head">
+        <div>
+          <div class="kicker">04 // MEDIA ARCHIVE</div>
+          <h2>Visual Plates ({journal.length})</h2>
+          <p class="lens-sub">3D studies, real-time shaders, and studio lookdev plates.</p>
+        </div>
+        <a class="btn" href="/journal/">Open full archive →</a>
+      </header>
+
+      <div class="lens-media-grid">
+        {journal.map((entry) => (
+          <a class="lm-card" href={`/journal/${entry.id}/`}>
+            <div class="lm-frame" style={`aspect-ratio: ${entry.data.aspect.replace('/', ' / ')}`}>
+              {entry.data.video ? (
+                <video src={entry.data.video} poster={entry.data.poster} muted loop playsinline autoplay preload="metadata" />
+              ) : entry.data.image ? (
+                <img src={entry.data.image} alt={entry.data.imageAlt ?? entry.data.title} loading="lazy" decoding="async" />
+              ) : null}
+            </div>
+            <div class="lm-meta">
+              <div class="lm-top mono">
+                <span class="tag tag-amber">{entry.data.kind}</span>
+                <time datetime={entry.data.date.toISOString()}>{formatStamp(entry.data.date)}</time>
+              </div>
+              <h3>{entry.data.title}</h3>
+              <p>{entry.data.summary}</p>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+
+    <!-- RING 05 LENS: DEVOPS & ENDPOINTS -->
+    <div slot="devops" class="lens-sec">
+      <header class="lens-head">
+        <div>
+          <div class="kicker">05 // INFRASTRUCTURE &amp; ENDPOINTS</div>
+          <h2>DevOps Tracks &amp; Live Deployments</h2>
+          <p class="lens-sub">Cloud infrastructure curriculum across {TRACKS.length} domains plus live production deployments.</p>
+        </div>
+        <div class="lens-filters">
+          <a class="btn" href="/tracks/">All tracks →</a>
+          <a class="btn" href="/links/">Endpoints →</a>
+        </div>
+      </header>
+
+      <div class="devops-grid">
+        {TRACKS.map((t) => (
+          <a class="dv-card" href={`/tracks/${t.id}/`}>
+            <div class="dv-top mono">
+              <span style={`color: ${t.color}`}>[{t.done ? 'x' : ' '}] {t.code}</span>
+              <span class="muted">VOL {t.volume}</span>
+            </div>
+            <div class="dv-title">{t.label}</div>
+            <p class="dv-blurb">{t.blurb}</p>
+          </a>
+        ))}
+      </div>
+
+      <div class="ep-section">
+        <div class="kicker" style="margin-bottom: 12px;">LIVE DEPLOYMENTS</div>
+        <div class="ep-grid">
+          {linkGroups.flatMap((g) => g.items).slice(0, 8).map((item) => {
+            const isWebDeploy = item.url.startsWith('https://') && !item.url.includes('github.com/johnbora');
+            return (
+              <a
+                class="ep-card"
+                href={item.url}
+                data-preview-url={isWebDeploy ? item.url : undefined}
+                data-preview-title={isWebDeploy ? item.name : undefined}
+                target={!isWebDeploy && item.url.startsWith('http') ? '_blank' : undefined}
+                rel={!isWebDeploy && item.url.startsWith('http') ? 'noopener noreferrer' : undefined}
+              >
+                <span class="ep-name">{item.name}</span>
+                <span class="ep-url mono">{item.url.replace(/^https?:\/\//, '')} ↗</span>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  </SplashRingsPortal>
 </BaseLayout>
 
 <script>
-  import { loadMemory, playLatch, saveMemory, setTelemetryStatus } from '@/lib/kinetic';
+  import { loadMemory, playKey, playLatch, saveMemory, setTelemetryStatus } from '@/lib/kinetic';
 
+  // Ring 01 Ledger pillar filter
+  const lBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-lfilter]')];
+  const lRows = [...document.querySelectorAll<HTMLTableRowElement>('#xb-lens-ledger tbody tr')];
+  lBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playKey();
+      const target = btn.dataset.lfilter || 'all';
+      lBtns.forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      lRows.forEach((r) => {
+        r.hidden = target !== 'all' && r.dataset.lpillar !== target;
+      });
+    });
+  });
+
+  // Ring 03 Specimens tab switcher
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-spec-tab]')];
   const panels = [...document.querySelectorAll<HTMLElement>('[data-spec-panel]')];
   const stage = document.getElementById('xb-cart-stage');
-  const crumb = document.getElementById('xb-crumb');
-
-  const LABELS: Record<string, string> = {
-    rcd3: '/02_SPECIMENS/RCD-STD-003',
-    '3d': '/02_SPECIMENS/XB-3D-001',
-    term: '/02_SPECIMENS/CC-OPS-005',
-  };
 
   function mountSpec(spec: string, silent = false) {
     const valid = ['rcd3', '3d', 'term'].includes(spec) ? spec : 'rcd3';
-
     tabs.forEach((t) => {
       const on = t.dataset.specTab === valid;
       t.classList.toggle('is-mounted', on);
       t.setAttribute('aria-selected', String(on));
     });
-
     panels.forEach((p) => {
       p.hidden = p.dataset.specPanel !== valid;
     });
-
-    document.querySelectorAll<HTMLAnchorElement>('[data-tree-spec]').forEach((a) => {
-      a.classList.toggle('is-mounted', a.dataset.treeSpec === valid);
-    });
-
-    if (crumb && !silent) crumb.textContent = LABELS[valid] ?? '/02_SPECIMENS';
-
     if (!silent) {
       playLatch();
       stage?.classList.remove('mount-snap');
       void stage?.offsetWidth;
       stage?.classList.add('mount-snap');
-      setTelemetryStatus(`MOUNTED ${LABELS[valid]} [OK]`);
-    }
-
-    if (!silent) {
-      const u = new URL(location.href);
-      u.searchParams.set('spec', valid);
-      history.replaceState(null, '', u.toString());
+      setTelemetryStatus(`MOUNTED SPECIMEN · ${valid.toUpperCase()}`);
     }
     saveMemory({ spec: valid });
-
     window.dispatchEvent(new CustomEvent('xb-spec-visible', { detail: { spec: valid } }));
   }
-
-  document.querySelectorAll('[data-enter-wb]').forEach((el) => {
-    el.addEventListener('click', (e) => {
-      e.preventDefault();
-      playLatch();
-      setTelemetryStatus('ENTERED WORKBENCH [01_EXPERIENCE + 02_SPECIMENS]');
-      document.getElementById('workbench')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  });
 
   tabs.forEach((t) => {
     t.addEventListener('click', () => {
@@ -276,257 +410,290 @@ const companyMap = new Map(companies.map((c) => [c.id, c]));
       const s = btn.dataset.jumpSpec;
       if (s) {
         mountSpec(s, false);
-        stage?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.dispatchEvent(new CustomEvent('xb-mount-spec', { detail: { spec: s } }));
       }
     });
   });
 
   window.addEventListener('xb-mount-spec', (e) => {
     const s = (e as CustomEvent<{ spec: string }>).detail?.spec;
-    if (s) {
-      mountSpec(s, false);
-      stage?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    if (s) mountSpec(s, false);
   });
 
   const urlSpec = new URLSearchParams(location.search).get('spec');
-  const initial = urlSpec || loadMemory().spec || 'rcd3';
-  mountSpec(initial, true);
-  if (urlSpec) {
-    requestAnimationFrame(() => stage?.scrollIntoView({ behavior: 'auto', block: 'start' }));
-  }
+  mountSpec(urlSpec || loadMemory().spec || 'rcd3', true);
 </script>
 
 <style>
-  /* CALM ABOVE-THE-FOLD LANDING GATE */
-  .landing-gate {
+  .lens-sec {
+    display: grid;
+    gap: 22px;
+  }
+
+  .lens-head {
     display: flex;
-    align-items: center;
-    min-height: clamp(380px, 62vh, 560px);
-    padding: clamp(28px, 6vh, 56px) 0 clamp(24px, 4vh, 40px);
-    margin-bottom: 24px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 16px;
     border-bottom: 1px solid var(--border-strong);
   }
 
-  .lg-inner {
-    width: 100%;
-    max-width: 920px;
+  .lens-head h2 {
+    font-size: clamp(22px, 2.6vw, 30px);
+    margin: 6px 0 6px;
   }
 
-  .lg-kicker {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    color: var(--accent);
-    margin-bottom: 18px;
-  }
-
-  .lg-bar {
-    width: 18px;
-    height: 2px;
-    background: var(--accent);
-    display: inline-block;
-  }
-
-  .lg-headline {
-    font-family: var(--font-sans);
-    font-size: clamp(28px, 4.4vw, 48px);
-    font-weight: 600;
-    line-height: 1.08;
-    letter-spacing: -0.032em;
-    color: var(--ink);
-    max-width: 18ch;
-    margin-bottom: 18px;
-  }
-
-  .lg-lead {
-    font-family: var(--font-sans);
-    font-size: clamp(15px, 1.45vw, 17px);
-    line-height: 1.62;
+  .lens-sub {
+    max-width: 64ch;
+    font-size: 13.5px;
     color: var(--ink-secondary);
-    max-width: 58ch;
-    margin-bottom: 26px;
   }
 
-  .lg-actions {
+  .lens-filters {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 40px;
+    gap: 6px;
   }
 
-  .lg-cta {
-    padding: 9px 15px;
-    font-size: 12px;
-    text-decoration: none;
-  }
-
-  .lg-map {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-top: 1px solid var(--border-strong);
-    padding-top: 18px;
-    gap: 20px;
-  }
-
-  .lg-map-item {
-    display: grid;
-    align-content: start;
-    gap: 4px;
-    text-decoration: none;
-    padding-right: 12px;
-  }
-
-  .lg-map-item:hover .lg-map-title {
-    color: var(--accent);
-  }
-
-  .lg-num {
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    color: var(--accent);
-  }
-
-  .lg-map-title {
-    font-family: var(--font-sans);
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--ink);
-    transition: color 0.1s var(--snap);
-  }
-
-  .lg-map-desc {
-    font-size: 12.5px;
-    line-height: 1.45;
-    color: var(--muted);
-  }
-
-  .wb-anchor {
-    scroll-margin-top: calc(var(--rail-h) + 18px);
-  }
-
-  .cart-stage {
-    scroll-margin-top: calc(var(--rail-h) + 18px);
-  }
-
-  /* WHERE I'VE BEEN — HORIZONTAL 6-COMPANY STRIP */
-  .exp-strip-sec {
-    margin-bottom: 18px;
-  }
-
-  .exp-strip {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+  /* RING 01 LEDGER TABLE */
+  .lens-table-wrap {
+    overflow-x: auto;
     border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
     background: var(--bg-elevated);
+    box-shadow: 0 18px 54px rgba(0, 0, 0, 0.35), var(--rim-top);
   }
 
-  .exp-tile {
-    padding: 9px 10px;
+  .lens-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  .lens-tbl th,
+  .lens-tbl td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
     border-right: 1px solid var(--border);
-    text-decoration: none;
-    display: grid;
-    align-content: start;
-    gap: 3px;
-    transition: background-color 0.08s var(--snap), border-color 0.08s var(--snap);
+    vertical-align: top;
   }
 
-  .exp-tile:last-child {
+  .lens-tbl th:last-child,
+  .lens-tbl td:last-child {
     border-right: 0;
   }
 
-  .exp-tile:hover {
-    background: var(--surface);
+  .lens-tbl tbody tr:last-child td {
+    border-bottom: 0;
   }
 
-  /* Branded horizontal strip tiles */
-  .exp-tile.et-brand-reduced {
-    background-color: var(--red-abyss);
-    background-image: var(--red-nacre-stripe);
-    background-size: 100% 2px;
-    background-repeat: no-repeat;
-    background-position: top left;
+  .lens-tbl tbody tr[hidden] {
+    display: none;
   }
 
-  .exp-tile.et-brand-reduced:hover { background-color: var(--red-deep-water); }
-  .exp-tile.et-brand-reduced .et-code { color: var(--red-seaglass); }
-  .exp-tile.et-brand-reduced .et-name { color: var(--red-pearl); font-size: 12px; }
+  .lens-tbl th {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.025);
+  }
 
-  .exp-tile.et-brand-rosecloud-design {
+  .lens-tbl tbody tr:hover {
+    background: rgba(95, 211, 243, 0.05);
+  }
+
+  .lt-name {
+    min-width: 190px;
+  }
+
+  .lt-name a {
+    display: block;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .lt-stack {
+    display: block;
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .lt-comp {
+    white-space: nowrap;
+    font-size: 11px;
+  }
+
+  .lt-comp a {
+    color: var(--ink-secondary);
+    text-decoration: none;
+  }
+
+  .lt-proof {
+    color: var(--ink-secondary);
+    min-width: 240px;
+  }
+
+  .lt-act {
+    white-space: nowrap;
+    font-size: 11px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .lt-act a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .inline-cmd {
+    border: 1px solid rgba(95, 211, 243, 0.5);
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    cursor: pointer;
+  }
+
+  /* RING 02 EXPERIENCE CARDS */
+  .exp-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .exp-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--bg-elevated);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.3), var(--rim-top);
+    text-decoration: none;
+    overflow: hidden;
+    transition: border-color 0.28s var(--snap), transform 0.28s var(--snap), box-shadow 0.34s var(--snap);
+  }
+
+  .exp-card:hover {
+    border-color: rgba(95, 211, 243, 0.5);
+    transform: translateY(-2px);
+    box-shadow: 0 20px 54px rgba(0, 0, 0, 0.4), 0 0 28px rgba(95, 211, 243, 0.1);
+  }
+
+  .ec-red-stripe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--red-nacre-stripe);
+  }
+
+  .ec-reduced {
+    background: #0c1822;
+    border-color: var(--red-line);
+  }
+
+  .ec-reduced .ec-code { color: var(--red-seaglass); }
+  .ec-reduced h3 { color: var(--red-pearl); }
+
+  .ec-rosecloud {
     background: var(--rcd-charcoal);
+    border-color: var(--rcd-rule);
     box-shadow: inset 0 2px 0 var(--rcd-vermilion);
   }
 
-  .exp-tile.et-brand-rosecloud-design:hover { background: var(--rcd-surface); }
-  .exp-tile.et-brand-rosecloud-design .et-code { color: var(--rcd-vermilion); }
-  .exp-tile.et-brand-rosecloud-design .et-name { color: var(--rcd-bone); font-size: 14px; font-weight: 400; }
+  .ec-rosecloud .ec-code { color: var(--rcd-vermilion); }
+  .ec-rosecloud h3 { color: var(--rcd-bone); font-size: 20px; font-weight: 400; }
 
-  .exp-tile.et-brand-antlerthorne {
+  .ec-antlerthorne {
     background: var(--ath-nightfall);
+    border-color: rgba(198, 180, 129, 0.45);
     box-shadow: inset 0 2px 0 var(--ath-gilt);
   }
 
-  .exp-tile.et-brand-antlerthorne:hover { background: #2c3838; }
-  .exp-tile.et-brand-antlerthorne .et-code { color: var(--ath-gilt); }
-  .exp-tile.et-brand-antlerthorne .et-name { color: var(--ath-bone); font-size: 12px; letter-spacing: 0.06em; }
+  .ec-antlerthorne .ec-code { color: var(--ath-gilt); }
+  .ec-antlerthorne h3 { color: var(--ath-bone); letter-spacing: 0.08em; text-transform: uppercase; }
 
-  .et-top {
+  .ec-top {
     display: flex;
     justify-content: space-between;
-    font-size: 9.5px;
-    letter-spacing: 0.06em;
+    font-size: 10px;
+    letter-spacing: 0.08em;
   }
 
-  .et-code {
+  .ec-code {
     color: var(--accent);
     font-weight: 600;
   }
 
-  .et-stage {
+  .ec-stage {
     color: var(--muted);
   }
 
-  .et-name {
-    font-size: 12.5px;
-    font-weight: 600;
+  .ec-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .ec-rcd-crest {
+    height: 24px;
+    width: auto;
+    object-fit: contain;
+  }
+
+  .exp-card h3 {
+    font-size: 16px;
     color: var(--ink);
-    line-height: 1.25;
   }
 
-  .et-role {
-    font-size: 11px;
+  .ec-role {
+    font-size: 12.5px;
+    font-weight: 500;
     color: var(--ink-secondary);
-    line-height: 1.3;
   }
 
-  .et-ind {
-    font-size: 9.5px;
+  .ec-sum {
+    font-size: 12.5px;
+    line-height: 1.5;
     color: var(--muted);
-    margin-top: 2px;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    flex: 1;
   }
 
-  /* CARTRIDGE BAY */
-  .cartridge-bay {
-    margin-bottom: 24px;
+  .ec-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 10px;
+    color: var(--accent);
   }
 
+  /* RING 03 SPECIMENS */
   .cart-tabs {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     border: 1px solid var(--border-strong);
     border-bottom: 0;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
     background: var(--bg);
+    overflow: hidden;
   }
 
   .cart-tab {
-    padding: 9px 11px;
+    padding: 10px 14px;
     text-align: left;
     border: 0;
     border-right: 1px solid var(--border);
@@ -537,274 +704,206 @@ const companyMap = new Map(companies.map((c) => [c.id, c]));
     cursor: pointer;
     display: grid;
     gap: 2px;
-    transition: background-color 0.08s var(--snap), border-color 0.08s var(--snap), transform 0.06s var(--snap);
+    transition: background-color 0.22s var(--snap), border-color 0.22s var(--snap);
   }
 
-  .cart-tab:last-child {
-    border-right: 0;
-  }
+  .cart-tab:last-child { border-right: 0; }
+  .cart-tab:hover { background: var(--surface); color: var(--ink); }
+  .cart-tab.is-mounted { background: var(--surface); color: var(--ink); border-top-color: var(--accent); }
+  .ct-top { display: flex; justify-content: space-between; font-size: 10px; }
+  .ct-code { color: var(--accent); font-weight: 600; }
+  .ct-rev { color: var(--muted); }
+  .ct-title { font-size: 12px; font-weight: 600; color: var(--ink); }
+  .ct-sub { font-size: 10px; color: var(--muted); }
+  .cart-slot[hidden] { display: none; }
 
-  .cart-tab:hover {
-    background: var(--surface);
-    color: var(--ink);
-  }
-
-  .cart-tab:active {
-    transform: translateY(1px);
-  }
-
-  .cart-tab.is-mounted {
-    background: var(--surface);
-    color: var(--ink);
-    border-top-color: var(--accent);
-  }
-
-  .ct-top {
-    display: flex;
-    justify-content: space-between;
-    font-size: 10px;
-  }
-
-  .ct-code {
-    color: var(--accent);
-    font-weight: 600;
-  }
-
-  .ct-rev {
-    color: var(--muted);
-  }
-
-  .ct-title {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--ink);
-  }
-
-  .ct-sub {
-    font-size: 10px;
-    color: var(--muted);
-  }
-
-  .cart-slot[hidden] {
-    display: none;
-  }
-
-  /* LEDGER & NOTES SECTIONS */
-  .ledger-sec,
-  .notes-sec {
-    margin-top: 22px;
-  }
-
-  .sec-bar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    padding: 7px 10px;
-    background: var(--surface);
+  /* RING 04 WRITING */
+  .lens-notes {
+    list-style: none;
+    padding: 0;
     border: 1px solid var(--border-strong);
-    border-bottom: 0;
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    color: var(--ink-secondary);
+    border-radius: var(--radius-md);
+    background: var(--bg-elevated);
+    overflow: hidden;
   }
 
-  .sec-bar a {
-    color: var(--accent);
+  .lens-notes li a {
+    display: grid;
+    grid-template-columns: 82px auto minmax(0, 1fr);
+    gap: 12px;
+    align-items: baseline;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
     text-decoration: none;
   }
 
-  .table-wrap {
-    overflow-x: auto;
-    border: 1px solid var(--border-strong);
-    background: var(--bg-elevated);
-  }
+  .lens-notes li:last-child a { border-bottom: 0; }
+  .lens-notes li a:hover { background: var(--surface); }
+  .ln-title { font-weight: 500; color: var(--ink); }
 
-  .ledger-tbl {
-    width: 100%;
-    border-collapse: collapse;
+  .lens-empty {
+    padding: 28px 20px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--bg-elevated);
+    color: var(--muted);
     font-size: 12.5px;
   }
 
-  .ledger-tbl th,
-  .ledger-tbl td {
-    padding: 8px 10px;
-    text-align: left;
-    border-bottom: 1px solid var(--border);
-    border-right: 1px solid var(--border);
-    vertical-align: top;
+  /* RING 05 MEDIA */
+  .lens-media-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
   }
 
-  .ledger-tbl th:last-child,
-  .ledger-tbl td:last-child {
-    border-right: 0;
-  }
-
-  .ledger-tbl tbody tr:last-child td {
-    border-bottom: 0;
-  }
-
-  .ledger-tbl th {
-    font-size: 10px;
-    letter-spacing: 0.1em;
-    color: var(--muted);
-    background: var(--bg);
-  }
-
-  .ledger-tbl tbody tr:hover {
-    background: var(--surface);
-  }
-
-  .proj-cell {
-    min-width: 185px;
-  }
-
-  .proj-cell a {
-    display: block;
-    font-weight: 600;
-    color: var(--ink);
+  .lm-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--bg-elevated);
+    overflow: hidden;
     text-decoration: none;
+    transition: border-color 0.28s var(--snap), transform 0.28s var(--snap);
   }
 
-  .proj-cell a:hover {
-    color: var(--accent);
+  .lm-card:hover {
+    border-color: rgba(95, 211, 243, 0.5);
+    transform: translateY(-2px);
   }
 
-  .proj-stack {
-    display: block;
+  .lm-frame {
+    background: #060709;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .lm-frame img,
+  .lm-frame video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .lm-meta {
+    padding: 14px;
+    display: grid;
+    gap: 6px;
+  }
+
+  .lm-top {
+    display: flex;
+    justify-content: space-between;
     font-size: 10.5px;
     color: var(--muted);
-    margin-top: 2px;
   }
 
-  .comp-cell {
-    white-space: nowrap;
-    font-size: 11px;
+  .lm-meta h3 {
+    font-size: 14.5px;
+    color: var(--ink);
   }
 
-  .comp-cell a {
-    color: var(--ink-secondary);
-    text-decoration: none;
-  }
-
-  .comp-cell a:hover {
-    color: var(--accent);
-  }
-
-  .proof-cell {
-    color: var(--ink-secondary);
-    min-width: 220px;
+  .lm-meta p {
     font-size: 12.5px;
+    color: var(--ink-secondary);
   }
 
-  .ep-cell {
-    white-space: nowrap;
-    font-size: 11px;
-    display: flex;
-    gap: 8px;
-    align-items: center;
+  /* RING 06 DEVOPS & ENDPOINTS */
+  .devops-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
   }
 
-  .ep-cell a {
-    color: var(--accent);
+  .dv-card {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
     text-decoration: none;
+    transition: border-color 0.24s var(--snap), background-color 0.24s var(--snap);
   }
 
-  .inline-cmd {
-    border: 1px solid var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-family: var(--font-mono);
+  .dv-card:hover {
+    border-color: rgba(95, 211, 243, 0.48);
+    background: var(--surface);
+  }
+
+  .dv-top {
+    display: flex;
+    justify-content: space-between;
     font-size: 10px;
-    padding: 1px 5px;
-    cursor: pointer;
+  }
+
+  .dv-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .dv-blurb {
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  .ep-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .ep-card {
+    display: grid;
+    gap: 4px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
+    text-decoration: none;
+    transition: border-color 0.24s var(--snap), background-color 0.24s var(--snap);
+  }
+
+  .ep-card:hover {
+    border-color: rgba(95, 211, 243, 0.48);
+    background: var(--surface);
+  }
+
+  .ep-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .ep-url {
+    font-size: 10.5px;
+    color: var(--accent);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .muted {
     color: var(--muted);
   }
 
-  .notes-tbl {
-    list-style: none;
-    padding: 0;
-    border: 1px solid var(--border-strong);
-    background: var(--bg-elevated);
+  @media (width <= 1040px) {
+    .exp-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .devops-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ep-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
-  .notes-tbl li a {
-    display: grid;
-    grid-template-columns: 78px auto minmax(0, 1fr);
-    gap: 12px;
-    align-items: baseline;
-    padding: 9px 10px;
-    border-bottom: 1px solid var(--border);
-    text-decoration: none;
-    font-size: 13px;
-  }
-
-  .notes-tbl li:last-child a {
-    border-bottom: 0;
-  }
-
-  .notes-tbl li a:hover {
-    background: var(--surface);
-  }
-
-  .nt-title {
-    color: var(--ink);
-    font-weight: 500;
-  }
-
-  .forthcoming {
-    padding: 14px 12px;
-    border: 1px solid var(--border-strong);
-    background: var(--bg-elevated);
-    font-size: 12px;
-    color: var(--muted);
-  }
-
-  @media (width <= 1180px) {
-    .exp-strip {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .exp-tile {
-      border-bottom: 1px solid var(--border);
-    }
-  }
-
-  @media (width <= 760px) {
-    .landing-gate {
-      min-height: auto;
-      padding: 24px 0 28px;
-    }
-
-    .lg-actions {
-      margin-bottom: 28px;
-    }
-
-    .lg-map {
+  @media (width <= 680px) {
+    .exp-cards,
+    .lens-media-grid,
+    .cart-tabs,
+    .devops-grid,
+    .ep-grid {
       grid-template-columns: 1fr;
-      gap: 14px;
-    }
-
-    .exp-strip {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .cart-tabs {
-      grid-template-columns: 1fr;
-    }
-
-    .cart-tab {
-      border-right: 0;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .notes-tbl li a {
-      grid-template-columns: 1fr;
-      gap: 4px;
     }
   }
 </style>

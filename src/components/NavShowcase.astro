@@ -234,7 +234,10 @@ const items: NavItem[] = [
     min-height: clamp(470px, 68vh, 620px);
     margin-bottom: 34px;
     border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
     background: var(--bg-elevated);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45), var(--rim-top);
     overflow: hidden;
   }
 
@@ -253,7 +256,7 @@ const items: NavItem[] = [
     opacity: 0;
     pointer-events: none;
     transform: scale(1.018);
-    transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 0.48s cubic-bezier(0.19, 1, 0.22, 1), transform 0.65s cubic-bezier(0.19, 1, 0.22, 1);
   }
 
   .ns-plate.is-active {
@@ -527,9 +530,11 @@ const items: NavItem[] = [
 
   .ns-bar {
     width: 0;
-    height: 1.5px;
+    height: 4px;
+    border-radius: var(--radius-pill);
     background: var(--ns-accent);
-    transition: width 0.22s var(--snap);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--ns-accent) 45%, transparent);
+    transition: width 0.28s var(--snap);
     flex-shrink: 0;
   }
 

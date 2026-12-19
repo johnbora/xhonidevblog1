@@ -1,9 +1,10 @@
 ---
 /**
- * Subtle animated terminal lattice background.
- * Fixed behind the workbench shell; low-contrast slate grid + sparse drifting
- * monospace glyphs + whisper-soft horizontal telemetry sweep.
- * Honors prefers-reduced-motion and pauses when the tab is hidden.
+ * Concentric 6-ring hourglass ambient orbital field.
+ * Fixed behind the site: renders delicate 16.2 deg concentric elliptical rings
+ * matching the 0.78 / 0.50 / 0.25 hourglass proportions, a soft cyan-to-violet
+ * spectral light sweep, and quiet polar micro-ticks. Honors prefers-reduced-motion
+ * and pauses automatically when the tab is hidden.
  */
 ---
 
@@ -18,7 +19,10 @@
     z-index: 0;
     pointer-events: none;
     display: block;
-    background: var(--bg);
+    background:
+      radial-gradient(ellipse 52% 44% at 72% 18%, rgba(95, 211, 243, 0.065) 0%, rgba(139, 124, 246, 0.032) 42%, transparent 74%),
+      radial-gradient(ellipse 46% 38% at 18% 78%, rgba(139, 124, 246, 0.045) 0%, rgba(46, 96, 110, 0.025) 45%, transparent 74%),
+      var(--bg);
   }
 </style>
 
@@ -28,45 +32,21 @@
     const ctx = canvas.getContext('2d');
     if (ctx) {
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const CELL = 36;
-      const GLYPHS = ['·', '·', '·', ':', '-', '+', '/', '|', '=', '0', '1', 'x', '_'];
-      const HEX = ['00', '0A', '1F', '2C', '40', '7E', 'A4', 'C8', 'FF'];
-
-      interface CellPulse {
-        col: number;
-        row: number;
-        char: string;
-        birth: number;
-        life: number;
-        peak: number;
-        amber: boolean;
-      }
+      const ASPECT = 0.279; // Exact 16.2 deg hourglass ring ellipse ratio
+      const RINGS = [
+        { r: 0.78, y: -0.84, w: 1.05, phase: -2.70 },
+        { r: 0.50, y: -0.54, w: 0.85, phase: -2.26 },
+        { r: 0.25, y: -0.26, w: 0.70, phase: -1.86 },
+        { r: 0.25, y:  0.26, w: 0.70, phase: -1.28 },
+        { r: 0.50, y:  0.54, w: 0.85, phase: -0.88 },
+        { r: 0.78, y:  0.84, w: 1.05, phase: -0.44 },
+      ];
 
       let width = 0;
       let height = 0;
-      let cols = 0;
-      let rows = 0;
       let dpr = 1;
-      let pulses: CellPulse[] = [];
       let rafId = 0;
       let lastDraw = 0;
-      let cursorCol = 0;
-      let cursorRow = 0;
-
-      const randomChar = () => (Math.random() < 0.14 ? HEX[Math.floor(Math.random() * HEX.length)] : GLYPHS[Math.floor(Math.random() * GLYPHS.length)]);
-
-      function spawnPulse(now: number) {
-        if (cols <= 0 || rows <= 0) return;
-        pulses.push({
-          col: Math.floor(Math.random() * cols),
-          row: Math.floor(Math.random() * rows),
-          char: randomChar(),
-          birth: now,
-          life: 3200 + Math.random() * 4800,
-          peak: 0.08 + Math.random() * 0.075,
-          amber: Math.random() < 0.12,
-        });
-      }
 
       function resize() {
         if (!canvas || !ctx) return;
@@ -76,108 +56,108 @@
         canvas.width = Math.floor(width * dpr);
         canvas.height = Math.floor(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        cols = Math.ceil(width / CELL);
-        rows = Math.ceil(height / CELL);
-        cursorCol = Math.max(2, cols - 4);
-        cursorRow = Math.max(2, rows - 3);
-
-        // Seed a light baseline distribution so frame 1 is populated quietly
-        pulses = [];
-        const target = Math.min(72, Math.max(22, Math.floor((cols * rows) * 0.022)));
-        const now = performance.now();
-        for (let i = 0; i < target; i++) {
-          spawnPulse(now - Math.random() * 3500);
-        }
       }
 
       function draw(now: number) {
         if (!ctx) return;
         ctx.clearRect(0, 0, width, height);
 
-        // 1. Subtle horizontal telemetry sweep (18s period)
-        const sweepPeriod = 18000;
-        const sweepY = ((now % sweepPeriod) / sweepPeriod) * (height + 260) - 130;
+        const t = reducedMotion ? 0 : now * 0.00028;
+
+        // 1. Subtle large-scale 6-ring hourglass wireframe constellation anchored calmly on the right horizon
+        const cx = width > 960 ? width * 0.78 : width * 0.5;
+        const cy = height * 0.44;
+        const unit = Math.min(width, height) * (width > 960 ? 0.56 : 0.46);
+
+        // Faint vertical lathe axis
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.028)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 8]);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - unit * 1.05);
+        ctx.lineTo(cx, cy + unit * 1.05);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Central flat horizon disk echo
+        const drx = unit * 0.165;
+        const dry = drx * ASPECT;
+        const diskGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, drx * 1.4);
+        diskGrad.addColorStop(0, 'rgba(244, 245, 247, 0.08)');
+        diskGrad.addColorStop(0.55, 'rgba(95, 211, 243, 0.035)');
+        diskGrad.addColorStop(1, 'rgba(95, 211, 243, 0)');
+        ctx.fillStyle = diskGrad;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, drx * 1.35, dry * 1.35, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(244, 245, 247, 0.09)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, drx, dry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 6 graduated hourglass rings with cascading spectral cyan -> violet light arcs
+        for (const ring of RINGS) {
+          const rx = unit * ring.r;
+          const ry = rx * ASPECT;
+          const rcy = cy + unit * ring.y * 0.88;
+          const ang = ring.phase - t;
+
+          // Base whisper ring
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.036)';
+          ctx.lineWidth = ring.w;
+          ctx.beginPath();
+          ctx.ellipse(cx, rcy, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Soft rotating spectral shimmer arc (cyan -> violet)
+          const gx1 = cx + Math.cos(ang) * rx;
+          const gy1 = rcy + Math.sin(ang) * ry;
+          const gx2 = cx - Math.cos(ang) * rx;
+          const gy2 = rcy - Math.sin(ang) * ry;
+          const grad = ctx.createLinearGradient(gx1, gy1, gx2, gy2);
+          grad.addColorStop(0, 'rgba(95, 211, 243, 0.14)');
+          grad.addColorStop(0.38, 'rgba(139, 124, 246, 0.075)');
+          grad.addColorStop(0.75, 'rgba(46, 96, 110, 0.02)');
+          grad.addColorStop(1, 'rgba(11, 12, 14, 0)');
+
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = ring.w * 1.35;
+          ctx.beginPath();
+          ctx.ellipse(cx, rcy, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Subtle specular glint dot gliding smoothly along the ring
+          const px = cx + Math.cos(ang) * rx;
+          const py = rcy + Math.sin(ang) * ry;
+          const pGrad = ctx.createRadialGradient(px, py, 0, px, py, 14);
+          pGrad.addColorStop(0, 'rgba(244, 245, 247, 0.22)');
+          pGrad.addColorStop(0.4, 'rgba(95, 211, 243, 0.08)');
+          pGrad.addColorStop(1, 'rgba(95, 211, 243, 0)');
+          ctx.fillStyle = pGrad;
+          ctx.beginPath();
+          ctx.arc(px, py, 14, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 2. Whisper-soft spectral vertical scan wave across the viewport (22s period)
         if (!reducedMotion) {
-          const grad = ctx.createLinearGradient(0, sweepY - 120, 0, sweepY + 120);
-          grad.addColorStop(0, 'rgba(255, 122, 61, 0)');
-          grad.addColorStop(0.5, 'rgba(255, 122, 61, 0.022)');
-          grad.addColorStop(1, 'rgba(255, 122, 61, 0)');
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, sweepY - 120, width, 240);
-        }
-
-        // 2. Quiet lattice dots and sparse crosshairs
-        for (let r = 0; r < rows; r++) {
-          const y = r * CELL + CELL * 0.5;
-          const distSweep = reducedMotion ? 999 : Math.abs(y - sweepY);
-          const sweepBoost = distSweep < 110 ? (1 - distSweep / 110) * 0.08 : 0;
-
-          for (let c = 0; c < cols; c++) {
-            const x = c * CELL + CELL * 0.5;
-            const isMajor = r % 4 === 0 && c % 4 === 0;
-            const alpha = (isMajor ? 0.14 : 0.07) + sweepBoost;
-
-            if (isMajor) {
-              ctx.strokeStyle = `rgba(120, 128, 138, ${alpha.toFixed(3)})`;
-              ctx.lineWidth = 1;
-              ctx.beginPath();
-              ctx.moveTo(x - 3, y);
-              ctx.lineTo(x + 3, y);
-              ctx.moveTo(x, y - 3);
-              ctx.lineTo(x, y + 3);
-              ctx.stroke();
-            } else {
-              ctx.fillStyle = `rgba(120, 128, 138, ${alpha.toFixed(3)})`;
-              ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
-            }
-          }
-        }
-
-        // 3. Sparse softly fading monospace glyphs
-        ctx.font = '10px "Iosevka", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-
-        const nextPulses: CellPulse[] = [];
-        for (const p of pulses) {
-          const age = now - p.birth;
-          if (!reducedMotion && age >= p.life) continue;
-          nextPulses.push(p);
-
-          const progress = reducedMotion ? 0.5 : Math.max(0, Math.min(1, age / p.life));
-          // Smooth sine fade in/out
-          const env = Math.sin(progress * Math.PI);
-          const py = p.row * CELL + CELL * 0.5;
-          const distSweep = reducedMotion ? 999 : Math.abs(py - sweepY);
-          const boost = distSweep < 90 ? (1 - distSweep / 90) * 0.09 : 0;
-          const a = Math.min(0.24, p.peak * env + boost);
-
-          if (p.amber) {
-            ctx.fillStyle = `rgba(255, 122, 61, ${(a * 0.9).toFixed(3)})`;
-          } else {
-            ctx.fillStyle = `rgba(180, 184, 190, ${a.toFixed(3)})`;
-          }
-          ctx.fillText(p.char, p.col * CELL + CELL * 0.5, py);
-        }
-        pulses = nextPulses;
-
-        const targetCount = Math.min(72, Math.max(22, Math.floor((cols * rows) * 0.022)));
-        while (!reducedMotion && pulses.length < targetCount) {
-          spawnPulse(now);
-        }
-
-        // 4. One faint terminal cursor block in the far bottom-right lattice cell
-        const blinkOn = reducedMotion || Math.floor(now / 650) % 2 === 0;
-        if (blinkOn && width > 720) {
-          ctx.fillStyle = 'rgba(255, 122, 61, 0.14)';
-          ctx.fillRect(cursorCol * CELL + CELL * 0.5 - 3, cursorRow * CELL + CELL * 0.5 - 5, 6, 11);
+          const sweepPeriod = 22000;
+          const sweepY = ((now % sweepPeriod) / sweepPeriod) * (height + 320) - 160;
+          const sGrad = ctx.createLinearGradient(0, sweepY - 140, 0, sweepY + 140);
+          sGrad.addColorStop(0, 'rgba(95, 211, 243, 0)');
+          sGrad.addColorStop(0.45, 'rgba(95, 211, 243, 0.022)');
+          sGrad.addColorStop(0.65, 'rgba(139, 124, 246, 0.016)');
+          sGrad.addColorStop(1, 'rgba(139, 124, 246, 0)');
+          ctx.fillStyle = sGrad;
+          ctx.fillRect(0, sweepY - 140, width, 280);
         }
       }
 
       function tick(now: number) {
         if (document.hidden) return;
-        // Throttle gently to ~24 fps for near-zero CPU footprint
-        if (now - lastDraw >= 40) {
+        if (now - lastDraw >= 36) {
           lastDraw = now;
           draw(now);
         }
@@ -186,10 +166,7 @@
 
       resize();
       draw(performance.now());
-
-      if (!reducedMotion) {
-        rafId = requestAnimationFrame(tick);
-      }
+      if (!reducedMotion) rafId = requestAnimationFrame(tick);
 
       let resizeTimer = 0;
       window.addEventListener('resize', () => {

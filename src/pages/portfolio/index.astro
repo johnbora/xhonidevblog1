@@ -129,7 +129,10 @@ const companyMap = new Map(companies.map((c) => [c.id, c]));
   .table-wrap {
     overflow-x: auto;
     border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
     background: var(--bg-elevated);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.28), var(--rim-top);
   }
 
   .ledger-tbl {

@@ -138,7 +138,7 @@ export interface WorkbenchMemory {
     setbackSide: number;
   };
   viewport3d?: {
-    asset: 'bora' | 'calibre';
+    asset: 'hourglass' | 'bora' | 'calibre';
     pass: 'pbr' | 'wire' | 'normal' | 'clay';
   };
   quote?: {

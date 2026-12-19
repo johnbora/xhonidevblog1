@@ -1,6 +1,7 @@
 ---
 import Head, { type Props as HeadProps } from '@/components/Head.astro';
 import CommandPalette from '@/components/CommandPalette.astro';
+import FooterMark3D from '@/components/FooterMark3D.astro';
 import MenuDrawer from '@/components/MenuDrawer.astro';
 import PreviewDrawer from '@/components/PreviewDrawer.astro';
 import TerminalBg from '@/components/TerminalBg.astro';
@@ -14,9 +15,10 @@ export interface Props {
   title?: string;
   breadcrumb?: string;
   headProps?: HeadProps;
+  splashMode?: boolean;
 }
 
-const { title = SITE_BRAND, breadcrumb, headProps } = Astro.props;
+const { title = SITE_BRAND, breadcrumb, headProps, splashMode = false } = Astro.props;
 const path = Astro.url.pathname;
 const [companies, projects, notes, journal] = await Promise.all([getCompanies(), getProjects(), getNotes(), getJournalEntries()]);
 const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECIMENS' : path.toUpperCase());
@@ -26,22 +28,26 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
 <html lang="en">
   <Head title={title} {...headProps} />
 
-  <body>
+  <body class:list={[{ 'is-splash-mode': splashMode }]}>
     <TerminalBg />
     <a class="skip-link" href="#main">Skip to content</a>
 
     <!-- TOP TRANSACTION COMMAND RAIL (CHUBBYCHERRY × TELEMETRY) -->
     <header class="top-rail">
       <div class="rail-left">
-        <button type="button" class="tree-mobile-btn mono" id="xb-tree-toggle" aria-expanded="false" aria-controls="xb-tree-pane">
-          [TREE]
-        </button>
-        <a class="brand" href="/">
-          <img src="/favicon.svg" alt="" width="20" height="20" />
+        {!splashMode && (
+          <button type="button" class="tree-mobile-btn mono" id="xb-tree-toggle" aria-expanded="false" aria-controls="xb-tree-pane">
+            [TREE]
+          </button>
+        )}
+        <a class="brand" href="/" data-xb-home-reset>
+          <img src="/favicon.svg" alt="" width="22" height="22" class="brand-mark" />
           <span class="brand-name">{SITE_BRAND}</span>
         </a>
-        <span class="rail-sep mono">/</span>
-        <span class="rail-crumb mono" id="xb-crumb">{activePathLabel}</span>
+        {!splashMode && <span class="rail-sep mono">/</span>}
+        {!splashMode && <span class="rail-crumb mono" id="xb-crumb">{activePathLabel}</span>}
+        {splashMode && <span class="rail-sep mono">·</span>}
+        {splashMode && <span class="rail-crumb mono" id="xb-crumb">FOUNDER &amp; OPERATIONS ENGINEER</span>}
       </div>
 
       <form class="tcode-form" id="xb-tcode-form" autocomplete="off">
@@ -78,177 +84,187 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
       </div>
     </header>
 
-    <!-- SPECIALIST WORKBENCH FRAME: LEFT FOLDER TREE + MAIN ACTIVE VIEWPORT -->
-    <div class="wb-shell">
-      <div class="tree-backdrop" id="xb-tree-backdrop"></div>
+    {splashMode ? (
+      <main id="main" class="splash-main">
+        <slot />
+      </main>
+    ) : (
+      <div class="wb-shell">
+        <div class="tree-backdrop" id="xb-tree-backdrop"></div>
 
-      <aside class="tree-pane" id="xb-tree-pane" aria-label="Specialist folder tree">
-        <div class="tree-head mono">
-          <span>INDEX</span>
-          <button type="button" class="tree-close mono" id="xb-tree-close">[X]</button>
-        </div>
+        <aside class="tree-pane" id="xb-tree-pane" aria-label="Specialist folder tree">
+          <div class="tree-head mono">
+            <span>INDEX</span>
+            <button type="button" class="tree-close mono" id="xb-tree-close">[X]</button>
+          </div>
 
-        <nav class="tree-scroll mono">
-          <details class="tree-dir" data-dir="experience" open>
-            <summary>01_EXPERIENCE/ <span class="cnt">[{companies.length}]</span></summary>
-            <ul>
-              <li>
-                <a href="/experience/" aria-current={path === '/experience/' ? 'page' : undefined}>
-                  <span class="t-code">ALL</span>
-                  <span class="t-name">Where I've Been</span>
-                </a>
-              </li>
-              {companies.map((c) => (
+          <nav class="tree-scroll mono">
+            <details class="tree-dir" data-dir="experience" open>
+              <summary>01_EXPERIENCE/ <span class="cnt">[{companies.length}]</span></summary>
+              <ul>
                 <li>
-                  <a href={`/experience/#${c.id}`}>
-                    <span class="t-code">{c.data.code}</span>
-                    <span class="t-name">{c.data.name}</span>
+                  <a href="/experience/" aria-current={path === '/experience/' ? 'page' : undefined}>
+                    <span class="t-code">ALL</span>
+                    <span class="t-name">Where I've Been</span>
                   </a>
                 </li>
-              ))}
-            </ul>
-          </details>
+                {companies.map((c) => (
+                  <li>
+                    <a href={`/experience/#${c.id}`}>
+                      <span class="t-code">{c.data.code}</span>
+                      <span class="t-name">{c.data.name}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
 
-          <details class="tree-dir" data-dir="specimens" open>
-            <summary>02_SPECIMENS/ <span class="cnt">[{SPECIMENS.length}]</span></summary>
-            <ul>
-              {SPECIMENS.map((s) => (
+            <details class="tree-dir" data-dir="specimens" open>
+              <summary>02_SPECIMENS/ <span class="cnt">[{SPECIMENS.length}]</span></summary>
+              <ul>
+                {SPECIMENS.map((s) => (
+                  <li>
+                    <a href={s.href} data-tree-spec={s.id}>
+                      <span class="t-code">{s.code}</span>
+                      <span class="t-name">{s.docNo}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+
+            <details class="tree-dir" data-dir="ledger" open={path.startsWith('/portfolio/') || path === '/'}>
+              <summary>03_LEDGER/ <span class="cnt">[{projects.length}]</span></summary>
+              <ul>
                 <li>
-                  <a href={s.href} data-tree-spec={s.id}>
-                    <span class="t-code">{s.code}</span>
-                    <span class="t-name">{s.docNo}</span>
+                  <a href="/portfolio/" aria-current={path === '/portfolio/' ? 'page' : undefined}>
+                    <span class="t-code">ALL</span>
+                    <span class="t-name">SYSTEMS.TBL</span>
                   </a>
                 </li>
-              ))}
-            </ul>
-          </details>
+                {projects.map((p) => (
+                  <li>
+                    <a href={`/portfolio/${p.id}/`} aria-current={path === `/portfolio/${p.id}/` ? 'page' : undefined}>
+                      <span class="t-code">{p.data.docCode ?? p.data.pillar.slice(0, 4).toUpperCase()}</span>
+                      <span class="t-name">{p.data.title}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
 
-          <details class="tree-dir" data-dir="ledger" open={path.startsWith('/portfolio/') || path === '/'}>
-            <summary>03_LEDGER/ <span class="cnt">[{projects.length}]</span></summary>
-            <ul>
-              <li>
-                <a href="/portfolio/" aria-current={path === '/portfolio/' ? 'page' : undefined}>
-                  <span class="t-code">ALL</span>
-                  <span class="t-name">SYSTEMS.TBL</span>
-                </a>
-              </li>
-              {projects.map((p) => (
+            <details class="tree-dir" data-dir="writing" open={path.startsWith('/notes/')}>
+              <summary>04_WRITING/ {notes.length > 0 && <span class="cnt">[{notes.length}]</span>}</summary>
+              <ul>
                 <li>
-                  <a href={`/portfolio/${p.id}/`} aria-current={path === `/portfolio/${p.id}/` ? 'page' : undefined}>
-                    <span class="t-code">{p.data.docCode ?? p.data.pillar.slice(0, 4).toUpperCase()}</span>
-                    <span class="t-name">{p.data.title}</span>
+                  <a href="/notes/" aria-current={path === '/notes/' ? 'page' : undefined}>
+                    <span class="t-code">IDX</span>
+                    <span class="t-name">{notes.length > 0 ? 'All Essays' : 'Forthcoming'}</span>
                   </a>
                 </li>
-              ))}
-            </ul>
-          </details>
+                {notes.map((n) => (
+                  <li>
+                    <a href={`/notes/${n.id}/`} aria-current={path === `/notes/${n.id}/` ? 'page' : undefined}>
+                      <span class="t-code">{n.data.cipherBigram ?? 'DOC'}</span>
+                      <span class="t-name">{n.data.title}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
 
-          <details class="tree-dir" data-dir="writing" open={path.startsWith('/notes/')}>
-            <summary>04_WRITING/ {notes.length > 0 && <span class="cnt">[{notes.length}]</span>}</summary>
-            <ul>
-              <li>
-                <a href="/notes/" aria-current={path === '/notes/' ? 'page' : undefined}>
-                  <span class="t-code">IDX</span>
-                  <span class="t-name">{notes.length > 0 ? 'All Essays' : 'Forthcoming'}</span>
-                </a>
-              </li>
-              {notes.map((n) => (
+            <details class="tree-dir" data-dir="journal" open={path.startsWith('/journal/')}>
+              <summary>05_MEDIA/ <span class="cnt">[{journal.length}]</span></summary>
+              <ul>
                 <li>
-                  <a href={`/notes/${n.id}/`} aria-current={path === `/notes/${n.id}/` ? 'page' : undefined}>
-                    <span class="t-code">{n.data.cipherBigram ?? 'DOC'}</span>
-                    <span class="t-name">{n.data.title}</span>
+                  <a href="/journal/" aria-current={path === '/journal/' ? 'page' : undefined}>
+                    <span class="t-code">ALL</span>
+                    <span class="t-name">Visual Plates</span>
                   </a>
                 </li>
-              ))}
-            </ul>
-          </details>
+                {journal.map((j) => (
+                  <li>
+                    <a href={`/journal/${j.id}/`} aria-current={path === `/journal/${j.id}/` ? 'page' : undefined}>
+                      <span class="t-code">{j.data.kind.slice(0, 3).toUpperCase()}</span>
+                      <span class="t-name">{j.data.title}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
 
-          <details class="tree-dir" data-dir="journal" open={path.startsWith('/journal/')}>
-            <summary>05_MEDIA/ <span class="cnt">[{journal.length}]</span></summary>
-            <ul>
-              <li>
-                <a href="/journal/" aria-current={path === '/journal/' ? 'page' : undefined}>
-                  <span class="t-code">ALL</span>
-                  <span class="t-name">Visual Plates</span>
-                </a>
-              </li>
-              {journal.map((j) => (
+            <details class="tree-dir" data-dir="devops" open={path.startsWith('/tracks/')}>
+              <summary>06_DEVOPS/ <span class="cnt">[{TRACKS.length}]</span></summary>
+              <ul>
                 <li>
-                  <a href={`/journal/${j.id}/`} aria-current={path === `/journal/${j.id}/` ? 'page' : undefined}>
-                    <span class="t-code">{j.data.kind.slice(0, 3).toUpperCase()}</span>
-                    <span class="t-name">{j.data.title}</span>
+                  <a href="/tracks/" aria-current={path === '/tracks/' ? 'page' : undefined}>
+                    <span class="t-code">VOL</span>
+                    <span class="t-name">Vol. 1 &amp; Vol. 2</span>
                   </a>
                 </li>
-              ))}
-            </ul>
-          </details>
+                {TRACKS.map((t) => (
+                  <li>
+                    <a href={`/tracks/${t.id}/`} aria-current={path === `/tracks/${t.id}/` ? 'page' : undefined}>
+                      <span class="t-code">{t.code}</span>
+                      <span class="t-name">{t.label}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
 
-          <details class="tree-dir" data-dir="devops" open={path.startsWith('/tracks/')}>
-            <summary>06_DEVOPS/ <span class="cnt">[{TRACKS.length}]</span></summary>
-            <ul>
-              <li>
-                <a href="/tracks/" aria-current={path === '/tracks/' ? 'page' : undefined}>
-                  <span class="t-code">VOL</span>
-                  <span class="t-name">Vol. 1 &amp; Vol. 2</span>
-                </a>
-              </li>
-              {TRACKS.map((t) => (
+            <details class="tree-dir" data-dir="endpoints" open={path === '/links/'}>
+              <summary>07_ENDPOINTS/</summary>
+              <ul>
                 <li>
-                  <a href={`/tracks/${t.id}/`} aria-current={path === `/tracks/${t.id}/` ? 'page' : undefined}>
-                    <span class="t-code">{t.code}</span>
-                    <span class="t-name">{t.label}</span>
+                  <a href="/links/" aria-current={path === '/links/' ? 'page' : undefined}>
+                    <span class="t-code">NET</span>
+                    <span class="t-name">Live Deployments</span>
                   </a>
                 </li>
-              ))}
-            </ul>
-          </details>
+                <li>
+                  <a href="https://github.com/johnbora" target="_blank" rel="noopener noreferrer">
+                    <span class="t-code">GIT</span>
+                    <span class="t-name">github.com/johnbora ↗</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/rss.xml">
+                    <span class="t-code">RSS</span>
+                    <span class="t-name">rss.xml</span>
+                  </a>
+                </li>
+              </ul>
+            </details>
+          </nav>
 
-          <details class="tree-dir" data-dir="endpoints" open={path === '/links/'}>
-            <summary>07_ENDPOINTS/</summary>
-            <ul>
-              <li>
-                <a href="/links/" aria-current={path === '/links/' ? 'page' : undefined}>
-                  <span class="t-code">NET</span>
-                  <span class="t-name">Live Deployments</span>
-                </a>
-              </li>
-              <li>
-                <a href="https://github.com/johnbora" target="_blank" rel="noopener noreferrer">
-                  <span class="t-code">GIT</span>
-                  <span class="t-name">github.com/johnbora ↗</span>
-                </a>
-              </li>
-              <li>
-                <a href="/rss.xml">
-                  <span class="t-code">RSS</span>
-                  <span class="t-name">rss.xml</span>
-                </a>
-              </li>
-            </ul>
-          </details>
-        </nav>
+          <div class="tree-foot mono">
+            <span>XHONI BORA</span>
+            <span>{SYSTEM_ID}</span>
+          </div>
+        </aside>
 
-        <div class="tree-foot mono">
-          <span>XHONI BORA</span>
-          <span>{SYSTEM_ID}</span>
-        </div>
-      </aside>
+        <main id="main" class="wb-main">
+          <div class="wb-content">
+            <slot />
+          </div>
+        </main>
+      </div>
+    )}
 
-      <main id="main" class="wb-main">
-        <div class="wb-content">
-          <slot />
-        </div>
-
-        <footer class="xb-foot" aria-label="Site footer">
-          <div class="xb-foot-stripe" aria-hidden="true"></div>
-          <div class="xb-foot-inner">
-            <div class="xb-foot-col xb-foot-brand">
+    {!splashMode && (
+      <footer class="xb-foot" aria-label="Site footer">
+        <div class="xb-foot-stripe" aria-hidden="true"></div>
+        <div class="xb-foot-inner">
+          <div class="xb-foot-brand-zone">
+            <FooterMark3D />
+            <div class="xb-foot-identity">
               <div class="xb-foot-title">{SITE_BRAND}</div>
-              <p class="xb-foot-desc">
-                Founder &amp; Operations Engineer — operating systems, field tooling, AI infrastructure, and 3D.
-              </p>
+              <p class="xb-foot-desc">Founder &amp; Operations Engineer</p>
             </div>
+          </div>
 
+          <div class="xb-foot-links-zone">
             <div class="xb-foot-col">
               <div class="xb-foot-kicker mono">INDEX</div>
               <ul class="xb-foot-list mono">
@@ -301,13 +317,13 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
               </ul>
             </div>
           </div>
+        </div>
 
-          <div class="xb-foot-base mono">
-            <span>{SITE_BRAND}</span>
-          </div>
-        </footer>
-      </main>
-    </div>
+        <div class="xb-foot-base mono">
+          <span>{SITE_BRAND}</span>
+        </div>
+      </footer>
+    )}
 
     <!-- BOTTOM TELEMETRY STATUS BAR (ZERO FAKE LED DOTS) -->
     <div class="telemetry-bar mono" role="status" aria-live="polite">
@@ -479,9 +495,12 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     grid-template-columns: minmax(0, 1fr) minmax(180px, 340px) auto;
     align-items: center;
     gap: 10px;
-    padding-inline: 12px;
-    background: var(--bg-elevated);
-    border-bottom: 1px solid var(--border-strong);
+    padding-inline: 16px;
+    background: rgba(11, 12, 14, 0.88);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 1px 0 rgba(95, 211, 243, 0.08);
   }
 
   .rail-left {
@@ -516,6 +535,15 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     flex-shrink: 0;
   }
 
+  .brand-mark {
+    flex-shrink: 0;
+    transition: transform 0.2s var(--snap);
+  }
+
+  .brand:hover .brand-mark {
+    transform: scale(1.06);
+  }
+
   .rail-sep,
   .rail-crumb {
     font-size: 11.5px;
@@ -528,19 +556,24 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
   .tcode-form {
     display: flex;
     align-items: stretch;
-    height: 28px;
-    background: var(--bg);
+    height: 30px;
+    background: rgba(255, 255, 255, 0.04);
     border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+    transition: border-color 0.25s var(--snap), box-shadow 0.28s var(--snap), background-color 0.25s var(--snap);
   }
 
   .tcode-form:focus-within {
-    border-color: var(--accent);
+    border-color: rgba(95, 211, 243, 0.65);
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: 0 0 0 3px rgba(95, 211, 243, 0.11), 0 0 22px rgba(95, 211, 243, 0.14);
   }
 
   .tcode-prefix {
     display: grid;
     place-items: center;
-    padding-inline: 7px 4px;
+    padding-inline: 11px 5px;
     font-size: 11px;
     color: var(--accent);
     user-select: none;
@@ -565,12 +598,13 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
   .tcode-go {
     border: 0;
     border-left: 1px solid var(--border);
-    padding-inline: 9px;
-    background: var(--surface);
+    padding-inline: 12px;
+    background: rgba(255, 255, 255, 0.05);
     color: var(--ink-secondary);
     font-size: 10.5px;
     font-weight: 600;
     cursor: pointer;
+    transition: background-color 0.22s var(--snap), color 0.22s var(--snap);
   }
 
   .tcode-go:hover {
@@ -585,20 +619,23 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
   }
 
   .rail-btn {
-    height: 28px;
-    padding-inline: 8px;
+    height: 30px;
+    padding-inline: 11px;
     font-size: 11px;
     color: var(--ink-secondary);
-    background: var(--surface);
+    background: rgba(255, 255, 255, 0.04);
     border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
     cursor: pointer;
+    transition: border-color 0.24s var(--snap), color 0.24s var(--snap), background-color 0.24s var(--snap), box-shadow 0.28s var(--snap);
   }
 
   .rail-btn:hover,
   .rail-btn[aria-pressed='true'] {
-    border-color: var(--accent);
+    border-color: rgba(95, 211, 243, 0.55);
     color: var(--accent);
     background: var(--accent-soft);
+    box-shadow: 0 0 18px rgba(95, 211, 243, 0.14);
   }
 
   .rail-menu-btn {
@@ -606,6 +643,19 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     color: var(--ink);
     font-weight: 600;
     letter-spacing: 0.08em;
+  }
+
+  :global(body.is-splash-mode) {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .splash-main {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: calc(100dvh - var(--rail-h) - var(--status-h));
+    overflow: hidden;
   }
 
   /* WORKBENCH SHELL */
@@ -627,8 +677,10 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     height: calc(100vh - var(--rail-h) - var(--status-h));
     display: flex;
     flex-direction: column;
-    background: var(--bg-elevated);
-    border-right: 1px solid var(--border-strong);
+    background: rgba(11, 13, 16, 0.66);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-right: 1px solid var(--border);
   }
 
   .tree-head {
@@ -701,20 +753,24 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr);
     gap: 6px;
-    padding: 4px 6px 4px 8px;
+    padding: 5px 8px;
+    margin-block: 1px;
+    margin-left: 4px;
+    border-radius: var(--radius-xs);
     text-decoration: none;
     color: var(--ink-secondary);
     border-left: 2px solid transparent;
+    transition: background-color 0.22s var(--snap), color 0.22s var(--snap), border-color 0.22s var(--snap);
   }
 
   .tree-dir li a:hover {
-    background: var(--surface);
+    background: rgba(255, 255, 255, 0.05);
     color: var(--ink);
   }
 
   .tree-dir li a[aria-current='page'],
   .tree-dir li a.is-mounted {
-    background: var(--accent-soft);
+    background: linear-gradient(90deg, rgba(95, 211, 243, 0.14), rgba(139, 124, 246, 0.08));
     color: var(--ink);
     border-left-color: var(--accent);
   }
@@ -744,59 +800,77 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     min-width: 0;
     display: flex;
     flex-direction: column;
-    min-height: calc(100vh - var(--rail-h) - var(--status-h));
     padding: 18px 22px 0;
   }
 
   .wb-content {
     flex: 1 0 auto;
-    padding-bottom: 36px;
+    padding-bottom: 40px;
   }
 
-  /* REDUCED-INSPIRED 4-COLUMN FOOTER */
+  /* FULL-BLEED UNIFIED ARCHITECTURAL FOOTER (CUTS OFF SIDEBAR CLEANLY ABOVE) */
   .xb-foot {
-    margin-inline: -22px;
-    margin-top: auto;
-    background: var(--bg-elevated);
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    background:
+      radial-gradient(ellipse 34% 115% at 11% 48%, rgba(95, 211, 243, 0.095) 0%, rgba(139, 124, 246, 0.048) 38%, transparent 72%),
+      linear-gradient(180deg, #0b0c0e 0%, #101216 100%);
     border-top: 1px solid var(--border-strong);
   }
 
   .xb-foot-stripe {
-    height: 3px;
+    height: 2px;
     background: linear-gradient(
       90deg,
       var(--accent) 0%,
-      var(--accent) 28%,
-      var(--border-strong) 28%,
-      var(--border-strong) 34%,
-      var(--accent) 34%,
-      var(--accent) 36%,
-      transparent 36%,
+      var(--accent-spectral) 24%,
+      rgba(255, 255, 255, 0.08) 44%,
       transparent 100%
     );
   }
 
   .xb-foot-inner {
     display: grid;
-    grid-template-columns: minmax(220px, 1.45fr) repeat(3, minmax(0, 1fr));
-    gap: 24px 28px;
-    padding: 26px 22px 22px;
+    grid-template-columns: minmax(260px, auto) minmax(0, 1fr);
+    align-items: center;
+    gap: 24px 48px;
+    padding: 22px clamp(24px, 3vw, 44px) 18px;
+  }
+
+  .xb-foot-brand-zone {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .xb-foot-identity {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
 
   .xb-foot-title {
     font-family: var(--font-sans);
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 600;
     letter-spacing: -0.02em;
     color: var(--ink);
-    margin-bottom: 8px;
   }
 
   .xb-foot-desc {
-    max-width: 36ch;
     font-size: 13px;
-    line-height: 1.5;
-    color: var(--ink-secondary);
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  .xb-foot-links-zone {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(120px, 1fr));
+    gap: 16px 28px;
+    justify-self: end;
+    width: min(100%, 560px);
+    align-items: start;
   }
 
   .xb-foot-kicker {
@@ -804,7 +878,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     font-weight: 600;
     letter-spacing: 0.12em;
     color: var(--accent);
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
 
   .xb-foot-list {
@@ -812,7 +886,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
     font-size: 11.5px;
   }
 
@@ -821,16 +895,16 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding-bottom: 3px;
-    border-bottom: 1px solid var(--border);
+    gap: 10px;
+    padding-block: 1px;
     text-decoration: none;
     color: var(--ink-secondary);
+    transition: color 0.2s var(--snap), transform 0.2s var(--snap);
   }
 
   .xb-foot-list a:hover {
-    color: var(--accent);
-    border-bottom-color: var(--accent);
+    color: var(--ink);
+    transform: translateX(2px);
   }
 
   .xb-foot-pending {
@@ -842,6 +916,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
   .xb-foot-dash {
     color: var(--muted);
     font-size: 10.5px;
+    transition: color 0.2s var(--snap);
   }
 
   .xb-foot-list a:hover .xb-foot-ext,
@@ -873,8 +948,10 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     height: var(--status-h);
     display: flex;
     align-items: center;
-    background: var(--bg-elevated);
-    border-top: 1px solid var(--border-strong);
+    background: rgba(11, 12, 14, 0.86);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
     font-size: 10.5px;
     letter-spacing: 0.06em;
     color: var(--muted);
@@ -961,21 +1038,19 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
       padding-bottom: 28px;
     }
 
-    .xb-foot {
-      margin-inline: -12px;
-    }
-
     .xb-foot-inner {
-      padding: 20px 12px 18px;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding: 20px 14px 18px;
+      grid-template-columns: 1fr;
+      gap: 20px;
     }
 
-    .xb-foot-brand {
-      grid-column: 1 / -1;
+    .xb-foot-links-zone {
+      justify-self: stretch;
+      width: 100%;
     }
 
     .xb-foot-base {
-      padding: 9px 12px;
+      padding: 9px 14px;
     }
 
     .t-coord,
@@ -985,8 +1060,14 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
   }
 
   @media (width <= 560px) {
-    .xb-foot-inner {
-      grid-template-columns: 1fr;
+    .xb-foot-brand-zone {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .xb-foot-links-zone {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 </style>

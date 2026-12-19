@@ -4,7 +4,7 @@
  * Pure functions only: no file system access here, so every rule can be unit
  * tested (see obsidian.test.ts). scripts/vault-publish.ts does the I/O.
  *
- * The vault is "C:\Users\xhoni\Vaults\XhoniBora.com [Blog]". Its rules for
+ * The vault is "C:\Users\xhoni\HQ\20_Vaults\regnum-os\20_Ventures\XhoniBora_Blog". Its rules for
  * post frontmatter live in the vault at 90_System/Publishing to the Blog.md.
  */
 

@@ -14,7 +14,8 @@
       <strong>3D MODEL &amp; RENDER PASS INSPECTOR</strong>
     </div>
     <div class="spec-bar-actions">
-      <button type="button" class="btn is-active" data-3d-asset="bora" aria-pressed="true">BORA-MARK.GLB (91 KB)</button>
+      <button type="button" class="btn is-active" data-3d-asset="hourglass" aria-pressed="true">HOURGLASS X (6-RING)</button>
+      <button type="button" class="btn" data-3d-asset="bora" aria-pressed="false">BORA-MARK.GLB (91 KB)</button>
       <button type="button" class="btn" data-3d-asset="calibre" aria-pressed="false">PEARLESCENT CALIBRE</button>
     </div>
   </div>
@@ -36,7 +37,7 @@
   <div class="v3d-stage" id="v3d-stage">
     <div class="v3d-overlay mono" id="v3d-loader">STANDBY — CLICK OR MOUNT TO INITIALIZE THREE.JS</div>
     <div class="v3d-hud mono">
-      <span id="hud-asset">ASSET: BORA-MARK.GLB</span>
+      <span id="hud-asset">ASSET: HOURGLASS X</span>
       <span id="hud-tris">TRIS: --</span>
       <span id="hud-fps">FPS: --</span>
       <span id="hud-cam">AZ 000° EL 00°</span>
@@ -48,7 +49,9 @@
 <style>
   .v3d-shell {
     border: 1px solid var(--border-strong);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
     background: var(--bg-elevated);
+    overflow: hidden;
   }
 
   .spec-bar {
@@ -110,7 +113,7 @@
     position: relative;
     height: clamp(340px, 54vh, 520px);
     background:
-      radial-gradient(circle at 50% 45%, #161b22 0%, #090b0e 72%);
+      radial-gradient(ellipse 48% 58% at 48% 46%, rgba(95, 211, 243, 0.11) 0%, rgba(139, 124, 246, 0.05) 38%, #090b0e 76%);
     overflow: hidden;
   }
 
@@ -183,31 +186,37 @@
   const hudCam = document.getElementById('hud-cam');
 
   let booted = false;
-  let activeAsset: 'bora' | 'calibre' = loadMemory().viewport3d?.asset ?? 'bora';
+  let activeAsset: 'hourglass' | 'bora' | 'calibre' =
+    (loadMemory().viewport3d?.asset as 'hourglass' | 'bora' | 'calibre' | undefined) ?? 'hourglass';
   let activePass: 'pbr' | 'wire' | 'normal' | 'clay' = loadMemory().viewport3d?.pass ?? 'pbr';
   let autoSpin = true;
 
   async function bootThree() {
     if (booted || !stage) return;
     booted = true;
-    if (loaderEl) loaderEl.textContent = 'LOADING THREE.JS + BORA-MARK.GLB (91 KB)...';
+    if (loaderEl) loaderEl.textContent = 'INITIALIZING 3D VIEWPORT...';
 
-    const [THREE, { OrbitControls }, { GLTFLoader }] = await Promise.all([
+    const [THREE, { OrbitControls }, { GLTFLoader }, { RoomEnvironment }] = await Promise.all([
       import('three'),
       import('three/examples/jsm/controls/OrbitControls.js'),
       import('three/examples/jsm/loaders/GLTFLoader.js'),
+      import('three/examples/jsm/environments/RoomEnvironment.js'),
     ]);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, Math.max(stage.clientWidth, 1) / Math.max(stage.clientHeight, 1), 0.1, 100);
-    camera.position.set(2.4, 1.55, 3.3);
+    const camera = new THREE.PerspectiveCamera(40, Math.max(stage.clientWidth, 1) / Math.max(stage.clientHeight, 1), 0.1, 100);
+    camera.position.set(2.3, 1.35, 3.25);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(stage.clientWidth, stage.clientHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.18;
     stage.appendChild(renderer.domElement);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+    scene.environmentIntensity = 1.1;
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -215,19 +224,21 @@
     controls.minDistance = 1.5;
     controls.maxDistance = 8.5;
 
-    // Architectural studio lighting (warm amber key + cool steel rim + subtle ground fill)
-    const amb = new THREE.AmbientLight(0xd6deeb, 0.55);
-    const key = new THREE.DirectionalLight(0xffb48a, 2.2);
-    key.position.set(4, 6, 4);
-    const rim = new THREE.DirectionalLight(0x7cc8ff, 1.6);
-    rim.position.set(-5, 3, -4);
-    const fill = new THREE.PointLight(0x6ee79c, 0.9, 12);
+    // Liquid-chrome studio lighting (silver key + cyan sweep + violet rim + vertical teal under-fill)
+    const amb = new THREE.AmbientLight(0xd6deeb, 0.45);
+    const key = new THREE.DirectionalLight(0xf4f5f7, 3.0);
+    key.position.set(4, 5, 4);
+    const rim = new THREE.DirectionalLight(0x5fd3f3, 2.4);
+    rim.position.set(-5, 3, 2);
+    const violet = new THREE.DirectionalLight(0x8b7cf6, 1.8);
+    violet.position.set(3, -3, -4);
+    const fill = new THREE.PointLight(0x1aa3a3, 0.9, 12);
     fill.position.set(0, -2.2, 2.2);
-    scene.add(amb, key, rim, fill);
+    scene.add(amb, key, rim, violet, fill);
 
-    // Subtle CAD floor reference grid
-    const grid = new THREE.GridHelper(8, 16, 0x3a424e, 0x1b2028);
-    grid.position.y = -1.15;
+    // Concentric polar ring CAD floor echoing the 6-ring hourglass geometry
+    const grid = new THREE.PolarGridHelper(3.4, 12, 6, 96, 0x2e606e, 0x1a222c);
+    grid.position.y = -1.18;
     scene.add(grid);
 
     const rootGroup = new THREE.Group();
@@ -243,7 +254,7 @@
       iridescence: 0.85,
       iridescenceIOR: 1.35,
     });
-    const wireMat = new THREE.MeshBasicMaterial({ color: 0xff7a3d, wireframe: true });
+    const wireMat = new THREE.MeshBasicMaterial({ color: 0x5fd3f3, wireframe: true });
     const normalMat = new THREE.MeshNormalMaterial({ flatShading: false });
     const clayMat = new THREE.MeshStandardMaterial({ color: 0x9aa1ab, roughness: 0.85, metalness: 0.05 });
 
@@ -269,16 +280,69 @@
       return g;
     }
 
+    // Liquid-chrome 6-ring Wide-X Hourglass + chamfered center disk
+    function buildHourglassGroup() {
+      const g = new THREE.Group();
+      const ringMat = new THREE.MeshPhysicalMaterial({
+        color: 0x266c82,
+        metalness: 0.92,
+        roughness: 0.08,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
+        iridescence: 0.65,
+        iridescenceIOR: 1.38,
+      });
+      const diskMat = new THREE.MeshPhysicalMaterial({
+        color: 0xf4f5f7,
+        metalness: 0.96,
+        roughness: 0.05,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.03,
+      });
+      const rings: [number, number, number][] = [
+        [0.92, 0.98, 0.066],
+        [0.59, 0.63, 0.050],
+        [0.295, 0.305, 0.032],
+        [0.295, -0.305, 0.032],
+        [0.59, -0.63, 0.050],
+        [0.92, -0.98, 0.066],
+      ];
+      for (const [r, y, tr] of rings) {
+        const torus = new THREE.TorusGeometry(r, tr, 28, 96);
+        torus.rotateX(Math.PI / 2);
+        const m = new THREE.Mesh(torus, ringMat);
+        m.position.y = y;
+        m.userData.pbrMat = ringMat;
+        g.add(m);
+      }
+      const dR = 0.195;
+      const dH = 0.032;
+      const bev = 0.01;
+      const diskGeo = new THREE.LatheGeometry([
+        new THREE.Vector2(0, -dH / 2),
+        new THREE.Vector2(dR - bev, -dH / 2),
+        new THREE.Vector2(dR, -dH / 2 + bev),
+        new THREE.Vector2(dR, dH / 2 - bev),
+        new THREE.Vector2(dR - bev, dH / 2),
+        new THREE.Vector2(0, dH / 2),
+      ], 72);
+      const disk = new THREE.Mesh(diskGeo, diskMat);
+      disk.userData.pbrMat = diskMat;
+      g.add(disk);
+      return g;
+    }
+
     let boraGroup: import('three').Object3D | null = null;
+    const hourglassGroup = buildHourglassGroup();
     const calibreGroup = buildCalibreGroup();
 
     function applyPass(obj: import('three').Object3D) {
-      const mat = activePass === 'pbr' ? pbrMat : activePass === 'wire' ? wireMat : activePass === 'normal' ? normalMat : clayMat;
       let tris = 0;
       obj.traverse((child) => {
         if ((child as import('three').Mesh).isMesh) {
           const mesh = child as import('three').Mesh;
-          mesh.material = mat;
+          const nativePbr = (mesh.userData.pbrMat as import('three').Material | undefined) ?? pbrMat;
+          mesh.material = activePass === 'pbr' ? nativePbr : activePass === 'wire' ? wireMat : activePass === 'normal' ? normalMat : clayMat;
           const geo = mesh.geometry;
           if (geo.index) tris += geo.index.count / 3;
           else if (geo.attributes.position) tris += geo.attributes.position.count / 3;
@@ -289,10 +353,17 @@
 
     function showAsset() {
       rootGroup.clear();
-      const obj = activeAsset === 'bora' && boraGroup ? boraGroup : calibreGroup;
+      const obj =
+        activeAsset === 'hourglass'
+          ? hourglassGroup
+          : activeAsset === 'bora' && boraGroup
+            ? boraGroup
+            : calibreGroup;
       rootGroup.add(obj);
       applyPass(obj);
-      if (hudAsset) hudAsset.textContent = `ASSET: ${activeAsset === 'bora' ? 'BORA-MARK.GLB' : 'PEARLESCENT CALIBRE'}`;
+      const label =
+        activeAsset === 'hourglass' ? 'HOURGLASS X (6-RING)' : activeAsset === 'bora' ? 'BORA-MARK.GLB' : 'PEARLESCENT CALIBRE';
+      if (hudAsset) hudAsset.textContent = `ASSET: ${label}`;
       saveMemory({ viewport3d: { asset: activeAsset, pass: activePass } });
     }
 
@@ -320,7 +391,7 @@
     // UI button bindings
     document.querySelectorAll<HTMLButtonElement>('[data-3d-asset]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        activeAsset = btn.dataset['3dAsset'] as 'bora' | 'calibre';
+        activeAsset = btn.dataset['3dAsset'] as 'hourglass' | 'bora' | 'calibre';
         document.querySelectorAll<HTMLButtonElement>('[data-3d-asset]').forEach((b) => {
           const on = b === btn;
           b.classList.toggle('is-active', on);

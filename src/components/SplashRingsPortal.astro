@@ -1,0 +1,1269 @@
+---
+/**
+ * Pure Full-Viewport 6-Ring Hourglass Splash Portal for xhonibora.com.
+ * - Monumental full-page flat/poised 6-ring liquid-chrome Three.js sculpture + center disk
+ * - Zero headline clutter, zero side panels, zero bottom footer on initial load
+ * - Desktop hover or mobile first tap -> crisp dashed leader line + compact floating indicator
+ * - Click (or mobile second tap / indicator tap) -> chosen ring animates into a full circle
+ *   rushing toward the user as an optical lens to reveal that section as its own full page
+ * - Always reversible via Return button, ESC, Browser Back, or brand click. Zero cursor hijacking.
+ */
+export interface RingDef {
+  id: 'work' | 'experience' | 'specimens' | 'writing' | 'media' | 'devops';
+  num: string;
+  label: string;
+  sub: string;
+  href: string;
+  countLabel?: string;
+}
+
+export interface Props {
+  rings: RingDef[];
+}
+
+const { rings } = Astro.props;
+---
+
+<section class="splash-portal" id="xb-splash-portal" aria-label="xhonibora.com 6-ring portal">
+  <!-- Full-viewport 3D 6-Ring WebGL stage + SVG fallback + dynamic dashed leader -->
+  <div class="sp-stage" id="xb-splash-stage">
+    <img
+      src="/brands/xhonibora/xb-mark-detail.svg"
+      alt=""
+      width="560"
+      height="560"
+      class="sp-fallback"
+      decoding="async"
+    />
+    <canvas class="sp-canvas" id="xb-splash-canvas" aria-hidden="true"></canvas>
+    <svg class="sp-leaders" id="xb-splash-leaders" aria-hidden="true"></svg>
+
+    <!-- Compact Floating Indicator Pill (Appears on Ring Hover / Mobile Tap) -->
+    <button
+      type="button"
+      class="sp-indicator"
+      id="xb-ring-indicator"
+      aria-hidden="true"
+      tabindex="-1"
+    >
+      <span class="sp-ind-num mono" id="xb-ind-num">01</span>
+      <span class="sp-ind-sep" aria-hidden="true"></span>
+      <span class="sp-ind-label" id="xb-ind-label">My Work</span>
+      <span class="sp-ind-arrow mono" id="xb-ind-arrow" aria-hidden="true">→</span>
+    </button>
+  </div>
+
+  <!-- Accessible keyboard & screen-reader ring triggers (visually hidden) -->
+  <nav class="visually-hidden" aria-label="Primary 6-ring navigation">
+    {rings.map((ring, idx) => (
+      <button
+        type="button"
+        data-ring-trigger={ring.id}
+        data-ring-idx={idx}
+        data-ring-label={ring.label}
+        data-ring-sub={ring.sub}
+        data-ring-num={ring.num}
+        data-ring-count={ring.countLabel ?? ''}
+        data-ring-href={ring.href}
+      >
+        {ring.num} {ring.label} — {ring.sub}
+      </button>
+    ))}
+  </nav>
+
+  <!-- Transient Optical Lens Aperture Ring Flash -->
+  <div class="sp-lens-rim" id="xb-lens-rim" aria-hidden="true"></div>
+
+  <!-- Circular Optical Lens Page View (Always Reversible) -->
+  <div
+    class="sp-lens-overlay"
+    id="xb-lens-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Section page view"
+    hidden
+  >
+    <header class="sp-lens-bar">
+      <div class="sp-lb-left">
+        <button type="button" class="btn sp-back-btn" id="xb-lens-close">
+          ← Return to Rings
+        </button>
+        <span class="sp-lb-sep mono">/</span>
+        <span class="sp-lb-active mono" id="xb-lens-title">01 · MY WORK</span>
+      </div>
+
+      <div class="sp-lb-pills mono" role="navigation" aria-label="Switch section">
+        {rings.map((ring, idx) => (
+          <button
+            type="button"
+            class="sp-pill-btn"
+            data-lens-switch={ring.id}
+            data-ring-idx={idx}
+          >
+            <span class="sp-p-num">{ring.num}</span>
+            <span class="sp-p-lbl">{ring.label}</span>
+          </button>
+        ))}
+      </div>
+
+      <a class="btn sp-fullpage-link" id="xb-lens-fullpage" href="/portfolio/">
+        Full page ↗
+      </a>
+    </header>
+
+    <div class="sp-lens-scroll" id="xb-lens-scroll">
+      <div class="sp-lens-inner">
+        <div class="sp-lens-pane" data-lens-pane="work" hidden><slot name="work" /></div>
+        <div class="sp-lens-pane" data-lens-pane="experience" hidden><slot name="experience" /></div>
+        <div class="sp-lens-pane" data-lens-pane="specimens" hidden><slot name="specimens" /></div>
+        <div class="sp-lens-pane" data-lens-pane="writing" hidden><slot name="writing" /></div>
+        <div class="sp-lens-pane" data-lens-pane="media" hidden><slot name="media" /></div>
+        <div class="sp-lens-pane" data-lens-pane="devops" hidden><slot name="devops" /></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .splash-portal {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 56% 74% at 50% 50%, rgba(95, 211, 243, 0.115) 0%, rgba(139, 124, 246, 0.058) 38%, rgba(11, 12, 14, 0) 74%);
+  }
+
+  .sp-stage {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+  }
+
+  .sp-fallback {
+    width: min(76vh, 80vw);
+    max-width: 680px;
+    height: auto;
+    pointer-events: none;
+    transition: opacity 0.55s var(--snap);
+  }
+
+  .sp-stage.is-live .sp-fallback {
+    opacity: 0;
+  }
+
+  .sp-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    opacity: 0;
+    touch-action: manipulation;
+    transition: opacity 0.55s var(--snap);
+  }
+
+  .sp-stage.is-live .sp-canvas {
+    opacity: 1;
+  }
+
+  .sp-leaders {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  /* COMPACT FLOATING RING INDICATOR (HOVER ON DESKTOP / TAP ON MOBILE) */
+  .sp-indicator {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 15px 9px 13px;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(95, 211, 243, 0.48);
+    background: rgba(13, 16, 22, 0.84);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow:
+      0 14px 36px rgba(0, 0, 0, 0.54),
+      0 0 26px rgba(95, 211, 243, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    color: var(--ink);
+    cursor: pointer;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(0.95);
+    transition:
+      opacity 0.22s var(--snap),
+      transform 0.26s var(--snap),
+      border-color 0.22s var(--snap),
+      box-shadow 0.26s var(--snap);
+  }
+
+  .sp-indicator.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(0, -50%) scale(1);
+  }
+
+  .sp-indicator.is-centered.is-visible {
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .sp-indicator:hover {
+    border-color: rgba(95, 211, 243, 0.82);
+    box-shadow:
+      0 16px 40px rgba(0, 0, 0, 0.6),
+      0 0 34px rgba(95, 211, 243, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  .sp-ind-num {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+  }
+
+  .sp-ind-sep {
+    width: 1px;
+    height: 12px;
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .sp-ind-label {
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .sp-ind-arrow {
+    font-size: 12px;
+    color: var(--accent);
+    transition: transform 0.2s var(--snap);
+  }
+
+  .sp-indicator:hover .sp-ind-arrow {
+    transform: translateX(3px);
+  }
+
+  /* TRANSIENT OPTICAL LENS RING FLASH */
+  .sp-lens-rim {
+    position: fixed;
+    left: var(--lens-x, 50%);
+    top: var(--lens-y, 50%);
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 2px solid rgba(95, 211, 243, 0.9);
+    box-shadow:
+      0 0 48px rgba(95, 211, 243, 0.6),
+      0 0 110px rgba(139, 124, 246, 0.36),
+      inset 0 0 36px rgba(244, 245, 247, 0.34);
+    transform: translate(-50%, -50%) scale(0.1);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 64;
+  }
+
+  .sp-lens-rim.is-pulsing {
+    animation: lens-aperture-pulse 0.74s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+  }
+
+  @keyframes lens-aperture-pulse {
+    0% {
+      transform: translate(-50%, -50%) scale(0.28);
+      opacity: 0;
+    }
+    24% {
+      opacity: 0.96;
+    }
+    100% {
+      transform: translate(-50%, -50%) scale(38);
+      opacity: 0;
+    }
+  }
+
+  /* CIRCULAR LENS PAGE OVERLAY (ALWAYS REVERSIBLE) */
+  .sp-lens-overlay {
+    position: fixed;
+    top: var(--rail-h);
+    left: 0;
+    right: 0;
+    bottom: var(--status-h);
+    z-index: 65;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(ellipse 46% 38% at 84% 12%, rgba(95, 211, 243, 0.08), rgba(139, 124, 246, 0.04) 44%, transparent 74%),
+      rgba(11, 12, 14, 0.98);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    clip-path: circle(0% at var(--lens-x, 50%) var(--lens-y, 50%));
+    opacity: 0;
+    transition:
+      clip-path 0.72s cubic-bezier(0.19, 1, 0.22, 1),
+      opacity 0.42s cubic-bezier(0.19, 1, 0.22, 1);
+  }
+
+  .sp-lens-overlay[hidden] {
+    display: none;
+  }
+
+  .sp-lens-overlay.is-open {
+    clip-path: circle(145% at 50% 50%);
+    opacity: 1;
+  }
+
+  .sp-lens-bar {
+    flex-shrink: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px clamp(16px, 3vw, 36px);
+    background: rgba(14, 17, 22, 0.9);
+    border-bottom: 1px solid var(--border-strong);
+    box-shadow: 0 1px 0 rgba(95, 211, 243, 0.1);
+  }
+
+  .sp-lb-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sp-back-btn {
+    padding: 6px 14px;
+    font-size: 11px;
+    border-color: rgba(95, 211, 243, 0.48);
+    color: var(--ink);
+  }
+
+  .sp-lb-sep {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .sp-lb-active {
+    font-size: 11.5px;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .sp-lb-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .sp-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    cursor: pointer;
+    transition: border-color 0.22s var(--snap), color 0.22s var(--snap), background-color 0.22s var(--snap);
+  }
+
+  .sp-pill-btn:hover {
+    border-color: rgba(95, 211, 243, 0.45);
+    color: var(--ink);
+  }
+
+  .sp-pill-btn.is-active {
+    border-color: rgba(95, 211, 243, 0.65);
+    background: linear-gradient(90deg, rgba(95, 211, 243, 0.16), rgba(139, 124, 246, 0.12));
+    color: var(--accent);
+  }
+
+  .sp-p-num {
+    opacity: 0.7;
+  }
+
+  .sp-fullpage-link {
+    padding: 6px 13px;
+    font-size: 10.5px;
+  }
+
+  .sp-lens-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: clamp(20px, 3.2vw, 38px) clamp(16px, 3.6vw, 48px) 52px;
+  }
+
+  .sp-lens-inner {
+    max-width: 1240px;
+    margin-inline: auto;
+  }
+
+  .sp-lens-pane[hidden] {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sp-lens-overlay {
+      clip-path: none !important;
+      transition: opacity 0.2s ease;
+    }
+    .sp-lens-rim {
+      display: none;
+    }
+  }
+
+  @media (width <= 860px) {
+    .sp-lb-pills {
+      display: none;
+    }
+
+    .sp-indicator {
+      padding: 8px 13px;
+      gap: 8px;
+    }
+
+    .sp-ind-label {
+      font-size: 12.5px;
+    }
+  }
+</style>
+
+<script>
+  import { playKey, playLatch, setTelemetryStatus } from '@/lib/kinetic';
+
+  const portal = document.getElementById('xb-splash-portal');
+  const stageEl = document.getElementById('xb-splash-stage');
+  const canvas = document.getElementById('xb-splash-canvas') as HTMLCanvasElement | null;
+  const leadersSvg = document.getElementById('xb-splash-leaders') as SVGSVGElement | null;
+
+  const indicatorBtn = document.getElementById('xb-ring-indicator') as HTMLButtonElement | null;
+  const indNum = document.getElementById('xb-ind-num');
+  const indLabel = document.getElementById('xb-ind-label');
+  const indArrow = document.getElementById('xb-ind-arrow');
+
+  const lensOverlay = document.getElementById('xb-lens-overlay');
+  const lensRim = document.getElementById('xb-lens-rim');
+  const lensClose = document.getElementById('xb-lens-close');
+  const lensTitle = document.getElementById('xb-lens-title');
+  const lensFullpage = document.getElementById('xb-lens-fullpage') as HTMLAnchorElement | null;
+  const lensScroll = document.getElementById('xb-lens-scroll');
+
+  const srBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-ring-trigger]')];
+  const pillBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-lens-switch]')];
+  const panes = [...document.querySelectorAll<HTMLElement>('[data-lens-pane]')];
+
+  interface RingMeta {
+    id: string;
+    idx: number;
+    num: string;
+    label: string;
+    sub: string;
+    count: string;
+    href: string;
+    r: number;
+    y: number;
+    tubeR: number;
+  }
+
+  const RING_GEOM: [number, number, number][] = [
+    [0.78,  0.84, 0.056],
+    [0.50,  0.54, 0.043],
+    [0.25,  0.26, 0.027],
+    [0.25, -0.26, 0.027],
+    [0.50, -0.54, 0.043],
+    [0.78, -0.84, 0.056],
+  ];
+
+  const ringMetas: RingMeta[] = srBtns.map((btn, i) => ({
+    id: btn.dataset.ringTrigger || '',
+    idx: i,
+    num: btn.dataset.ringNum || `0${i + 1}`,
+    label: btn.dataset.ringLabel || '',
+    sub: btn.dataset.ringSub || '',
+    count: btn.dataset.ringCount || '',
+    href: btn.dataset.ringHref || '/',
+    r: RING_GEOM[i][0],
+    y: RING_GEOM[i][1],
+    tubeR: RING_GEOM[i][2],
+  }));
+
+  if (portal && stageEl && canvas) {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let hoveredIdx = -1;
+    let touchSelectedIdx = -1;
+    let indicatorHovered = false;
+    let clearHoverTimer = 0;
+    let activeRingIdx = -1;
+    let isTransitioning = false;
+
+    // Camera transition state shared with Three.js loop
+    let camMode: 'rest' | 'entering' | 'open' | 'exiting' = 'rest';
+    let transStart = 0;
+    const ENTER_MS = reducedMotion ? 160 : 720;
+    const EXIT_MS = reducedMotion ? 160 : 620;
+    let focusRingIdx = 0;
+    let closeTimer = 0;
+    let openTimer = 0;
+
+    function getVisualFocusIdx() {
+      if (activeRingIdx !== -1) return -1;
+      if (hoveredIdx >= 0) return hoveredIdx;
+      return touchSelectedIdx;
+    }
+
+    function updateIndicatorUI(idx: number, isTouch = false) {
+      if (!indicatorBtn) return;
+      if (idx >= 0 && ringMetas[idx] && activeRingIdx === -1 && camMode === 'rest') {
+        const m = ringMetas[idx];
+        if (indNum) indNum.textContent = m.num;
+        if (indLabel) indLabel.textContent = m.label;
+        if (indArrow) indArrow.textContent = isTouch ? 'Tap →' : '→';
+        indicatorBtn.dataset.activeRing = m.id;
+        indicatorBtn.setAttribute('aria-hidden', 'false');
+        indicatorBtn.tabIndex = 0;
+        indicatorBtn.classList.add('is-visible');
+        setTelemetryStatus(`RING ${m.num} · ${m.label.toUpperCase()}`);
+      } else {
+        indicatorBtn.classList.remove('is-visible');
+        indicatorBtn.setAttribute('aria-hidden', 'true');
+        indicatorBtn.tabIndex = -1;
+        delete indicatorBtn.dataset.activeRing;
+        if (leadersSvg) leadersSvg.innerHTML = '';
+        if (activeRingIdx === -1) setTelemetryStatus('READY');
+      }
+    }
+
+    function setHoverIdx(idx: number) {
+      window.clearTimeout(clearHoverTimer);
+      if (hoveredIdx === idx) return;
+      hoveredIdx = idx;
+      if (idx >= 0) {
+        touchSelectedIdx = -1;
+        updateIndicatorUI(idx, false);
+      } else if (!indicatorHovered && touchSelectedIdx === -1) {
+        updateIndicatorUI(-1, false);
+      }
+    }
+
+    function scheduleHoverClear() {
+      window.clearTimeout(clearHoverTimer);
+      clearHoverTimer = window.setTimeout(() => {
+        if (!indicatorHovered && touchSelectedIdx === -1) {
+          hoveredIdx = -1;
+          updateIndicatorUI(-1, false);
+        }
+      }, 170);
+    }
+
+    function showLensPane(ringId: string, pushUrl = true, instant = false) {
+      const meta = ringMetas.find((m) => m.id === ringId);
+      if (!meta || !lensOverlay) return;
+
+      window.clearTimeout(closeTimer);
+      window.clearTimeout(openTimer);
+      window.clearTimeout(clearHoverTimer);
+      activeRingIdx = meta.idx;
+      focusRingIdx = meta.idx;
+      hoveredIdx = -1;
+      touchSelectedIdx = -1;
+      indicatorHovered = false;
+      updateIndicatorUI(-1, false);
+
+      panes.forEach((p) => {
+        p.hidden = p.dataset.lensPane !== meta.id;
+      });
+      pillBtns.forEach((p) => {
+        p.classList.toggle('is-active', p.dataset.lensSwitch === meta.id);
+      });
+      if (lensTitle) lensTitle.textContent = `${meta.num} · ${meta.label.toUpperCase()}`;
+      if (lensFullpage) {
+        lensFullpage.href = meta.href;
+        lensFullpage.hidden = meta.id === 'specimens';
+      }
+      if (lensScroll) lensScroll.scrollTop = 0;
+
+      if (pushUrl) {
+        const u = new URL(location.href);
+        u.searchParams.set('ring', meta.id);
+        history.pushState({ ring: meta.id }, '', u.toString());
+      }
+
+      if (meta.id === 'specimens') {
+        const activeSpec = new URLSearchParams(location.search).get('spec') || 'rcd3';
+        window.dispatchEvent(new CustomEvent('xb-spec-visible', { detail: { spec: activeSpec } }));
+      }
+
+      playLatch();
+      setTelemetryStatus(`OPEN · ${meta.num} ${meta.label.toUpperCase()}`);
+
+      if (instant || reducedMotion) {
+        camMode = 'open';
+        lensOverlay.hidden = false;
+        requestAnimationFrame(() => lensOverlay.classList.add('is-open'));
+        return;
+      }
+
+      // 3D ring animates toward user into a full circle + circular optical aperture expands!
+      isTransitioning = true;
+      camMode = 'entering';
+      transStart = performance.now();
+
+      lensRim?.classList.remove('is-pulsing');
+      void lensRim?.offsetWidth;
+      lensRim?.classList.add('is-pulsing');
+
+      lensOverlay.hidden = false;
+      openTimer = window.setTimeout(() => {
+        lensOverlay.classList.add('is-open');
+      }, 220);
+
+      window.setTimeout(() => {
+        isTransitioning = false;
+        if (camMode === 'entering') camMode = 'open';
+      }, ENTER_MS + 60);
+    }
+
+    function closeLens(pushUrl = true) {
+      if (activeRingIdx === -1 || !lensOverlay) return;
+      window.clearTimeout(openTimer);
+      window.clearTimeout(closeTimer);
+
+      playKey();
+      activeRingIdx = -1;
+      hoveredIdx = -1;
+      touchSelectedIdx = -1;
+      lensOverlay.classList.remove('is-open');
+      setTelemetryStatus('READY');
+
+      if (pushUrl) {
+        const u = new URL(location.href);
+        u.searchParams.delete('ring');
+        u.searchParams.delete('spec');
+        history.pushState({ ring: null }, '', u.pathname);
+      }
+
+      if (reducedMotion) {
+        camMode = 'rest';
+        lensOverlay.hidden = true;
+        return;
+      }
+
+      camMode = 'exiting';
+      transStart = performance.now();
+      closeTimer = window.setTimeout(() => {
+        if (activeRingIdx === -1) {
+          lensOverlay.hidden = true;
+          camMode = 'rest';
+        }
+      }, EXIT_MS);
+    }
+
+    // Floating indicator hover grace + click to enter section
+    indicatorBtn?.addEventListener('pointerenter', () => {
+      window.clearTimeout(clearHoverTimer);
+      indicatorHovered = true;
+    });
+    indicatorBtn?.addEventListener('pointerleave', () => {
+      indicatorHovered = false;
+      scheduleHoverClear();
+    });
+    indicatorBtn?.addEventListener('click', () => {
+      const id = indicatorBtn.dataset.activeRing;
+      if (id) showLensPane(id, true, false);
+    });
+
+    // Keyboard & screen-reader triggers
+    srBtns.forEach((btn, idx) => {
+      btn.addEventListener('focus', () => setHoverIdx(idx));
+      btn.addEventListener('blur', () => {
+        if (hoveredIdx === idx) setHoverIdx(-1);
+      });
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.ringTrigger;
+        if (id) showLensPane(id, true, false);
+      });
+    });
+
+    // Top lens bar controls
+    lensClose?.addEventListener('click', () => closeLens(true));
+    pillBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.lensSwitch;
+        if (id) showLensPane(id, true, true);
+      });
+    });
+
+    // Brand click in top rail returns smoothly to the 6-ring splash
+    document.querySelectorAll<HTMLAnchorElement>('[data-xb-home-reset]').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        if (location.pathname === '/' && activeRingIdx !== -1) {
+          e.preventDefault();
+          closeLens(true);
+        }
+      });
+    });
+
+    // ESC closes open lens or dismisses tapped ring indicator
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (activeRingIdx !== -1) {
+          e.preventDefault();
+          closeLens(true);
+        } else if (touchSelectedIdx !== -1 || hoveredIdx !== -1) {
+          touchSelectedIdx = -1;
+          hoveredIdx = -1;
+          updateIndicatorUI(-1, false);
+        }
+      }
+    });
+
+    // Browser Back/Forward sync
+    window.addEventListener('popstate', () => {
+      const r = new URLSearchParams(location.search).get('ring');
+      if (r && ringMetas.some((m) => m.id === r)) {
+        showLensPane(r, false, true);
+      } else {
+        closeLens(false);
+      }
+    });
+
+    // Support /nRCD3, /n3D, /nTERM jumping directly into Ring 03 Specimens
+    window.addEventListener('xb-mount-spec', (e) => {
+      const spec = (e as CustomEvent<{ spec: string }>).detail?.spec;
+      if (spec) {
+        showLensPane('specimens', true, activeRingIdx !== -1);
+      }
+    });
+
+    // Deep link check (?ring=... or ?spec=...)
+    const initParams = new URLSearchParams(location.search);
+    const initRing = initParams.get('ring');
+    const initSpec = initParams.get('spec');
+    if (initRing && ringMetas.some((m) => m.id === initRing)) {
+      showLensPane(initRing, false, true);
+    } else if (initSpec) {
+      showLensPane('specimens', false, true);
+    }
+
+    // ---------------- THREE.JS FULL-VIEWPORT 6-RING ENGINE ----------------
+    Promise.all([
+      import('three'),
+      import('three/examples/jsm/environments/RoomEnvironment.js'),
+    ])
+      .then(([THREE, { RoomEnvironment }]) => {
+        let renderer: import('three').WebGLRenderer;
+        try {
+          renderer = new THREE.WebGLRenderer({
+            canvas,
+            antialias: true,
+            alpha: true,
+            powerPreference: 'high-performance',
+          });
+        } catch {
+          return;
+        }
+
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.22;
+
+        const scene = new THREE.Scene();
+
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+        scene.environmentIntensity = 1.24;
+
+        const camera = new THREE.PerspectiveCamera(26, 1, 0.05, 100);
+
+        // 5-point liquid-chrome horological lighting
+        const keySilver = new THREE.DirectionalLight('#f4f5f7', 3.5);
+        keySilver.position.set(3.2, 2.8, 3.6);
+        scene.add(keySilver);
+        const rimCyan = new THREE.DirectionalLight('#56d6d2', 2.95);
+        rimCyan.position.set(-3.4, 2.0, 2.4);
+        scene.add(rimCyan);
+        const rimViolet = new THREE.DirectionalLight('#8b7cf6', 2.35);
+        rimViolet.position.set(2.4, -2.6, -2.8);
+        scene.add(rimViolet);
+        const topStrip = new THREE.DirectionalLight('#ffffff', 2.3);
+        topStrip.position.set(0.0, 4.8, 0.8);
+        scene.add(topStrip);
+        const underTint = new THREE.DirectionalLight('#ff7ca8', 0.7);
+        underTint.position.set(-2.0, -3.2, 1.5);
+        scene.add(underTint);
+
+        const root = new THREE.Group();
+        scene.add(root);
+
+        interface RingUniforms {
+          uCore: { value: import('three').Color };
+          uTeal: { value: import('three').Color };
+          uCyan: { value: import('three').Color };
+          uViolet: { value: import('three').Color };
+          uGlint: { value: import('three').Color };
+          uBaseAngle: { value: number };
+          uPhase: { value: number };
+          uSoftness: { value: number };
+          uHover: { value: number };
+          uDim: { value: number };
+        }
+
+        const ringUniforms: RingUniforms[] = [];
+        const ringMeshes: import('three').Mesh[] = [];
+        const hitMeshes: import('three').Mesh[] = [];
+
+        const outerY = 0.84;
+        function cyanLadderAngleRad(yHeight: number) {
+          const t = (outerY - yHeight) / (2 * outerY);
+          return THREE.MathUtils.degToRad(-155.0 + 130.0 * t);
+        }
+
+        function makeRingMaterial(baseAngleRad: number) {
+          const mat = new THREE.MeshPhysicalMaterial({
+            color: new THREE.Color('#162b36'),
+            metalness: 0.92,
+            roughness: 0.075,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.035,
+            iridescence: 0.5,
+            iridescenceIOR: 1.38,
+            reflectivity: 1.0,
+            transparent: true,
+            opacity: 1,
+          });
+
+          const uniforms: RingUniforms = {
+            uCore: { value: new THREE.Color('#0e1720') },
+            uTeal: { value: new THREE.Color('#21576b') },
+            uCyan: { value: new THREE.Color('#5fd3f3') },
+            uViolet: { value: new THREE.Color('#8b7cf6') },
+            uGlint: { value: new THREE.Color('#f4f5f7') },
+            uBaseAngle: { value: baseAngleRad },
+            uPhase: { value: 0 },
+            uSoftness: { value: 1.35 },
+            uHover: { value: 0 },
+            uDim: { value: 0 },
+          };
+          ringUniforms.push(uniforms);
+
+          mat.onBeforeCompile = (shader) => {
+            Object.assign(shader.uniforms, uniforms);
+            shader.vertexShader = shader.vertexShader
+              .replace(
+                '#include <common>',
+                '#include <common>\nvarying vec3 vLocalPos;\nvarying vec3 vWorldNormal;\nvarying vec3 vWorldPos;',
+              )
+              .replace(
+                '#include <begin_vertex>',
+                `#include <begin_vertex>
+                vLocalPos = position;
+                vec4 _wp = modelMatrix * vec4(position, 1.0);
+                vWorldPos = _wp.xyz;
+                vWorldNormal = normalize(mat3(modelMatrix) * normal);`,
+              );
+
+            shader.fragmentShader = shader.fragmentShader
+              .replace(
+                '#include <common>',
+                `#include <common>
+                uniform vec3 uCore;
+                uniform vec3 uTeal;
+                uniform vec3 uCyan;
+                uniform vec3 uViolet;
+                uniform vec3 uGlint;
+                uniform float uBaseAngle;
+                uniform float uPhase;
+                uniform float uSoftness;
+                uniform float uHover;
+                uniform float uDim;
+                varying vec3 vLocalPos;
+                varying vec3 vWorldNormal;
+                varying vec3 vWorldPos;
+
+                struct XbSpec {
+                  vec3 albedo;
+                  vec3 emissive;
+                };
+
+                XbSpec xbSpectralCascade() {
+                  vec2 dir = normalize(vec2(vLocalPos.x, -vLocalPos.z));
+                  float ang = uBaseAngle + uPhase;
+                  vec2 ctr = vec2(cos(ang), sin(ang));
+                  float angTrail = ang + 1.18;
+                  vec2 ctrTrail = vec2(cos(angTrail), sin(angTrail));
+
+                  float soft = mix(uSoftness, 0.9, uHover);
+                  float wLead = pow(clamp(0.5 + 0.5 * dot(dir, ctr), 0.0, 1.0), soft);
+                  float wTrail = pow(clamp(0.5 + 0.5 * dot(dir, ctrTrail), 0.0, 1.0), soft * 1.3);
+
+                  vec3 viewDir = normalize(cameraPosition - vWorldPos);
+                  float fres = pow(1.0 - clamp(abs(dot(normalize(vWorldNormal), viewDir)), 0.0, 1.0), 2.4);
+
+                  vec3 base = mix(uCore, uTeal, smoothstep(0.0, 0.52, wLead));
+                  base = mix(base, uViolet, 0.44 * smoothstep(0.18, 0.95, wTrail) * (1.0 - 0.52 * wLead));
+                  base = mix(base, uCyan, smoothstep(0.22, 0.96, wLead));
+                  base = mix(base, uGlint, (0.34 + 0.34 * uHover) * pow(wLead, 2.8) + (0.24 + 0.36 * uHover) * fres);
+                  base = mix(base, base * 0.46, uDim);
+
+                  vec3 em = uCyan * ((0.28 + 0.48 * uHover) * wLead * wLead)
+                          + uViolet * ((0.17 + 0.26 * uHover) * wTrail * wTrail)
+                          + mix(uCyan, uGlint, uHover * 0.55) * ((0.26 + 0.44 * uHover) * fres);
+                  em *= (1.0 - 0.72 * uDim);
+
+                  XbSpec res;
+                  res.albedo = base;
+                  res.emissive = em;
+                  return res;
+                }`,
+              )
+              .replace(
+                '#include <color_fragment>',
+                `#include <color_fragment>
+                XbSpec _sp = xbSpectralCascade();
+                diffuseColor.rgb = _sp.albedo;`,
+              )
+              .replace(
+                '#include <emissivemap_fragment>',
+                `#include <emissivemap_fragment>
+                XbSpec _spe = xbSpectralCascade();
+                totalEmissiveRadiance += _spe.emissive;`,
+              );
+          };
+          return mat;
+        }
+
+        const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+
+        ringMetas.forEach((meta, idx) => {
+          const torus = new THREE.TorusGeometry(meta.r, meta.tubeR, 28, 128);
+          torus.rotateX(Math.PI / 2);
+          const mesh = new THREE.Mesh(torus, makeRingMaterial(cyanLadderAngleRad(meta.y)));
+          mesh.position.y = meta.y;
+          mesh.userData.ringIdx = idx;
+          root.add(mesh);
+          ringMeshes.push(mesh);
+
+          // Crisp, non-overlapping invisible hit torus for accurate picking of all 6 rings
+          const hitTubeR = Math.min(0.095, Math.max(meta.tubeR * 2.15, 0.068));
+          const hitTorus = new THREE.TorusGeometry(meta.r, hitTubeR, 12, 56);
+          hitTorus.rotateX(Math.PI / 2);
+          const hitMesh = new THREE.Mesh(hitTorus, hitMat);
+          hitMesh.position.y = meta.y;
+          hitMesh.userData.ringIdx = idx;
+          root.add(hitMesh);
+          hitMeshes.push(hitMesh);
+        });
+
+        // Mirror liquid-chrome flat center disk
+        const dR = 0.165;
+        const dH = 0.026;
+        const bev = 0.009;
+        const diskGeo = new THREE.LatheGeometry([
+          new THREE.Vector2(0, -dH / 2),
+          new THREE.Vector2(dR - bev, -dH / 2),
+          new THREE.Vector2(dR, -dH / 2 + bev),
+          new THREE.Vector2(dR, dH / 2 - bev),
+          new THREE.Vector2(dR - bev, dH / 2),
+          new THREE.Vector2(0, dH / 2),
+        ], 88);
+        const diskMat = new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color('#f4f5f7'),
+          metalness: 0.96,
+          roughness: 0.05,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.03,
+          iridescence: 0.35,
+          iridescenceIOR: 1.35,
+          emissive: new THREE.Color('#1d2128'),
+          transparent: true,
+          opacity: 1,
+        });
+        const diskMesh = new THREE.Mesh(diskGeo, diskMat);
+        root.add(diskMesh);
+
+        // Full-page framing: dynamically fill ~88% viewport height (and fit cleanly on portrait mobile)
+        const BASE_ELEV = THREE.MathUtils.degToRad(16.2);
+        const LENS_ELEV = THREE.MathUtils.degToRad(89.2);
+        let baseCamDist = 5.28;
+
+        function resize() {
+          if (!stageEl) return;
+          const w = Math.max(stageEl.clientWidth, 1);
+          const h = Math.max(stageEl.clientHeight, 1);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h, false);
+
+          const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+          const distForHeight = 1.08 / (0.875 * tanHalfFov);
+          const distForWidth = 0.85 / (0.82 * tanHalfFov * Math.max(camera.aspect, 0.35));
+          baseCamDist = Math.max(distForHeight, distForWidth);
+        }
+        resize();
+        const ro = new ResizeObserver(resize);
+        ro.observe(stageEl);
+
+        // Native cursor Raycaster on canvas (ZERO cursor hijacking)
+        const raycaster = new THREE.Raycaster();
+        const ndc = new THREE.Vector2();
+
+        function pickRingAt(clientX: number, clientY: number): number {
+          const rect = canvas!.getBoundingClientRect();
+          ndc.x = ((clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
+          ndc.y = -((clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1;
+          raycaster.setFromCamera(ndc, camera);
+          const hits = raycaster.intersectObjects(hitMeshes, false);
+          return hits.length > 0 ? (hits[0].object.userData.ringIdx as number) : -1;
+        }
+
+        // Desktop hover reveals compact indicator + dashed leader line
+        canvas.addEventListener('pointermove', (e) => {
+          if (e.pointerType === 'touch') return;
+          if (activeRingIdx !== -1 || isTransitioning) {
+            canvas.style.cursor = 'default';
+            return;
+          }
+          const idx = pickRingAt(e.clientX, e.clientY);
+          if (idx >= 0) {
+            canvas.style.cursor = 'pointer';
+            setHoverIdx(idx);
+          } else {
+            canvas.style.cursor = 'default';
+            if (hoveredIdx >= 0) scheduleHoverClear();
+          }
+        });
+
+        canvas.addEventListener('pointerleave', () => {
+          canvas.style.cursor = 'default';
+          if (activeRingIdx === -1 && hoveredIdx >= 0) scheduleHoverClear();
+        });
+
+        // Unified click / mobile tap handling:
+        // - Mouse click on ring -> immediately animate ring into full-circle lens page
+        // - Touch first tap on ring -> illuminate ring + reveal indicator pill ("Tap ->")
+        // - Touch second tap on same ring (or tap indicator pill) -> animate into full-circle lens page
+        // - Touch tap on empty canvas -> dismiss indicator
+        canvas.addEventListener('pointerup', (e) => {
+          if (activeRingIdx !== -1 || isTransitioning) return;
+          const idx = pickRingAt(e.clientX, e.clientY);
+
+          if (e.pointerType === 'touch') {
+            if (idx >= 0) {
+              if (touchSelectedIdx === idx) {
+                const meta = ringMetas[idx];
+                if (meta) {
+                  updateLensOrigin(meta);
+                  showLensPane(meta.id, true, false);
+                }
+              } else {
+                touchSelectedIdx = idx;
+                hoveredIdx = -1;
+                playKey();
+                updateIndicatorUI(idx, true);
+              }
+            } else {
+              touchSelectedIdx = -1;
+              hoveredIdx = -1;
+              updateIndicatorUI(-1, false);
+            }
+            return;
+          }
+
+          if (idx >= 0) {
+            const meta = ringMetas[idx];
+            if (meta) {
+              updateLensOrigin(meta);
+              showLensPane(meta.id, true, false);
+            }
+          }
+        });
+
+        // Project a ring's center into viewport px for circular lens origin
+        const tmpVec = new THREE.Vector3();
+        function updateLensOrigin(meta: RingMeta) {
+          tmpVec.set(0, meta.y, 0).project(camera);
+          const rect = canvas!.getBoundingClientRect();
+          const px = rect.left + (tmpVec.x * 0.5 + 0.5) * rect.width;
+          const py = rect.top + (-tmpVec.y * 0.5 + 0.5) * rect.height;
+          portal!.style.setProperty('--lens-x', `${Math.round(px)}px`);
+          portal!.style.setProperty('--lens-y', `${Math.round(py)}px`);
+        }
+
+        indicatorBtn?.addEventListener('pointerdown', () => {
+          const idx = getVisualFocusIdx();
+          if (idx >= 0 && ringMetas[idx]) updateLensOrigin(ringMetas[idx]);
+        });
+
+        // Position compact floating indicator + draw crisp dashed cyan leader line from active ring rim
+        function updateIndicatorAndLeader() {
+          if (!leadersSvg || !indicatorBtn || !stageEl) return;
+          const idx = getVisualFocusIdx();
+          if (idx < 0 || camMode !== 'rest') {
+            leadersSvg.innerHTML = '';
+            return;
+          }
+
+          const meta = ringMetas[idx];
+          const w = stageEl.clientWidth;
+          const h = stageEl.clientHeight;
+
+          // Project the ring's right rim point into stage pixels
+          tmpVec.set(meta.r + meta.tubeR * 0.65, meta.y, 0).project(camera);
+          const rimX = (tmpVec.x * 0.5 + 0.5) * w;
+          const rimY = (-tmpVec.y * 0.5 + 0.5) * h;
+
+          const pillW = Math.max(indicatorBtn.offsetWidth || 180, 150);
+          const roomRight = w - rimX;
+          const sideGap = Math.max(36, Math.min(92, w * 0.065));
+
+          let pathD = '';
+          let gradX2 = rimX + sideGap;
+          let gradY2 = rimY;
+
+          if (roomRight >= pillW + sideGap + 24) {
+            // Clean horizontal dashed leader out to the right of the ring (desktop / wide viewport)
+            const indX = rimX + sideGap;
+            const indY = Math.max(44, Math.min(h - 44, rimY));
+            indicatorBtn.classList.remove('is-centered');
+            indicatorBtn.style.left = `${indX.toFixed(1)}px`;
+            indicatorBtn.style.top = `${indY.toFixed(1)}px`;
+
+            gradX2 = indX - 6;
+            gradY2 = indY;
+            pathD = `M ${rimX.toFixed(1)} ${rimY.toFixed(1)} L ${gradX2.toFixed(1)} ${gradY2.toFixed(1)}`;
+          } else {
+            // Narrow / portrait mobile: anchor pill cleanly centered inside viewport with bent dashed leader
+            const indX = w * 0.5;
+            const placeBelow = rimY < h * 0.52;
+            const indY = placeBelow
+              ? Math.min(h - 42, rimY + 72)
+              : Math.max(42, rimY - 72);
+
+            indicatorBtn.classList.add('is-centered');
+            indicatorBtn.style.left = `${indX.toFixed(1)}px`;
+            indicatorBtn.style.top = `${indY.toFixed(1)}px`;
+
+            const anchorY = placeBelow ? indY - 22 : indY + 22;
+            const elbowY = rimY + (anchorY - rimY) * 0.5;
+            gradX2 = indX;
+            gradY2 = anchorY;
+            pathD = `M ${rimX.toFixed(1)} ${rimY.toFixed(1)} L ${rimX.toFixed(1)} ${elbowY.toFixed(1)} L ${indX.toFixed(1)} ${anchorY.toFixed(1)}`;
+          }
+
+          leadersSvg.innerHTML = `
+            <defs>
+              <linearGradient id="xb-lead-g" gradientUnits="userSpaceOnUse" x1="${rimX.toFixed(1)}" y1="${rimY.toFixed(1)}" x2="${gradX2.toFixed(1)}" y2="${gradY2.toFixed(1)}">
+                <stop offset="0%" stop-color="#5fd3f3" stop-opacity="0.95" />
+                <stop offset="100%" stop-color="#8b7cf6" stop-opacity="0.72" />
+              </linearGradient>
+            </defs>
+            <path d="${pathD}"
+              stroke="url(#xb-lead-g)"
+              stroke-width="1.6"
+              stroke-dasharray="5 5"
+              stroke-linecap="round"
+              fill="none" />
+            <circle cx="${rimX.toFixed(1)}" cy="${rimY.toFixed(1)}" r="3.5" fill="#f4f5f7" />
+            <circle cx="${rimX.toFixed(1)}" cy="${rimY.toFixed(1)}" r="8.5" fill="rgba(95,211,243,0.28)" />
+          `;
+        }
+
+        function easeOutQuart(t: number) {
+          const x = Math.max(0, Math.min(1, t));
+          return 1 - Math.pow(1 - x, 4);
+        }
+
+        const camTarget = new THREE.Vector3();
+        let lightPhase = 0;
+        let prevTime = performance.now();
+
+        function animate(now: number) {
+          requestAnimationFrame(animate);
+          if (document.hidden) {
+            prevTime = now;
+            return;
+          }
+
+          const dt = Math.min((now - prevTime) / 1000, 0.05);
+          prevTime = now;
+
+          // Transition blend p (0 = calm flat 16.2 deg hourglass, 1 = 89.2 deg full-circle lens!)
+          let p = 0;
+          if (camMode === 'entering') {
+            p = easeOutQuart((now - transStart) / ENTER_MS);
+          } else if (camMode === 'open') {
+            p = 1;
+          } else if (camMode === 'exiting') {
+            p = 1 - easeOutQuart((now - transStart) / EXIT_MS);
+          }
+
+          const fMeta = ringMetas[focusRingIdx] ?? ringMetas[0];
+          const lensDist = Math.max(0.75, fMeta.r * 1.42);
+          const elev = BASE_ELEV + (LENS_ELEV - BASE_ELEV) * p;
+          const dist = baseCamDist + (lensDist - baseCamDist) * p;
+          const ty = fMeta.y * p;
+
+          camera.position.set(
+            0,
+            ty + Math.sin(elev) * dist,
+            Math.cos(elev) * dist,
+          );
+          camTarget.set(0, ty, 0);
+          camera.lookAt(camTarget);
+
+          const focusIdx = getVisualFocusIdx();
+
+          // Smooth spectral light cascade
+          if (!reducedMotion) {
+            const speed = focusIdx >= 0 ? 1.45 : 0.56;
+            lightPhase = (lightPhase - dt * speed) % (Math.PI * 2);
+          }
+
+          const k = 1 - Math.exp(-8.5 * dt);
+          ringUniforms.forEach((u, i) => {
+            u.uPhase.value = lightPhase;
+            const isFocus = (camMode !== 'rest') ? i === focusRingIdx : i === focusIdx;
+            const hasHover = camMode === 'rest' && focusIdx >= 0;
+            const targetHov = isFocus ? 1 : 0;
+            const targetDim = hasHover && !isFocus ? 1 : 0;
+            u.uHover.value += (targetHov - u.uHover.value) * k;
+            u.uDim.value += (targetDim - u.uDim.value) * k;
+
+            // Fade non-selected rings during full-circle lens zoom so only the clicked ring opens as the lens
+            const mat = ringMeshes[i].material as import('three').MeshPhysicalMaterial;
+            mat.opacity = i === focusRingIdx ? 1 : Math.max(0, 1 - p * 2.2);
+          });
+
+          diskMat.opacity = Math.max(0, 1 - p * 2.4);
+
+          updateIndicatorAndLeader();
+          renderer.render(scene, camera);
+        }
+
+        stageEl.classList.add('is-live');
+        requestAnimationFrame(animate);
+      })
+      .catch(() => {
+        // Fallback SVG stays cleanly centered
+      });
+  }
+</script>

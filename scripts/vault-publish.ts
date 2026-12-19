@@ -1,7 +1,7 @@
 /**
  * Copies finished posts from the Obsidian vault into the site.
  *
- *   pnpm vault:publish -- --vault "C:\Users\xhoni\Vaults\regnum-os\20_Ventures\XhoniBora_Blog"
+ *   pnpm vault:publish -- --vault "C:\Users\xhoni\HQ\20_Vaults\regnum-os\20_Ventures\XhoniBora_Blog"
  *   pnpm vault:publish -- --dry-run          (print the plan, write nothing)
  *   pnpm vault:publish -- --prune            (also delete articles whose vault note is gone)
  *
@@ -30,7 +30,7 @@ import {
 } from './lib/obsidian.ts';
 
 const POSTS_FOLDER = '70_Posts';
-const DEFAULT_VAULT_DIR = 'C:\\Users\\xhoni\\Vaults\\regnum-os\\20_Ventures\\XhoniBora_Blog';
+const DEFAULT_VAULT_DIR = 'C:\\Users\\xhoni\\HQ\\20_Vaults\\regnum-os\\20_Ventures\\XhoniBora_Blog';
 const SKIP_DIRS = new Set(['.obsidian', '.trash', '99_Archive', 'node_modules', '.git']);
 
 const args = process.argv.slice(2);

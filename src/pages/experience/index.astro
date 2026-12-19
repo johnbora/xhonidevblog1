@@ -177,7 +177,11 @@ const rendered = await Promise.all(
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
     background: var(--bg-elevated);
+    backdrop-filter: blur(12px);
+    box-shadow: var(--rim-top);
+    overflow: hidden;
     margin-bottom: 22px;
   }
 
@@ -186,11 +190,12 @@ const rendered = await Promise.all(
     grid-template-columns: 38px minmax(0, 1fr) auto;
     align-items: center;
     gap: 8px;
-    padding: 8px 10px;
+    padding: 9px 12px;
     border-right: 1px solid var(--border);
     border-bottom: 1px solid var(--border);
     text-decoration: none;
     font-size: 11px;
+    transition: background-color 0.24s var(--snap), box-shadow 0.24s var(--snap);
   }
 
   .jump-bar a:hover {
@@ -222,8 +227,18 @@ const rendered = await Promise.all(
 
   .sheet {
     border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
     background: var(--bg-elevated);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.28), var(--rim-top);
+    overflow: hidden;
     scroll-margin-top: calc(var(--rail-h) + 16px);
+    transition: border-color 0.3s var(--snap), box-shadow 0.36s var(--snap);
+  }
+
+  .sheet:hover {
+    border-color: rgba(95, 211, 243, 0.28);
+    box-shadow: 0 20px 56px rgba(0, 0, 0, 0.36), 0 0 32px rgba(95, 211, 243, 0.06);
   }
 
   .sheet-bar {

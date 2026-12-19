@@ -8,6 +8,8 @@ import { getNotes } from '@/lib/notes';
 import { getProjects } from '@/lib/projects';
 
 const font = await readFile('public/fonts/IBMPlexMono-Regular.woff2');
+const markSvg = await readFile('public/brands/xhonibora/xb-mark-detail.svg', 'utf8');
+const markDataUri = `data:image/svg+xml;base64,${Buffer.from(markSvg).toString('base64')}`;
 
 export const getStaticPaths = (async () => {
   const [notes, projects] = await Promise.all([getNotes(), getProjects()]);
@@ -45,34 +47,56 @@ export const GET: APIRoute = async ({ props }) => {
           width: '100%',
           height: '100%',
           boxSizing: 'border-box',
-          padding: 76,
-          background: '#0a0b0c',
-          color: '#eceae4',
+          padding: 72,
+          backgroundColor: '#0b0c0e',
+          backgroundImage: 'radial-gradient(circle at 84% 50%, #152b36 0%, #121521 38%, #0b0c0e 74%)',
+          color: '#f4f5f7',
           fontFamily: 'IBM Plex Mono',
-          border: '2px solid #252a32',
+          border: '2px solid #23272e',
+          borderTop: '6px solid #5fd3f3',
         },
         children: [
           {
             type: 'div',
             props: {
-              style: { fontSize: 22, color: '#ff7a3d', letterSpacing: '0.14em' },
-              children: props.kicker,
+              style: { display: 'flex', alignItems: 'center', gap: 14, fontSize: 22, color: '#5fd3f3', letterSpacing: '0.14em' },
+              children: [
+                {
+                  type: 'div',
+                  props: {
+                    style: { width: 28, height: 8, borderRadius: 999, background: 'linear-gradient(90deg, #5fd3f3, #8b7cf6)' },
+                  },
+                },
+                { type: 'span', props: { children: props.kicker } },
+              ],
             },
           },
           {
             type: 'div',
             props: {
-              style: { fontSize: 52, lineHeight: 1.22, color: '#eceae4' },
-              children: props.title,
+              style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 40 },
+              children: [
+                {
+                  type: 'div',
+                  props: {
+                    style: { fontSize: 48, lineHeight: 1.2, color: '#f4f5f7', maxWidth: 760 },
+                    children: props.title,
+                  },
+                },
+                {
+                  type: 'img',
+                  props: { src: markDataUri, width: 220, height: 220 },
+                },
+              ],
             },
           },
           {
             type: 'div',
             props: {
-              style: { display: 'flex', justifyContent: 'space-between', fontSize: 24, color: '#6ee79c' },
+              style: { display: 'flex', justifyContent: 'space-between', fontSize: 24, color: '#5fd3f3' },
               children: [
                 { type: 'span', props: { children: SITE_BRAND } },
-                { type: 'span', props: { style: { color: '#7d848e' }, children: 'FOUNDER · OPS · AI · 3D' } },
+                { type: 'span', props: { style: { color: '#8c919b' }, children: 'FOUNDER & OPERATIONS ENGINEER' } },
               ],
             },
           },

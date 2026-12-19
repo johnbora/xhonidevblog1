@@ -7,30 +7,44 @@
   --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-mono: "Iosevka", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --bg: #0a0b0c;
-  --bg-elevated: #0e1013;
-  --surface: #121519;
-  --surface-hover: #181c22;
-  --border: #242931;
-  --border-strong: #3a424e;
-  --ink: #eceae4;
-  --ink-secondary: #b4b8be;
-  --muted: #78808a;
+  --bg: #0b0c0e;
+  --bg-elevated: rgba(17, 19, 23, 0.82);
+  --surface: rgba(22, 26, 32, 0.78);
+  --surface-hover: rgba(30, 36, 45, 0.88);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --ink: #f4f5f7;
+  --ink-secondary: rgba(244, 245, 247, 0.72);
+  --muted: rgba(244, 245, 247, 0.46);
 
-  --accent: #ff7a3d;      /* Tactical Amber */
-  --accent-2: #6ee79c;    /* Signal Green (code pass / bus energized) */
-  --accent-3: #8db3ff;    /* Blueprint Cyan-Blue */
-  --err: #ff5e57;         /* Code fail / breaker fault */
-  --warn: #f0b44c;
+  --accent: #5fd3f3;          /* Data Cyan */
+  --accent-deep: #2e606e;     /* Deep Teal */
+  --accent-spectral: #8b7cf6; /* Iridescent Violet */
+  --accent-2: #1aa3a3;        /* Vertical Teal (pass / verified) */
+  --accent-3: #f2e6a6;        /* Essay Yellow */
+  --err: #ff4f2e;             /* Alert Orange (fault / warning) */
+  --warn: #f2e6a6;
 
-  --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
-  --accent-2-soft: color-mix(in srgb, var(--accent-2) 12%, transparent);
-  --err-soft: color-mix(in srgb, var(--err) 14%, transparent);
+  --accent-soft: rgba(95, 211, 243, 0.12);
+  --spectral-soft: rgba(139, 124, 246, 0.12);
+  --accent-2-soft: rgba(26, 163, 163, 0.13);
+  --err-soft: rgba(255, 79, 46, 0.14);
 
-  --rail-h: 46px;
+  --grad-spectral: linear-gradient(90deg, #5fd3f3 0%, #8b7cf6 54%, rgba(244, 245, 247, 0.14) 100%);
+  --glow-spectral: 0 0 28px rgba(95, 211, 243, 0.18), 0 0 56px rgba(139, 124, 246, 0.1);
+  --rim-top: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  --rail-h: 50px;
   --status-h: 26px;
   --tree-w: 248px;
-  --snap: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --snap: cubic-bezier(0.19, 1, 0.22, 1);
+  --ease-ui: cubic-bezier(0.32, 0.72, 0, 1);
 
   color-scheme: dark;
 }
@@ -83,6 +97,7 @@ a {
   color: inherit;
   text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
   text-underline-offset: 3px;
+  transition: color 0.18s var(--ease-ui), border-color 0.18s var(--ease-ui), text-decoration-color 0.18s var(--ease-ui);
 }
 
 a:hover {
@@ -105,13 +120,13 @@ kbd,
   font-variant-numeric: tabular-nums;
 }
 
-/* Tactile mechanical controls */
+/* Tactile concentric pill controls */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 6px 11px;
+  padding: 7px 14px;
   font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 600;
@@ -119,17 +134,25 @@ kbd,
   text-transform: uppercase;
   text-decoration: none;
   color: var(--ink);
-  background: var(--surface);
+  background: rgba(255, 255, 255, 0.045);
   border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--rim-top);
   cursor: pointer;
   user-select: none;
-  transition: border-color 0.08s var(--snap), color 0.08s var(--snap), background-color 0.08s var(--snap), transform 0.06s var(--snap);
+  transition:
+    border-color 0.28s var(--snap),
+    color 0.28s var(--snap),
+    background-color 0.28s var(--snap),
+    box-shadow 0.34s var(--snap),
+    transform 0.18s var(--ease-ui);
 }
 
 .btn:hover {
-  border-color: var(--accent);
+  border-color: rgba(95, 211, 243, 0.55);
   color: var(--accent);
-  background: var(--surface-hover);
+  background: rgba(95, 211, 243, 0.09);
+  box-shadow: 0 0 24px rgba(95, 211, 243, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .btn:active {
@@ -137,63 +160,80 @@ kbd,
 }
 
 .btn-primary {
-  background: var(--accent);
-  color: var(--bg);
-  border-color: var(--accent);
+  background: #f4f5f7;
+  color: #0b0c0e;
+  border-color: #f4f5f7;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), 0 0 26px rgba(95, 211, 243, 0.16);
 }
 
 .btn-primary:hover {
-  background: #ff8f59;
-  color: var(--bg);
-  border-color: #ff8f59;
+  background: #ffffff;
+  color: #0b0c0e;
+  border-color: #ffffff;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4), 0 0 32px rgba(95, 211, 243, 0.28), 0 0 58px rgba(139, 124, 246, 0.18);
 }
 
 .btn[aria-pressed='true'],
 .btn.is-active {
-  background: var(--accent-soft);
-  border-color: var(--accent);
+  background: linear-gradient(135deg, rgba(95, 211, 243, 0.16), rgba(139, 124, 246, 0.14));
+  border-color: rgba(95, 211, 243, 0.6);
   color: var(--accent);
+  box-shadow: 0 0 20px rgba(95, 211, 243, 0.14);
 }
 
 .tag {
   display: inline-flex;
   align-items: center;
-  padding: 1px 6px;
+  padding: 2px 9px;
   font-family: var(--font-mono);
   font-size: 10.5px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-secondary);
-  background: var(--bg-elevated);
+  background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
   white-space: nowrap;
 }
 
 .tag-amber {
   color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  background: var(--accent-soft);
+  border-color: rgba(95, 211, 243, 0.42);
+  background: rgba(95, 211, 243, 0.1);
 }
 
 .tag-ok {
   color: var(--accent-2);
-  border-color: color-mix(in srgb, var(--accent-2) 45%, transparent);
+  border-color: rgba(26, 163, 163, 0.45);
   background: var(--accent-2-soft);
 }
 
 .tag-err {
   color: var(--err);
-  border-color: color-mix(in srgb, var(--err) 45%, transparent);
+  border-color: rgba(255, 79, 46, 0.45);
   background: var(--err-soft);
 }
 
 .kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--accent);
+}
+
+.kicker::before {
+  content: '';
+  width: 16px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--accent), var(--accent-spectral));
+  box-shadow: 0 0 12px rgba(95, 211, 243, 0.45);
+  flex-shrink: 0;
 }
 
 .visually-hidden {
@@ -220,7 +260,7 @@ kbd,
 }
 
 .mount-snap {
-  animation: cartridge-lock 0.14s var(--snap);
+  animation: cartridge-lock 0.34s var(--snap);
 }
 
 /* Dense Prose for dossiers & 3500-5000w technical essays */
@@ -279,28 +319,31 @@ kbd,
 }
 
 .prose blockquote {
-  padding: 10px 14px;
+  padding: 12px 16px;
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-inline-start: 2px solid var(--accent);
+  border-radius: var(--radius-sm);
   color: var(--ink);
 }
 
 .prose code {
-  padding: 1px 4px;
+  padding: 2px 6px;
   font-size: 12.5px;
   color: var(--ink);
-  background: var(--bg-elevated);
+  background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
 }
 
 .prose pre {
-  padding: 12px 14px;
+  padding: 14px 16px;
   overflow-x: auto;
   font-size: 12.5px;
   line-height: 1.55;
   background: var(--bg-elevated) !important;
   border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
 
 .prose pre code {

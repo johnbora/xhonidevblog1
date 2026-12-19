@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="xb-g0" gradientUnits="userSpaceOnUse" x1="14.33" y1="14.61" x2="49.67" y2="10.01">
+      <stop offset="0%" stop-color="#5fd3f3"/>
+      <stop offset="38%" stop-color="#3ca2bf"/>
+      <stop offset="72%" stop-color="#255d6e"/>
+      <stop offset="100%" stop-color="#194352"/>
+    </linearGradient>
+    <linearGradient id="xb-g1" gradientUnits="userSpaceOnUse" x1="26.74" y1="24.77" x2="37.26" y2="20.02">
+      <stop offset="0%" stop-color="#5fd3f3"/>
+      <stop offset="38%" stop-color="#3ca2bf"/>
+      <stop offset="72%" stop-color="#255d6e"/>
+      <stop offset="100%" stop-color="#194352"/>
+    </linearGradient>
+    <linearGradient id="xb-g2" gradientUnits="userSpaceOnUse" x1="37.26" y1="43.98" x2="26.74" y2="39.23">
+      <stop offset="0%" stop-color="#5fd3f3"/>
+      <stop offset="38%" stop-color="#3ca2bf"/>
+      <stop offset="72%" stop-color="#255d6e"/>
+      <stop offset="100%" stop-color="#194352"/>
+    </linearGradient>
+    <linearGradient id="xb-g3" gradientUnits="userSpaceOnUse" x1="49.67" y1="53.99" x2="14.33" y2="49.39">
+      <stop offset="0%" stop-color="#5fd3f3"/>
+      <stop offset="38%" stop-color="#3ca2bf"/>
+      <stop offset="72%" stop-color="#255d6e"/>
+      <stop offset="100%" stop-color="#194352"/>
+    </linearGradient>
+  </defs>
+  <g fill="none">
+    <ellipse cx="32" cy="51.69" rx="19.5" ry="5.44" stroke="url(#xb-g3)" stroke-width="3.4"/>
+    <ellipse cx="32" cy="41.6" rx="10" ry="2.79" stroke="url(#xb-g2)" stroke-width="2"/>
+  </g>
+  <g>
+    <ellipse cx="32" cy="32.45" rx="4.88" ry="1.36" fill="#cbc8c0"/>
+    <ellipse cx="32" cy="31.84" rx="4.88" ry="1.36" fill="#e9e7e1"/>
+  </g>
+  <g fill="none">
+    <ellipse cx="32" cy="22.4" rx="10" ry="2.79" stroke="url(#xb-g1)" stroke-width="2"/>
+    <ellipse cx="32" cy="12.31" rx="19.5" ry="5.44" stroke="url(#xb-g0)" stroke-width="3.4"/>
+  </g>
+</svg>
