@@ -11,11 +11,11 @@
   <div class="spec-bar mono">
     <div class="spec-id">
       <span class="tag tag-amber">XB-3D-001</span>
-      <strong>3D MODEL &amp; RENDER PASS INSPECTOR</strong>
+      <strong>3D MODEL VIEWER</strong>
     </div>
     <div class="spec-bar-actions">
       <button type="button" class="btn is-active" data-3d-asset="hourglass" aria-pressed="true">HOURGLASS X (6-RING)</button>
-      <button type="button" class="btn" data-3d-asset="bora" aria-pressed="false">BORA-MARK.GLB (91 KB)</button>
+      <button type="button" class="btn" data-3d-asset="bora" aria-pressed="false">BORA MARK</button>
       <button type="button" class="btn" data-3d-asset="calibre" aria-pressed="false">PEARLESCENT CALIBRE</button>
     </div>
   </div>
@@ -23,7 +23,7 @@
   <div class="v3d-toolbar mono">
     <div class="pass-group">
       <span class="lbl">PASS:</span>
-      <button type="button" class="btn is-active" data-3d-pass="pbr" aria-pressed="true">PBR</button>
+      <button type="button" class="btn is-active" data-3d-pass="pbr" aria-pressed="true">FINISH</button>
       <button type="button" class="btn" data-3d-pass="wire" aria-pressed="false">WIREFRAME</button>
       <button type="button" class="btn" data-3d-pass="normal" aria-pressed="false">NORMALS</button>
       <button type="button" class="btn" data-3d-pass="clay" aria-pressed="false">CLAY</button>
@@ -35,7 +35,7 @@
   </div>
 
   <div class="v3d-stage" id="v3d-stage">
-    <div class="v3d-overlay mono" id="v3d-loader">STANDBY — CLICK OR MOUNT TO INITIALIZE THREE.JS</div>
+    <div class="v3d-overlay mono" id="v3d-loader">CLICK TO LOAD THE MODEL</div>
     <div class="v3d-hud mono">
       <span id="hud-asset">ASSET: HOURGLASS X</span>
       <span id="hud-tris">TRIS: --</span>
@@ -362,7 +362,7 @@
       rootGroup.add(obj);
       applyPass(obj);
       const label =
-        activeAsset === 'hourglass' ? 'HOURGLASS X (6-RING)' : activeAsset === 'bora' ? 'BORA-MARK.GLB' : 'PEARLESCENT CALIBRE';
+        activeAsset === 'hourglass' ? 'HOURGLASS X (6-RING)' : activeAsset === 'bora' ? 'BORA MARK' : 'PEARLESCENT CALIBRE';
       if (hudAsset) hudAsset.textContent = `ASSET: ${label}`;
       saveMemory({ viewport3d: { asset: activeAsset, pass: activePass } });
     }

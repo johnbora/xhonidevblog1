@@ -1,14 +1,14 @@
 ---
 title: "McLean's Hearth & Ember Suite"
-subtitle: "Owner-operated hearth business web platform, custom TypeScript quoting/invoicing engine, and domain tooling"
-description: "Operating systems and digital delivery for McLean's Hearth: live mcleanshearth.com site, Ember Engine web runtime on GitHub Pages, custom TypeScript invoice POC, and NFI gas certification kits."
+subtitle: "Website, quoting tool and service pages for a hearth business"
+description: "The public website for McLean's Hearth, a small engine for service pages, and a quoting and invoicing tool that replaces hand-written estimates."
 pillar: "production"
 docCode: "MCH-005"
 company: "mcleans-hearth"
 year: 2026
 role: "Owner & Operations Manager"
-impact: "Live mcleanshearth.com site · Ember Engine runtime · custom TypeScript invoice POC"
-stack: ["TypeScript", "HTML/CSS", "Vercel", "GitHub Pages", "Three.js"]
+impact: "Live site · service page engine · quote and invoice tool"
+stack: ["TypeScript", "HTML/CSS", "Three.js"]
 url: "https://mcleanshearth.com"
 repo: "https://github.com/johnbora/ember-invoice-poc"
 visibility: "public"
@@ -18,11 +18,9 @@ order: 5
 published: true
 ---
 
-## Scope & Architecture
+## Parts
 
-Built inside an active hearth retail, restoration, and installation business:
-
-- **Primary Site (`mcleanshearth.com`):** Live public domain alongside the staged Vercel build (`mcleans2027landing-page.vercel.app`).
-- **Ember Engine (`johnbora.github.io/ember-engine/`):** Lightweight static delivery engine deployed on GitHub Pages for rapid brand/service iteration.
-- **Ember Invoice POC (`ember-invoice-poc`):** Custom TypeScript quoting and invoicing proof-of-concept built to replace brittle manual estimates.
-- **Domain Enablement:** Structured operational documentation and interactive study kits tailored to NFI gas technical certification standards.
+- **[mcleanshearth.com](https://mcleanshearth.com)**: the public site for a fireplace retail, restoration and installation business.
+- **[Ember Engine](https://johnbora.github.io/ember-engine/)**: a small static engine for fast changes to service pages.
+- **Quote and invoice tool**: builds an estimate from job items and turns it into an invoice.
+- **Gas certification kits**: study material for NFI gas technician certification.

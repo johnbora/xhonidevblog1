@@ -2,9 +2,9 @@
 name: "Agency Interregnum"
 code: "INT"
 role: "Principal"
-industry: "Technical Systems, UI & Federal R&D Practice"
+industry: "Technical Systems, Interfaces & Federal R&D"
 stage: "BUILD"
-summary: "Technical systems and R&D practice covering keyboard-first operator interfaces (ChubbyCherry Workbench), headless Three.js visual QA tooling (hoard-viewer-mcp), deterministic script-first agent orchestration (regnum-os), and federal solicitation documentation (DARPA PA-26-02)."
+summary: "Technical systems and research practice: keyboard-driven operator screens, a 3D model checker, a script-first knowledge base system, and federal research proposal paperwork."
 plannedDomain: "studio-interregnum.vercel.app"
 liveUrl: "https://studio-interregnum.vercel.app"
 secondaryUrl: "https://chubbycherry-workbench.vercel.app"
@@ -14,8 +14,8 @@ specimens: ["term", "3d"]
 order: 6
 ---
 
-## Operating Scope
+## Operating scope
 
-- **Operator Interfaces:** Keyboard-first workbenches (`ChubbyCherry Workbench` and switchgear indicator kit) built for dense tables, command codes, and clear state feedback.
-- **Agent & Visual QA Infrastructure:** Script-first automation (`regnum-os` 5-Tier Compute Ladder) and `hoard-viewer-mcp`, a headless Three.js server that renders multi-angle checks for coding agents.
-- **Federal R&D Documentation:** Solicitation digests, SAM.gov registration runbooks, and CUI marking/handling documentation around `DARPA-PA-26-02`.
+- **Operator screens:** keyboard-driven workbenches with dense tables, command codes and a clear status bar.
+- **Model checking and automation:** a 3D model checker that renders each model from several angles before it ships, and a knowledge base system that runs routine work as scripts.
+- **Federal research paperwork:** solicitation digests, SAM.gov registration steps and handling rules for controlled information, prepared for a DARPA research solicitation.

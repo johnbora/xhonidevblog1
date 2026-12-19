@@ -4,7 +4,7 @@
  * (scripts/agent.test.ts checks this against the build).
  */
 
-export const HOME_KNOWS_ABOUT = ['AI Tooling', 'MCP Tooling', 'Operating Systems', '3D Architecture', 'DevOps', 'Real Estate'];
+export const HOME_KNOWS_ABOUT = ['AI Tooling', 'Operating Systems', '3D Architecture', 'DevOps', 'Real Estate'];
 
 export interface HomeJsonLdInput {
   site: string;

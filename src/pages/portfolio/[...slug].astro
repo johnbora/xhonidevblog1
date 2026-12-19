@@ -16,7 +16,7 @@ export async function getStaticPaths() {
 
 const { project, parentCompany } = Astro.props;
 const { Content, headings } = await render(project);
-const { title, docCode, subtitle, description, pillar, year, role, impact, stack, url, repo, specimenId, visibility, image, imageAlt } = project.data;
+const { title, docCode, subtitle, description, pillar, year, impact, stack, url, repo, specimenId, visibility, image, imageAlt } = project.data;
 const pillarObj = PROJECT_PILLARS.find((p) => p.id === pillar);
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const ogImage = /[^\x00-\x7F]/.test(title) ? '/og/portfolio.png' : `/og/work-${project.id}.png`;
@@ -30,7 +30,7 @@ const ogImage = /[^\x00-\x7F]/.test(title) ? '/og/portfolio.png' : `/og/work-${p
           {docCode && <span class="tag tag-amber">{docCode}</span>}
           <span class="tag">{pillarObj?.label ?? pillar}</span>
           <span class="tag">{year}</span>
-          {visibility === 'private-case-study' && <span class="tag">PRIVATE REPO · ARCHITECTURE SPEC</span>}
+          {visibility === 'private-case-study' && <span class="tag">PRIVATE REPO</span>}
         </div>
 
         <h1>{title}</h1>
@@ -49,7 +49,6 @@ const ogImage = /[^\x00-\x7F]/.test(title) ? '/og/portfolio.png' : `/og/work-${p
               <dd><a href={`/experience/#${parentCompany.id}`}>{parentCompany.data.name} ({parentCompany.data.role}) &rarr;</a></dd>
             </div>
           )}
-          {role && <div><dt>ROLE</dt><dd>{role}</dd></div>}
           <div><dt>STACK</dt><dd>{stack.join(' · ')}</dd></div>
         </dl>
 
