@@ -23,7 +23,16 @@ importers:
       '@fontsource-variable/inter':
         specifier: ^5.3.2
         version: 5.3.2
+      '@fontsource/alegreya-sans-sc':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/iosevka':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/marcellus':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/unbounded':
         specifier: ^5.3.1
         version: 5.3.1
       astro:
@@ -396,8 +405,17 @@ packages:
   '@fontsource-variable/inter@5.3.2':
     resolution: {integrity: sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==}
 
+  '@fontsource/alegreya-sans-sc@5.3.1':
+    resolution: {integrity: sha512-zG8ypw/G3DzbBdmaCAVDALi1tZVrdg5Dyu1dYlot6FADd+8dKnrLjaLXourpxgIBQrWJ7jYYCuiUpssKAslQzQ==}
+
   '@fontsource/iosevka@5.3.1':
     resolution: {integrity: sha512-pIHbaABqzTDmBCV/+QfAFZuzLphcJwW1uBlmsMvUJwBbl/L3DDOYsn+b62gRqRSJqsbiipEDSQvGMr2tvRewZQ==}
+
+  '@fontsource/marcellus@5.3.1':
+    resolution: {integrity: sha512-Fb/9aP5tbrWsHyv7NtNsxFsISNGzYqDREtQgB3OXTT//gtr6tZoNl9+PD0keraTcuQfClmKYypz56MDn3PZMTg==}
+
+  '@fontsource/unbounded@5.3.1':
+    resolution: {integrity: sha512-X1xvgcIEPHZ3CdsDlp/s7F8LNNg6IzuIuGKqd8QU6MHcrD9J2+AL3kcb/KO8M+4mS4aS9fEnKrEGWDt4sSK0Ew==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -2868,7 +2886,13 @@ snapshots:
 
   '@fontsource-variable/inter@5.3.2': {}
 
+  '@fontsource/alegreya-sans-sc@5.3.1': {}
+
   '@fontsource/iosevka@5.3.1': {}
+
+  '@fontsource/marcellus@5.3.1': {}
+
+  '@fontsource/unbounded@5.3.1': {}
 
   '@img/colour@1.1.0': {}
 

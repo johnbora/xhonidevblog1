@@ -1,8 +1,9 @@
 ---
 /**
- * Split navigation showcase inspired by minimal editorial index drawers.
- * Left: crossfading real media plates from /journal/.
- * Right: calm, spacious stacked navigation links with sliding amber rule.
+ * Split navigation showcase combining authentic brand plates (Reduced,
+ * RoseCloud Design, Antlerthorne) with crossfading media plates for the
+ * engineering sections. Right column renders spacious vertical links styled
+ * in each brand's real typeface and accent color.
  */
 export interface Props {
   companyCount: number;
@@ -11,86 +12,209 @@ export interface Props {
 
 const { companyCount, projectCount } = Astro.props;
 
-const items = [
+type NavItem = {
+  num: string;
+  label: string;
+  sub: string;
+  href: string;
+  caption: string;
+  kind: 'brand-reduced' | 'brand-rosecloud' | 'brand-antlerthorne' | 'image';
+  image?: string;
+  alt?: string;
+  accent?: string;
+  brandClass?: string;
+};
+
+const items: NavItem[] = [
   {
     num: '01',
+    label: 'Reduced',
+    sub: 'Hauling ops · Flat v3 + Water Lab',
+    href: '/experience/#reduced',
+    caption: 'Abyss & deep-water ground, nacre stripe, Unbounded display type, and the shell-R mark.',
+    kind: 'brand-reduced',
+    accent: 'var(--red-seaglass)',
+    brandClass: 'is-reduced',
+  },
+  {
+    num: '02',
+    label: 'RoseCloud Design',
+    sub: 'Architecture · Sticky Studios identity',
+    href: '/experience/#rosecloud-design',
+    caption: 'Drafting charcoal canvas, vermilion hairline grid, Noto Serif, crest, and Option C rhythm.',
+    kind: 'brand-rosecloud',
+    accent: 'var(--rcd-vermilion)',
+    brandClass: 'is-rosecloud',
+  },
+  {
+    num: '03',
+    label: 'Antlerthorne',
+    sub: 'Stationery · Nightfall & gilt system',
+    href: '/experience/#antlerthorne',
+    caption: 'Nightfall ground, gilt double rule, Marcellus display serif, and Alegreya Sans SC small caps.',
+    kind: 'brand-antlerthorne',
+    accent: 'var(--ath-gilt)',
+    brandClass: 'is-antlerthorne',
+  },
+  {
+    num: '04',
     label: "Where I've Been",
     sub: `${companyCount} companies and operating roles`,
     href: '/experience/',
     caption: 'McLean’s Hearth, Silver Properties Group, Reduced, RoseCloud Design, Antlerthorne, and Agency Interregnum.',
+    kind: 'image',
     image: '/journal/preview-overview.png',
-    alt: 'Overview plate of studio and operating environments',
+    alt: 'Overview plate of studio environments',
   },
   {
-    num: '02',
+    num: '05',
     label: 'Specimens',
     sub: 'Interactive CAD, 3D & terminal tools',
     href: '#xb-cart-stage',
     caption: 'Loudoun deck framing planner, lazy-loaded Three.js GLB inspector, and operator quote terminal.',
+    kind: 'image',
     image: '/journal/3d-mark-midnight.jpg',
-    alt: 'Three-dimensional Bora mark render in low-key midnight lighting',
+    alt: 'Three-dimensional Bora mark render in low-key lighting',
   },
   {
-    num: '03',
+    num: '06',
     label: 'Projects',
     sub: `${projectCount} systems & architecture dossiers`,
     href: '/portfolio/',
     caption: 'MCP servers, field-service web platforms, quoting engines, and technical art pipelines.',
+    kind: 'image',
     image: '/journal/preview-vfx-studio.png',
     alt: 'Real-time shader lookdev viewport plate',
-  },
-  {
-    num: '04',
-    label: 'Media Archive',
-    sub: '3D renders & shader lookdev plates',
-    href: '/journal/',
-    caption: 'Lighting, material sheen, and visual direction studies kept separate from engineering notes.',
-    image: '/journal/preview-wash-vfx.png',
-    alt: 'Pearlescent wash VFX material study',
-  },
-  {
-    num: '05',
-    label: 'DevOps Tracks',
-    sub: 'Vol. 1 & Vol. 2 infrastructure index',
-    href: '/tracks/',
-    caption: 'AWS, Azure, GCP, Kubernetes, Linux, containers, Terraform, CI/CD, observability, and security.',
-    image: '/journal/3d-logo-midnight.jpg',
-    alt: 'Three-dimensional Bora logo render on dark background',
-  },
-  {
-    num: '06',
-    label: 'Live Endpoints',
-    sub: 'Deployed sites, repos & RSS',
-    href: '/links/',
-    caption: 'Direct links to running company websites, public repositories, and the RSS feed.',
-    image: '/journal/preview-overview.png',
-    alt: 'Preview plate for deployed web endpoints',
   },
 ];
 ---
 
-<section class="nav-showcase" id="directory" aria-label="Site directory">
-  <div class="ns-media" aria-hidden="true">
+<section class="nav-showcase" id="directory" aria-label="Brand systems and site directory">
+  <div class="ns-stage">
     {items.map((item, i) => (
-      <img
-        src={item.image}
-        alt={item.alt}
-        class:list={['ns-img', { 'is-active': i === 0 }]}
-        data-ns-img={i}
-        loading={i === 0 ? 'eager' : 'lazy'}
-        decoding="async"
-      />
+      <div
+        class:list={['ns-plate', { 'is-active': i === 0 }]}
+        data-ns-plate={i}
+        aria-hidden={i === 0 ? 'false' : 'true'}
+      >
+        {item.kind === 'brand-reduced' && (
+          <div class="bp bp-reduced">
+            <div class="bp-red-stripe" aria-hidden="true"></div>
+            <div class="bp-red-inner">
+              <div class="bp-meta mono">
+                <span>REDUCED // FLAT V3</span>
+                <span>UNBOUNDED + INTER</span>
+              </div>
+
+              <div class="bp-red-center">
+                <img
+                  src="/brands/reduced/shell-r-pearl.svg"
+                  alt="Reduced shell-R emblem"
+                  class="bp-red-crest"
+                  width="64"
+                  height="64"
+                />
+                <img
+                  src="/brands/reduced/wordmark-pearl.svg"
+                  alt="Reduced wordmark"
+                  class="bp-red-wordmark"
+                />
+                <p class="bp-red-tagline">Less stuff, more room.</p>
+              </div>
+
+              <div class="bp-swatches mono">
+                <span><i style="background:#07131E"></i>#07131E</span>
+                <span><i style="background:#B897C4"></i>#B897C4</span>
+                <span><i style="background:#969CD0"></i>#969CD0</span>
+                <span><i style="background:#75CCBC"></i>#75CCBC</span>
+                <span><i style="background:#DAB464"></i>#DAB464</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {item.kind === 'brand-rosecloud' && (
+          <div class="bp bp-rosecloud">
+            <div class="bp-rcd-grid" aria-hidden="true"></div>
+            <span class="rcd-reg rcd-tl" aria-hidden="true"></span>
+            <span class="rcd-reg rcd-tr" aria-hidden="true"></span>
+            <span class="rcd-reg rcd-bl" aria-hidden="true"></span>
+            <span class="rcd-reg rcd-br" aria-hidden="true"></span>
+
+            <div class="bp-rcd-inner">
+              <div class="bp-meta mono bp-rcd-meta">
+                <span>ROSECLOUD // OPTION C</span>
+                <span>NOTO SERIF + STINT WIDE</span>
+              </div>
+
+              <div class="bp-rcd-center">
+                <img
+                  src="/brands/rosecloud/rcd-crest-bone.png"
+                  alt="RoseCloud Design crest"
+                  class="bp-rcd-crest"
+                />
+                <img
+                  src="/brands/rosecloud/rcd-wordmark-line-bone.png"
+                  alt="RoseCloud Design wordmark"
+                  class="bp-rcd-wordmark"
+                />
+                <p class="bp-rcd-tagline">Architecture, drafting systems &amp; calibrated paper.</p>
+              </div>
+
+              <div class="bp-swatches mono bp-rcd-swatches">
+                <span><i style="background:#1B1A19"></i>#1B1A19</span>
+                <span><i style="background:#EA6747"></i>#EA6747</span>
+                <span><i style="background:#9CA89D"></i>#9CA89D</span>
+                <span><i style="background:#67663C"></i>#67663C</span>
+                <span><i style="background:#E7E1D8"></i>#E7E1D8</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {item.kind === 'brand-antlerthorne' && (
+          <div class="bp bp-antlerthorne">
+            <div class="bp-ath-frame">
+              <div class="bp-meta mono bp-ath-meta">
+                <span>ANTLERTHORNE // NIGHTFALL</span>
+                <span>MARCELLUS + ALEGREYA SC</span>
+              </div>
+
+              <div class="bp-ath-center">
+                <div class="bp-ath-rule" aria-hidden="true"></div>
+                <div class="bp-ath-title">Antlerthorne</div>
+                <div class="bp-ath-sub">Stationery · Ritual · Ephemera</div>
+                <div class="bp-ath-rule" aria-hidden="true"></div>
+              </div>
+
+              <div class="bp-swatches mono bp-ath-swatches">
+                <span><i style="background:#232D2D"></i>#232D2D</span>
+                <span><i style="background:#C6B481"></i>#C6B481</span>
+                <span><i style="background:#4E5F4F"></i>#4E5F4F</span>
+                <span><i style="background:#83454A"></i>#83454A</span>
+                <span><i style="background:#375A5E"></i>#375A5E</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {item.kind === 'image' && item.image && (
+          <div class="bp bp-img">
+            <img src={item.image} alt={item.alt ?? item.label} loading="lazy" decoding="async" />
+            <div class="ns-scrim"></div>
+            <div class="ns-caption-wrap">
+              <div class="ns-cap-kicker mono">{item.num} // {item.label.toUpperCase()}</div>
+              <p class="ns-cap-text">{item.caption}</p>
+            </div>
+          </div>
+        )}
+      </div>
     ))}
-    <div class="ns-scrim"></div>
-    <div class="ns-caption-wrap">
-      <div class="ns-cap-kicker mono" id="ns-cap-kicker">01 // WHERE I'VE BEEN</div>
-      <p class="ns-cap-text" id="ns-cap-text">{items[0].caption}</p>
-    </div>
   </div>
 
   <div class="ns-panel">
     <div class="ns-head mono">
-      <span>INDEX</span>
+      <span>BRAND SYSTEMS &amp; INDEX</span>
       <span>01 — 06</span>
     </div>
 
@@ -99,10 +223,9 @@ const items = [
         <li>
           <a
             href={item.href}
-            class:list={['ns-link', { 'is-active': i === 0 }]}
+            class:list={['ns-link', item.brandClass, { 'is-active': i === 0 }]}
             data-ns-idx={i}
-            data-ns-kicker={`${item.num} // ${item.label.toUpperCase()}`}
-            data-ns-caption={item.caption}
+            style={item.accent ? `--ns-accent: ${item.accent};` : undefined}
           >
             <span class="ns-title-row">
               <span class="ns-bar" aria-hidden="true"></span>
@@ -125,16 +248,16 @@ const items = [
   const root = document.getElementById('directory');
   if (root) {
     const links = [...root.querySelectorAll<HTMLAnchorElement>('[data-ns-idx]')];
-    const imgs = [...root.querySelectorAll<HTMLImageElement>('[data-ns-img]')];
-    const kickerEl = document.getElementById('ns-cap-kicker');
-    const textEl = document.getElementById('ns-cap-text');
+    const plates = [...root.querySelectorAll<HTMLElement>('[data-ns-plate]')];
 
     const activate = (link: HTMLAnchorElement) => {
       const idx = link.dataset.nsIdx;
       links.forEach((l) => l.classList.toggle('is-active', l === link));
-      imgs.forEach((img) => img.classList.toggle('is-active', img.dataset.nsImg === idx));
-      if (kickerEl && link.dataset.nsKicker) kickerEl.textContent = link.dataset.nsKicker;
-      if (textEl && link.dataset.nsCaption) textEl.textContent = link.dataset.nsCaption;
+      plates.forEach((p) => {
+        const on = p.dataset.nsPlate === idx;
+        p.classList.toggle('is-active', on);
+        p.setAttribute('aria-hidden', String(!on));
+      });
     };
 
     links.forEach((link) => {
@@ -147,46 +270,269 @@ const items = [
 <style>
   .nav-showcase {
     display: grid;
-    grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.9fr);
-    min-height: clamp(460px, 66vh, 620px);
+    grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.92fr);
+    min-height: clamp(470px, 68vh, 620px);
     margin-bottom: 34px;
     border: 1px solid var(--border-strong);
     background: var(--bg-elevated);
     overflow: hidden;
   }
 
-  /* LEFT VISUAL PLATE */
-  .ns-media {
+  /* LEFT STAGE */
+  .ns-stage {
     position: relative;
-    min-height: 360px;
+    min-height: 390px;
+    border-right: 1px solid var(--border-strong);
     background: #07080a;
     overflow: hidden;
-    border-right: 1px solid var(--border-strong);
   }
 
-  .ns-img {
+  .ns-plate {
     position: absolute;
     inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(1.018);
+    transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .ns-plate.is-active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: scale(1);
+  }
+
+  .bp {
+    position: relative;
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    opacity: 0;
-    transform: scale(1.025);
-    transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .bp-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+  }
+
+  .bp-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+
+  .bp-swatches span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .bp-swatches i {
+    width: 11px;
+    height: 11px;
+    display: inline-block;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+
+  /* REDUCED BRAND PLATE */
+  .bp-reduced {
+    background:
+      radial-gradient(circle at 80% 18%, rgba(117, 204, 188, 0.12), transparent 46%),
+      radial-gradient(circle at 18% 82%, rgba(184, 151, 196, 0.1), transparent 48%),
+      var(--red-abyss);
+    color: var(--red-pearl);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .bp-red-stripe {
+    height: 4px;
+    width: 100%;
+    background: var(--red-nacre-stripe);
+    flex-shrink: 0;
+  }
+
+  .bp-red-inner {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 26px clamp(24px, 3.6vw, 44px);
+    color: var(--red-soft);
+  }
+
+  .bp-red-center {
+    display: grid;
+    justify-items: start;
+    gap: 18px;
+  }
+
+  .bp-red-crest {
+    width: 58px;
+    height: 58px;
+  }
+
+  .bp-red-wordmark {
+    height: clamp(28px, 4vw, 42px);
+    width: auto;
+    max-width: 100%;
+  }
+
+  .bp-red-tagline {
+    font-family: var(--red-font-display);
+    font-size: clamp(13px, 1.3vw, 15px);
+    letter-spacing: 0.02em;
+    color: var(--red-seaglass);
+  }
+
+  /* ROSECLOUD BRAND PLATE */
+  .bp-rosecloud {
+    background: var(--rcd-charcoal);
+    color: var(--rcd-bone);
+  }
+
+  .bp-rcd-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(234, 103, 71, 0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(234, 103, 71, 0.08) 1px, transparent 1px);
+    background-size: 28px 28px;
     pointer-events: none;
   }
 
-  .ns-img.is-active {
-    opacity: 0.92;
-    transform: scale(1);
+  .rcd-reg {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-color: var(--rcd-vermilion);
+    border-style: solid;
+    pointer-events: none;
+  }
+
+  .rcd-tl { top: 14px; left: 14px; border-width: 1px 0 0 1px; }
+  .rcd-tr { top: 14px; right: 14px; border-width: 1px 1px 0 0; }
+  .rcd-bl { bottom: 14px; left: 14px; border-width: 0 0 1px 1px; }
+  .rcd-br { bottom: 14px; right: 14px; border-width: 0 1px 1px 0; }
+
+  .bp-rcd-inner {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 30px clamp(26px, 3.8vw, 48px);
+  }
+
+  .bp-rcd-meta {
+    color: #b9b2a7;
+  }
+
+  .bp-rcd-center {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 16px;
+  }
+
+  .bp-rcd-crest {
+    height: clamp(86px, 12vw, 124px);
+    width: auto;
+    object-fit: contain;
+  }
+
+  .bp-rcd-wordmark {
+    width: min(390px, 84%);
+    height: auto;
+    object-fit: contain;
+  }
+
+  .bp-rcd-tagline {
+    font-family: var(--rcd-font-display);
+    font-style: italic;
+    font-weight: 300;
+    font-size: clamp(15px, 1.55vw, 18px);
+    color: var(--rcd-vermilion);
+  }
+
+  .bp-rcd-swatches {
+    justify-content: center;
+    color: #b9b2a7;
+  }
+
+  /* ANTLERTHORNE BRAND PLATE */
+  .bp-antlerthorne {
+    background:
+      radial-gradient(circle at 50% 44%, rgba(198, 180, 129, 0.08), transparent 56%),
+      var(--ath-nightfall);
+    padding: 18px;
+  }
+
+  .bp-ath-frame {
+    height: 100%;
+    border: 1px solid rgba(198, 180, 129, 0.42);
+    outline: 1px solid rgba(198, 180, 129, 0.16);
+    outline-offset: -7px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 24px clamp(20px, 3.2vw, 38px);
+  }
+
+  .bp-ath-meta {
+    color: var(--ath-muted);
+  }
+
+  .bp-ath-center {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 14px;
+  }
+
+  .bp-ath-rule {
+    width: 110px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--ath-gilt), transparent);
+  }
+
+  .bp-ath-title {
+    font-family: var(--ath-font-display);
+    font-size: clamp(30px, 4.1vw, 52px);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ath-bone);
+    line-height: 1.05;
+  }
+
+  .bp-ath-sub {
+    font-family: var(--ath-font-sc);
+    font-size: clamp(12px, 1.3vw, 14px);
+    letter-spacing: 0.22em;
+    color: var(--ath-gilt);
+  }
+
+  .bp-ath-swatches {
+    justify-content: center;
+    color: var(--ath-muted);
+  }
+
+  /* REAL MEDIA PLATE */
+  .bp-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
   .ns-scrim {
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(180deg, rgba(10, 11, 12, 0.18) 0%, rgba(10, 11, 12, 0.1) 42%, rgba(10, 11, 12, 0.86) 100%),
-      linear-gradient(90deg, rgba(10, 11, 12, 0.25) 0%, rgba(10, 11, 12, 0.05) 60%, rgba(10, 11, 12, 0.4) 100%);
+      linear-gradient(180deg, rgba(10, 11, 12, 0.18) 0%, rgba(10, 11, 12, 0.12) 44%, rgba(10, 11, 12, 0.88) 100%),
+      linear-gradient(90deg, rgba(10, 11, 12, 0.24) 0%, rgba(10, 11, 12, 0.05) 60%, rgba(10, 11, 12, 0.35) 100%);
     pointer-events: none;
   }
 
@@ -219,7 +565,7 @@ const items = [
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 24px clamp(20px, 3vw, 36px);
+    padding: 24px clamp(20px, 3vw, 34px);
     background: var(--bg-elevated);
   }
 
@@ -236,12 +582,13 @@ const items = [
   .ns-list {
     list-style: none;
     padding: 0;
-    margin: 22px 0;
+    margin: 18px 0;
     display: grid;
-    gap: 2px;
+    gap: 4px;
   }
 
   .ns-link {
+    --ns-accent: var(--accent);
     display: grid;
     gap: 2px;
     padding: 10px 4px;
@@ -260,19 +607,41 @@ const items = [
   .ns-bar {
     width: 0;
     height: 1.5px;
-    background: var(--accent);
+    background: var(--ns-accent);
     transition: width 0.22s var(--snap);
     flex-shrink: 0;
   }
 
   .ns-title {
     font-family: var(--font-sans);
-    font-size: clamp(19px, 1.85vw, 24px);
+    font-size: clamp(18px, 1.75vw, 22px);
     font-weight: 500;
-    letter-spacing: -0.025em;
-    line-height: 1.18;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
     color: var(--ink-secondary);
     transition: color 0.18s var(--snap);
+  }
+
+  /* Authentic brand fonts on right-panel links */
+  .ns-link.is-reduced .ns-title {
+    font-family: var(--red-font-display);
+    font-size: clamp(15px, 1.45vw, 18px);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .ns-link.is-rosecloud .ns-title {
+    font-family: var(--rcd-font-display);
+    font-size: clamp(20px, 1.9vw, 24px);
+    font-weight: 400;
+    letter-spacing: -0.015em;
+  }
+
+  .ns-link.is-antlerthorne .ns-title {
+    font-family: var(--ath-font-display);
+    font-size: clamp(18px, 1.7vw, 22px);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
 
   .ns-sub {
@@ -291,7 +660,7 @@ const items = [
   .ns-link.is-active .ns-bar,
   .ns-link:hover .ns-bar,
   .ns-link:focus-visible .ns-bar {
-    width: 16px;
+    width: 18px;
   }
 
   .ns-link.is-active .ns-title,
@@ -303,8 +672,8 @@ const items = [
   .ns-link.is-active .ns-sub,
   .ns-link:hover .ns-sub,
   .ns-link:focus-visible .ns-sub {
-    padding-left: 26px;
-    color: var(--accent);
+    padding-left: 28px;
+    color: var(--ns-accent);
   }
 
   .ns-foot {
@@ -346,8 +715,8 @@ const items = [
       min-height: auto;
     }
 
-    .ns-media {
-      min-height: 240px;
+    .ns-stage {
+      min-height: 300px;
       border-right: 0;
       border-bottom: 1px solid var(--border-strong);
     }

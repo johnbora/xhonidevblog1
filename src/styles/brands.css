@@ -1,0 +1,105 @@
+/* ============================================================================
+ * AUTHENTIC BRAND IDENTITY TOKENS (SCOPED TO BRANDED SURFACES ONLY)
+ * - Reduced Flat v3 (reduced-antigravity / Water Lab brand SVGs)
+ * - RoseCloud Design (Sticky Studios 9-color tokens / Option C drafting grid)
+ * - Antlerthorne (Theme palette + SIL OFL Marcellus / Alegreya Sans SC)
+ *   NOTE: Commercial Schneidler Latein is intentionally NOT bundled here.
+ * ============================================================================ */
+
+@font-face {
+  font-family: 'Noto Serif RCD';
+  src: url('/fonts/brands/NotoSerif-normal-300.woff2') format('woff2');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Serif RCD';
+  src: url('/fonts/brands/NotoSerif-italic-300.woff2') format('woff2');
+  font-weight: 300;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Serif RCD';
+  src: url('/fonts/brands/NotoSerif-normal-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Stint Ultra Expanded RCD';
+  src: url('/fonts/brands/StintUltraExpanded-normal-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Reduced — Flat brand v3 + Water Lab */
+  --red-abyss: #07131e;
+  --red-deep-water: #16252e;
+  --red-pearl: #fbfaf8;
+  --red-soft: #bfcbd0;
+  --red-line: #223542;
+  --red-seaglass: #75ccbc;
+  --red-orchid: #b897c4;
+  --red-violet: #969cd0;
+  --red-gold: #dab464;
+  --red-nacre-stripe: linear-gradient(90deg, #b897c4 0%, #969cd0 33%, #75ccbc 66%, #dab464 100%);
+  --red-font-display: 'Unbounded', 'Inter Variable', system-ui, sans-serif;
+
+  /* RoseCloud Design — Sticky Studios identity + Option C drafting */
+  --rcd-charcoal: #1b1a19;
+  --rcd-surface: #242220;
+  --rcd-ink: #202020;
+  --rcd-bone: #e7e1d8;
+  --rcd-paper: #f5f3ef;
+  --rcd-vermilion: #ea6747;
+  --rcd-vermilion-deep: #b0412a;
+  --rcd-sage: #9ca89d;
+  --rcd-olive: #67663c;
+  --rcd-sand: #c4b498;
+  --rcd-rule: #4b4640;
+  --rcd-font-display: 'Noto Serif RCD', Georgia, serif;
+  --rcd-font-wide: 'Stint Ultra Expanded RCD', 'Noto Serif RCD', Georgia, serif;
+
+  /* Antlerthorne — Nightfall dark palette + SIL OFL typography */
+  --ath-nightfall: #232d2d;
+  --ath-charcoal: #282828;
+  --ath-bone: #e5e1da;
+  --ath-paper: #efece6;
+  --ath-muted: #b8b1a4;
+  --ath-rule: #4f5956;
+  --ath-gilt: #c6b481;
+  --ath-gilt-deep: #998a60;
+  --ath-moss: #a9b8a9;
+  --ath-moss-dark: #4e5f4f;
+  --ath-claret: #d4a0a4;
+  --ath-claret-dark: #83454a;
+  --ath-loch: #8ab0b4;
+  --ath-loch-dark: #375a5e;
+  --ath-brass: #ad8352;
+  --ath-font-display: 'Marcellus', Georgia, serif;
+  --ath-font-sc: 'Alegreya Sans SC', 'Inter Variable', system-ui, sans-serif;
+}
+
+/* Reusable display-name utilities */
+.brand-name-reduced {
+  font-family: var(--red-font-display);
+  letter-spacing: 0.02em;
+}
+
+.brand-name-rosecloud-design {
+  font-family: var(--rcd-font-display);
+  letter-spacing: -0.015em;
+}
+
+.brand-name-antlerthorne {
+  font-family: var(--ath-font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

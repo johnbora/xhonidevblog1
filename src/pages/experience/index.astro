@@ -39,9 +39,9 @@ const rendered = await Promise.all(
   <!-- JUMP INDEX BAR -->
   <nav class="jump-bar mono" aria-label="Companies index">
     {companies.map((c) => (
-      <a href={`#${c.id}`}>
+      <a href={`#${c.id}`} class={`jb-${c.id}`}>
         <span class="j-code">{c.data.code}</span>
-        <span class="j-name">{c.data.name}</span>
+        <span class={`j-name brand-name-${c.id}`}>{c.data.name}</span>
         <span class="j-stage">{c.data.stage}</span>
       </a>
     ))}
@@ -55,15 +55,30 @@ const rendered = await Promise.all(
       const stageClass = c.data.stage === 'OPERATING' ? 'tag-ok' : c.data.stage === 'ROLLOUT' ? 'tag-amber' : 'tag';
       const showDomainText = Boolean(c.data.plannedDomain);
       const showDifferentLive = Boolean(c.data.liveUrl && (!c.data.plannedDomain || !c.data.liveUrl.includes(c.data.plannedDomain)));
+      const brandTone =
+        c.id === 'reduced'
+          ? 'sheet-reduced'
+          : c.id === 'rosecloud-design'
+            ? 'sheet-rosecloud'
+            : c.id === 'antlerthorne'
+              ? 'sheet-antlerthorne'
+              : '';
 
       return (
-        <section class="sheet" id={c.id}>
+        <section class:list={['sheet', brandTone]} id={c.id}>
+          {c.id === 'reduced' && <div class="sheet-nacre-stripe" aria-hidden="true"></div>}
           <div class="sheet-bar mono">
             <div class="sb-left">
-              <span class="tag tag-amber">{c.data.code}</span>
-              <h2>{c.data.name}</h2>
+              {c.id === 'reduced' && (
+                <img src="/brands/reduced/shell-r-pearl.svg" alt="" class="sb-mark sb-mark-red" width="22" height="22" />
+              )}
+              {c.id === 'rosecloud-design' && (
+                <img src="/brands/rosecloud/rcd-crest-bone.png" alt="" class="sb-mark sb-mark-rcd" />
+              )}
+              <span class="tag sb-code">{c.data.code}</span>
+              <h2 class={`brand-name-${c.id}`}>{c.data.name}</h2>
             </div>
-            <span class={`tag ${stageClass}`}>{c.data.stage}</span>
+            <span class={`tag sb-stage ${stageClass}`}>{c.data.stage}</span>
           </div>
 
           <dl class="sheet-meta mono">
@@ -232,6 +247,168 @@ const rendered = await Promise.all(
     font-size: 15px;
     text-transform: uppercase;
     letter-spacing: 0.04em;
+  }
+
+  .sb-code {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .sb-mark {
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .sb-mark-red {
+    width: 22px;
+    height: 22px;
+  }
+
+  .sb-mark-rcd {
+    height: 26px;
+    width: auto;
+    object-fit: contain;
+  }
+
+  /* JUMP BAR BRAND ACCENTS */
+  .jump-bar a.jb-reduced:hover {
+    background: var(--red-abyss);
+    box-shadow: inset 0 -2px 0 var(--red-seaglass);
+  }
+
+  .jump-bar a.jb-reduced .j-code { color: var(--red-seaglass); }
+  .jump-bar a.jb-reduced .j-name { font-size: 10.5px; }
+
+  .jump-bar a.jb-rosecloud-design:hover {
+    background: var(--rcd-charcoal);
+    box-shadow: inset 0 -2px 0 var(--rcd-vermilion);
+  }
+
+  .jump-bar a.jb-rosecloud-design .j-code { color: var(--rcd-vermilion); }
+  .jump-bar a.jb-rosecloud-design .j-name { font-size: 12.5px; }
+
+  .jump-bar a.jb-antlerthorne:hover {
+    background: var(--ath-nightfall);
+    box-shadow: inset 0 -2px 0 var(--ath-gilt);
+  }
+
+  .jump-bar a.jb-antlerthorne .j-code { color: var(--ath-gilt); }
+  .jump-bar a.jb-antlerthorne .j-name { font-size: 11px; letter-spacing: 0.05em; }
+
+  /* AUTHENTIC BRAND SHEET: REDUCED (FLAT V3) */
+  .sheet-reduced {
+    border-color: var(--red-line);
+    background: #0c1822;
+  }
+
+  .sheet-nacre-stripe {
+    height: 3px;
+    width: 100%;
+    background: var(--red-nacre-stripe);
+  }
+
+  .sheet-reduced .sheet-bar {
+    background: var(--red-abyss);
+    border-bottom-color: var(--red-line);
+    padding-block: 12px;
+  }
+
+  .sheet-reduced .sheet-bar h2 {
+    font-family: var(--red-font-display);
+    font-size: 16px;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: var(--red-pearl);
+  }
+
+  .sheet-reduced .sb-code,
+  .sheet-reduced .sb-stage {
+    border-color: rgba(117, 204, 188, 0.45);
+    color: var(--red-seaglass);
+    background: rgba(117, 204, 188, 0.1);
+  }
+
+  .sheet-reduced .web-links a {
+    color: var(--red-seaglass);
+  }
+
+  /* AUTHENTIC BRAND SHEET: ROSECLOUD DESIGN */
+  .sheet-rosecloud {
+    border-color: var(--rcd-rule);
+    background: var(--rcd-charcoal);
+  }
+
+  .sheet-rosecloud .sheet-bar {
+    background:
+      linear-gradient(to right, rgba(234, 103, 71, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(234, 103, 71, 0.06) 1px, transparent 1px),
+      var(--rcd-surface);
+    background-size: 28px 28px;
+    border-bottom-color: var(--rcd-vermilion);
+    padding-block: 12px;
+  }
+
+  .sheet-rosecloud .sheet-bar h2 {
+    font-family: var(--rcd-font-display);
+    font-size: 20px;
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    text-transform: none;
+    color: var(--rcd-bone);
+  }
+
+  .sheet-rosecloud .sb-code,
+  .sheet-rosecloud .sb-stage {
+    border-color: rgba(234, 103, 71, 0.55);
+    color: var(--rcd-vermilion);
+    background: rgba(234, 103, 71, 0.12);
+  }
+
+  .sheet-rosecloud .web-links a {
+    color: var(--rcd-vermilion);
+    font-family: var(--rcd-font-display);
+    font-style: italic;
+    letter-spacing: 0.01em;
+  }
+
+  /* AUTHENTIC BRAND SHEET: ANTLERTHORNE */
+  .sheet-antlerthorne {
+    border-color: rgba(198, 180, 129, 0.48);
+    background: #1d2525;
+  }
+
+  .sheet-antlerthorne .sheet-bar {
+    background: var(--ath-nightfall);
+    border-bottom: 1px solid rgba(198, 180, 129, 0.45);
+    box-shadow: inset 0 -1px 0 rgba(198, 180, 129, 0.14);
+    padding-block: 12px;
+  }
+
+  .sheet-antlerthorne .sheet-bar h2 {
+    font-family: var(--ath-font-display);
+    font-size: 19px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ath-bone);
+  }
+
+  .sheet-antlerthorne .sb-code,
+  .sheet-antlerthorne .sb-stage {
+    font-family: var(--ath-font-sc);
+    border-color: rgba(198, 180, 129, 0.55);
+    color: var(--ath-gilt);
+    background: rgba(198, 180, 129, 0.1);
+  }
+
+  .sheet-antlerthorne .sheet-meta dt {
+    font-family: var(--ath-font-sc);
+    letter-spacing: 0.1em;
+    color: var(--ath-gilt);
+  }
+
+  .sheet-antlerthorne .web-links a {
+    color: var(--ath-gilt);
   }
 
   .sheet-meta {

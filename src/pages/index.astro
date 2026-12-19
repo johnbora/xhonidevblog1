@@ -68,12 +68,12 @@ const companyMap = new Map(companies.map((c) => [c.id, c]));
     </div>
     <div class="exp-strip">
       {companies.map((c) => (
-        <a class="exp-tile" href={`/experience/#${c.id}`}>
+        <a class={`exp-tile et-brand-${c.id}`} href={`/experience/#${c.id}`}>
           <div class="et-top mono">
             <span class="et-code">{c.data.code}</span>
             <span class="et-stage">{c.data.stage}</span>
           </div>
-          <div class="et-name">{c.data.name}</div>
+          <div class={`et-name brand-name-${c.id}`}>{c.data.name}</div>
           <div class="et-role">{c.data.role}</div>
           <div class="et-ind mono">{c.data.industry}</div>
         </a>
@@ -442,6 +442,37 @@ const companyMap = new Map(companies.map((c) => [c.id, c]));
   .exp-tile:hover {
     background: var(--surface);
   }
+
+  /* Branded horizontal strip tiles */
+  .exp-tile.et-brand-reduced {
+    background-color: var(--red-abyss);
+    background-image: var(--red-nacre-stripe);
+    background-size: 100% 2px;
+    background-repeat: no-repeat;
+    background-position: top left;
+  }
+
+  .exp-tile.et-brand-reduced:hover { background-color: var(--red-deep-water); }
+  .exp-tile.et-brand-reduced .et-code { color: var(--red-seaglass); }
+  .exp-tile.et-brand-reduced .et-name { color: var(--red-pearl); font-size: 12px; }
+
+  .exp-tile.et-brand-rosecloud-design {
+    background: var(--rcd-charcoal);
+    box-shadow: inset 0 2px 0 var(--rcd-vermilion);
+  }
+
+  .exp-tile.et-brand-rosecloud-design:hover { background: var(--rcd-surface); }
+  .exp-tile.et-brand-rosecloud-design .et-code { color: var(--rcd-vermilion); }
+  .exp-tile.et-brand-rosecloud-design .et-name { color: var(--rcd-bone); font-size: 14px; font-weight: 400; }
+
+  .exp-tile.et-brand-antlerthorne {
+    background: var(--ath-nightfall);
+    box-shadow: inset 0 2px 0 var(--ath-gilt);
+  }
+
+  .exp-tile.et-brand-antlerthorne:hover { background: #2c3838; }
+  .exp-tile.et-brand-antlerthorne .et-code { color: var(--ath-gilt); }
+  .exp-tile.et-brand-antlerthorne .et-name { color: var(--ath-bone); font-size: 12px; letter-spacing: 0.06em; }
 
   .et-top {
     display: flex;
