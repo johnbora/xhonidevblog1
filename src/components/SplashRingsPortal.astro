@@ -896,7 +896,13 @@ const { rings } = Astro.props;
         scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
         scene.environmentIntensity = 1.24;
 
-        const camera = new THREE.PerspectiveCamera(26, 1, 0.05, 100);
+        // Long lens, low tilt. A wide lens from 16 degrees above opened the lower
+        // rings far more than the upper ones, so the bottom pair overlapped while
+        // the top pair stood apart. At 10 degrees of view from 9 degrees above,
+        // both pairs read the same and the stack reads as one symmetric X.
+        const CAM_FOV = 10;
+        const LENS_FOV_SCALE = Math.tan(THREE.MathUtils.degToRad(13)) / Math.tan(THREE.MathUtils.degToRad(CAM_FOV / 2));
+        const camera = new THREE.PerspectiveCamera(CAM_FOV, 1, 0.05, 100);
 
         // 5-point liquid-chrome horological lighting
         const keySilver = new THREE.DirectionalLight('#f4f5f7', 3.5);
@@ -1244,7 +1250,7 @@ const { rings } = Astro.props;
         }
 
         // Full-page framing: dynamically fill ~88% viewport height (and fit cleanly on portrait mobile)
-        const BASE_ELEV = THREE.MathUtils.degToRad(16.2);
+        const BASE_ELEV = THREE.MathUtils.degToRad(9);
         const LENS_ELEV = THREE.MathUtils.degToRad(89.2);
         let baseCamDist = 5.28;
 
@@ -1395,7 +1401,7 @@ const { rings } = Astro.props;
           }
 
           const fMeta = ringMetas[focusRingIdx] ?? ringMetas[0];
-          const lensDist = Math.max(0.75, fMeta.r * 1.42);
+          const lensDist = Math.max(0.75, fMeta.r * 1.42) * LENS_FOV_SCALE;
           const elev = BASE_ELEV + (LENS_ELEV - BASE_ELEV) * p;
           const dist = baseCamDist + (lensDist - baseCamDist) * p;
           const restShiftY = -0.055;
