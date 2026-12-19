@@ -4,11 +4,16 @@ import mdx from '@astrojs/mdx';
 import remarkMath from 'remark-math';
 import rehypeMathjax from 'rehype-mathjax';
 
-import { SITE_URL } from './src/consts';
+import agentReadiness from './src/integrations/agent-readiness.ts';
+import { SITE_BRAND, SITE_DESCRIPTION, SITE_URL } from './src/consts';
 
 export default defineConfig({
   site: SITE_URL,
-  integrations: [sitemap(), mdx()],
+  integrations: [
+    sitemap(),
+    mdx(),
+    agentReadiness({ site: SITE_URL, name: SITE_BRAND, description: SITE_DESCRIPTION }),
+  ],
   markdown: {
     remarkPlugins: [remarkMath],
     rehypePlugins: [rehypeMathjax],

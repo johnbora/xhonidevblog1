@@ -1,0 +1,91 @@
+---
+import InfoPage from '@/components/InfoPage.astro';
+import { SITE_BRAND, SITE_URL } from '@/consts';
+import { INSTRUCTIONS, SERVER_INFO, SUPPORTED_VERSIONS, TOOLS } from '@/lib/agent/mcp';
+
+const endpoint = new URL('/mcp/', SITE_URL).href;
+const example = JSON.stringify(
+  {
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'tools/call',
+    params: {
+      name: 'search_site',
+      arguments: { query: 'OneNote MCP' },
+      _meta: {
+        'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+        'io.modelcontextprotocol/clientCapabilities': {},
+      },
+    },
+  },
+  null,
+  2,
+);
+---
+
+<InfoPage
+  title="MCP Server API"
+  heading={`${SITE_BRAND} MCP Server API`}
+  kicker="00_MCP // MODEL CONTEXT PROTOCOL"
+  breadcrumb="/00_MCP/API"
+  description={`API reference for the ${SITE_BRAND} MCP server: a public, read-only Model Context Protocol endpoint over Streamable HTTP with tools to list, search and read every page of xhonibora.com.`}
+  lede="A public, read-only Model Context Protocol server. Agents connect over Streamable HTTP and read the site through three tools."
+>
+  <h2>Endpoint</h2>
+  <ul>
+    <li><strong>URL:</strong> <code>{endpoint}</code></li>
+    <li><strong>Transport:</strong> Streamable HTTP, JSON responses, no sessions</li>
+    <li><strong>Protocol versions:</strong> {SUPPORTED_VERSIONS.map((v, i) => <>{i > 0 && ', '}<code>{v}</code></>)}</li>
+    <li><strong>Authentication:</strong> none. All content is public.</li>
+    <li><strong>Server name:</strong> <code>{SERVER_INFO.name}</code>, version <code>{SERVER_INFO.version}</code></li>
+  </ul>
+  <p>{INSTRUCTIONS}</p>
+
+  <h2>Tools</h2>
+  <table>
+    <thead>
+      <tr><th>Tool</th><th>Arguments</th><th>Returns</th></tr>
+    </thead>
+    <tbody>
+      {TOOLS.map((t) => (
+        <tr>
+          <td><code>{t.name}</code></td>
+          <td>
+            {Object.keys(t.inputSchema.properties).map((k, i) => (
+              <>{i > 0 && ', '}<code>{k}</code>{'required' in t.inputSchema && (t.inputSchema.required as readonly string[]).includes(k) ? '' : ' (optional)'}</>
+            ))}
+          </td>
+          <td>{t.description}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <h2>Connect a client</h2>
+  <p>
+    Add a remote MCP server in your client with the URL above. Clients built on protocol versions 2025-03-26 through
+    2025-11-25 use the <code>initialize</code> handshake. Clients on 2026-07-28 send the version and capabilities in each
+    request's <code>_meta</code> and mirror them in the <code>MCP-Protocol-Version</code>, <code>Mcp-Method</code> and <code>Mcp-Name</code>
+    headers.
+  </p>
+  <pre><code>{`curl -sS ${endpoint} \\
+  -H 'Content-Type: application/json' \\
+  -H 'Accept: application/json, text/event-stream' \\
+  -H 'MCP-Protocol-Version: 2026-07-28' \\
+  -H 'Mcp-Method: tools/call' \\
+  -H 'Mcp-Name: search_site' \\
+  -d '${example.replace(/\n\s*/g, ' ')}'`}</code></pre>
+
+  <h2>Discovery</h2>
+  <ul>
+    <li><a href="/mcp/server-card">Server card</a> (<code>application/mcp-server-card+json</code>), also at <code>/.well-known/mcp/server-card.json</code></li>
+    <li><a href="/.well-known/ai-catalog.json">AI catalog</a> for domain-level discovery</li>
+    <li><a href="/llms.txt">llms.txt</a>: every page with its Markdown URL</li>
+  </ul>
+
+  <h2>Markdown pages</h2>
+  <p>
+    Every HTML page has a Markdown version. Send <code>Accept: text/markdown</code> to any page URL, or append
+    <code>index.md</code> to the path, for example <a href="/about/index.md">/about/index.md</a>.
+  </p>
+</InfoPage>

@@ -1,0 +1,55 @@
+---
+import InfoPage from '@/components/InfoPage.astro';
+import { CONTACT_EMAIL, GITHUB_URL, SITE_BRAND, SITE_REPO_URL } from '@/consts';
+import { getCompanies } from '@/lib/companies';
+
+const companies = (await getCompanies()).filter((c) => c.data.liveUrl);
+---
+
+<InfoPage
+  title="Contact"
+  heading={`Contact ${SITE_BRAND}`}
+  kicker="00_CONTACT // CHANNELS"
+  breadcrumb="/00_CONTACT"
+  description={`How to reach ${SITE_BRAND} about contract engineering, a full-time role, a co-founding partnership, or one of the operating companies.`}
+  lede="Contract engineering, a full-time role, a co-founding partnership, or a question about one of the operating companies."
+>
+  <h2>Direct</h2>
+  <ul>
+    {CONTACT_EMAIL && (
+      <li>
+        <strong>Email:</strong> <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+      </li>
+    )}
+    <li>
+      <strong>GitHub:</strong> <a href={GITHUB_URL}>github.com/johnbora</a>. Profile, public repositories and contact details.
+    </li>
+    <li>
+      <strong>About this site:</strong> report a broken link, an error or an accessibility problem by opening an issue at{' '}
+      <a href={`${SITE_REPO_URL}/issues`}>github.com/johnbora/xhonidevblog1/issues</a>.
+    </li>
+  </ul>
+
+  <h2>What to include</h2>
+  <p>
+    State the business, the problem and the timeline in a few lines. For contract work, say which systems are in place
+    today (for example OneNote, spreadsheets, a field-service app or a CRM) and what has to change. For a role or a
+    partnership, include a link to the company and the position.
+  </p>
+
+  <h2>Operating companies</h2>
+  <p>Customer questions about a company go to that company's own site:</p>
+  <ul>
+    {companies.map((c) => (
+      <li>
+        <strong>{c.data.name}</strong>: <a href={c.data.liveUrl}>{c.data.liveUrl!.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a>
+      </li>
+    ))}
+  </ul>
+
+  <h2>Agents and tools</h2>
+  <p>
+    Software agents can read every page of this site as Markdown and query it through the read-only
+    <a href="/mcp/">MCP server</a>. The index of pages is at <a href="/llms.txt">/llms.txt</a>.
+  </p>
+</InfoPage>

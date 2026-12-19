@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+  "name": "com.xhonibora/site",
+  "version": "1.0.0",
+  "title": "Xhoni Bora MCP Server",
+  "description": "Read-only tools to list, search and read every page of xhonibora.com as Markdown.",
+  "websiteUrl": "https://xhonibora.com/mcp/",
+  "repository": {
+    "url": "https://github.com/johnbora/xhonidevblog1",
+    "source": "github",
+    "subfolder": "src/lib/agent"
+  },
+  "icons": [
+    { "src": "https://xhonibora.com/apple-touch-icon.png", "mimeType": "image/png", "sizes": ["180x180"] },
+    { "src": "https://xhonibora.com/favicon.svg", "mimeType": "image/svg+xml", "sizes": ["any"] }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://xhonibora.com/mcp/",
+      "supportedProtocolVersions": ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"]
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+---
+import InfoPage from '@/components/InfoPage.astro';
+import { GITHUB_URL, SITE_BRAND } from '@/consts';
+import { getCompanies } from '@/lib/companies';
+import { getProjects } from '@/lib/projects';
+
+const [companies, projects] = await Promise.all([getCompanies(), getProjects()]);
+---
+
+<InfoPage
+  title="About"
+  heading={`About ${SITE_BRAND}`}
+  kicker="00_ABOUT // OPERATOR RECORD"
+  breadcrumb="/00_ABOUT"
+  description={`${SITE_BRAND} is a founder and operations engineer who owns and runs field-service, real estate and design businesses and builds the software those businesses run on.`}
+  lede="Founder and operations engineer. Owner and operator of working businesses, and builder of the software, MCP tooling and 3D systems those businesses run on."
+>
+  <p>
+    {SITE_BRAND} owns, manages or holds a principal role in {companies.length} operating companies across hearth retail and
+    field service, real estate, hauling, architecture and design, stationery and commerce, and technical R&amp;D. The engineering work on this site was built
+    inside those companies to solve problems they had: quoting, scheduling, compliance records, field intake, document
+    automation and client-facing 3D design review.
+  </p>
+
+  <h2>Companies</h2>
+  <ul>
+    {companies.map((c) => (
+      <li>
+        <a href={`/experience/#${c.id}`}><strong>{c.data.name}</strong></a>: {c.data.role}. {c.data.industry}.
+      </li>
+    ))}
+  </ul>
+
+  <h2>Engineering</h2>
+  <p>
+    The <a href="/portfolio/">System Ledger</a> records {projects.length} shipped systems. They include Model Context Protocol
+    (MCP) servers that connect AI agents to legacy tools such as Microsoft OneNote, operations platforms for field crews,
+    a deck CAD planner and WebGL model viewer for design clients, and the cloud and publishing infrastructure behind this
+    site. The <a href="/tracks/">DevOps tracks</a> document study and lab work across AWS, Azure, GCP, Kubernetes and Linux.
+  </p>
+
+  <h2>Working with Xhoni</h2>
+  <p>
+    Engagements fall into three kinds: contract work as a forward deployed engineer inside an operating business, a
+    full-time role, or a co-founding partnership. The <a href="/contact/">contact page</a> lists how to reach Xhoni. Source
+    code for public projects is on <a href={GITHUB_URL}>GitHub</a>.
+  </p>
+</InfoPage>
