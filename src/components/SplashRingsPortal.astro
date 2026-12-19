@@ -1,9 +1,11 @@
 ---
 /**
  * Pure Full-Viewport 6-Ring Hourglass Splash Portal for xhonibora.com.
- * - Monumental full-page flat/poised 6-ring liquid-chrome Three.js sculpture + center disk
+ * - Full-page liquid-chrome Three.js hourglass: four outer rings and two inner prisms
+ *   whose tips meet at a single lit point at the waist
  * - Zero headline clutter, zero side panels, zero bottom footer on initial load
- * - Desktop hover or mobile first tap -> crisp dashed leader line + compact floating indicator
+ * - Desktop hover or mobile first tap -> rack focus: the rings blur back and the
+ *   ring's destination appears as large centred text, always in the same place
  * - Click (or mobile second tap / indicator tap) -> chosen ring animates into a full circle
  *   rushing toward the user as an optical lens to reveal that section as its own full page
  * - Always reversible via Return button, ESC, Browser Back, or brand click. Zero cursor hijacking.
@@ -36,20 +38,20 @@ const { rings } = Astro.props;
       decoding="async"
     />
     <canvas class="sp-canvas" id="xb-splash-canvas" aria-hidden="true"></canvas>
-    <svg class="sp-leaders" id="xb-splash-leaders" aria-hidden="true"></svg>
+    <div class="sp-focus-veil" aria-hidden="true"></div>
 
-    <!-- Compact Floating Indicator Pill (Appears on Ring Hover / Mobile Tap) -->
+    <!-- Centred focus caption: where the hovered / tapped ring leads (always screen centre) -->
     <button
       type="button"
-      class="sp-indicator"
-      id="xb-ring-indicator"
+      class="sp-focus"
+      id="xb-ring-focus"
       aria-hidden="true"
       tabindex="-1"
     >
-      <span class="sp-ind-num mono" id="xb-ind-num">01</span>
-      <span class="sp-ind-sep" aria-hidden="true"></span>
-      <span class="sp-ind-label" id="xb-ind-label">My Work</span>
-      <span class="sp-ind-arrow mono" id="xb-ind-arrow" aria-hidden="true">→</span>
+      <span class="sp-focus-num mono" id="xb-focus-num">01</span>
+      <span class="sp-focus-label" id="xb-focus-label">My Work</span>
+      <span class="sp-focus-sub" id="xb-focus-sub"></span>
+      <span class="sp-focus-cta mono" id="xb-focus-cta">Open</span>
     </button>
 
     <!-- Bottom Company Wordmark Strip (from removed side menu) -->
@@ -105,11 +107,11 @@ const { rings } = Astro.props;
         <span class="sp-lb-active mono" id="xb-lens-title">01 · MY WORK</span>
       </div>
 
-      <div class="sp-lb-pills mono" role="navigation" aria-label="Switch section">
+      <div class="sp-lb-tabs mono" role="navigation" aria-label="Switch section">
         {rings.map((ring, idx) => (
           <button
             type="button"
-            class="sp-pill-btn"
+            class="sp-tab-btn"
             data-lens-switch={ring.id}
             data-ring-idx={idx}
           >
@@ -185,94 +187,124 @@ const { rings } = Astro.props;
     opacity: 1;
   }
 
-  .sp-leaders {
+  /* RACK FOCUS: rings fall back out of focus while a destination is shown */
+  .sp-stage.is-focused .sp-canvas {
+    filter: blur(9px) saturate(0.7) brightness(0.5);
+  }
+
+  .sp-canvas {
+    transition: opacity 0.55s var(--snap), filter 0.42s var(--snap);
+  }
+
+  .sp-focus-veil {
     position: absolute;
     inset: 0 0 var(--sp-reserve) 0;
-    width: 100%;
-    height: calc(100% - var(--sp-reserve));
-    pointer-events: none;
     z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(ellipse 42% 34% at 50% 50%, rgba(11, 12, 14, 0.86) 0%, rgba(11, 12, 14, 0.55) 52%, rgba(11, 12, 14, 0) 100%);
+    transition: opacity 0.36s var(--snap);
   }
 
-  /* COMPACT FLOATING RING INDICATOR (HOVER ON DESKTOP / TAP ON MOBILE) */
-  .sp-indicator {
+  .sp-stage.is-focused .sp-focus-veil {
+    opacity: 1;
+  }
+
+  /* CENTRED FOCUS CAPTION (plain text, no container) */
+  .sp-focus {
     position: absolute;
-    left: 0;
-    top: 0;
+    left: 50%;
+    top: calc((100% - var(--sp-reserve)) / 2);
     z-index: 5;
-    display: inline-flex;
+    display: flex;
+    flex-direction: column;
     align-items: center;
     gap: 10px;
-    padding: 9px 15px 9px 13px;
-    border-radius: var(--radius-pill);
-    border: 1px solid rgba(95, 211, 243, 0.48);
-    background: rgba(13, 16, 22, 0.84);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    box-shadow:
-      0 14px 36px rgba(0, 0, 0, 0.54),
-      0 0 26px rgba(95, 211, 243, 0.16),
-      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    width: min(88vw, 720px);
+    padding: 12px;
+    border: 0;
+    background: none;
     color: var(--ink);
+    text-align: center;
     cursor: pointer;
-    white-space: nowrap;
     opacity: 0;
     pointer-events: none;
-    transform: translate(-50%, -50%) scale(0.95);
+    transform: translate(-50%, -50%) scale(0.97);
+    filter: blur(6px);
     transition:
-      opacity 0.22s var(--snap),
-      transform 0.26s var(--snap),
-      border-color 0.22s var(--snap),
-      box-shadow 0.26s var(--snap);
+      opacity 0.3s var(--snap),
+      transform 0.42s var(--snap),
+      filter 0.36s var(--snap);
   }
 
-  .sp-indicator.is-visible {
+  .sp-focus.is-visible {
     opacity: 1;
     pointer-events: auto;
-    transform: translate(0, -50%) scale(1);
-  }
-
-  .sp-indicator.is-centered.is-visible {
     transform: translate(-50%, -50%) scale(1);
+    filter: none;
   }
 
-  .sp-indicator:hover {
-    border-color: rgba(95, 211, 243, 0.82);
-    box-shadow:
-      0 16px 40px rgba(0, 0, 0, 0.6),
-      0 0 34px rgba(95, 211, 243, 0.28),
-      inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  }
-
-  .sp-ind-num {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    color: var(--accent);
-  }
-
-  .sp-ind-sep {
-    width: 1px;
-    height: 12px;
-    background: rgba(255, 255, 255, 0.16);
-  }
-
-  .sp-ind-label {
-    font-family: var(--font-sans);
-    font-size: 13.5px;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    color: var(--ink);
-  }
-
-  .sp-ind-arrow {
+  .sp-focus-num {
     font-size: 12px;
-    color: var(--accent);
-    transition: transform 0.2s var(--snap);
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    background: var(--grad-run);
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: xb-grad-run 2.4s linear infinite;
   }
 
-  .sp-indicator:hover .sp-ind-arrow {
-    transform: translateX(3px);
+  .sp-focus-label {
+    font-family: var(--font-sans);
+    font-size: clamp(40px, 6.4vw, 84px);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+    text-shadow: 0 2px 30px rgba(11, 12, 14, 0.9);
+  }
+
+  .sp-focus-sub {
+    max-width: 46ch;
+    font-size: clamp(14px, 1.3vw, 17px);
+    line-height: 1.5;
+    color: var(--ink-secondary);
+    text-shadow: 0 1px 16px rgba(11, 12, 14, 0.95);
+  }
+
+  .sp-focus-sub:empty {
+    display: none;
+  }
+
+  .sp-focus-cta {
+    position: relative;
+    margin-top: 6px;
+    padding-bottom: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .sp-focus-cta::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--grad-run);
+    background-size: 200% 100%;
+    animation: xb-grad-run 2.4s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sp-focus-cta::after {
+      animation: none;
+    }
   }
 
   /* BOTTOM COMPANY WORDMARK STRIP */
@@ -428,36 +460,31 @@ const { rings } = Astro.props;
     font-weight: 600;
   }
 
-  .sp-lb-pills {
+  .sp-lb-tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: 5px;
+    gap: 4px 18px;
   }
 
-  .sp-pill-btn {
+  .sp-tab-btn {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 5px 11px;
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--border);
-    background: rgba(255, 255, 255, 0.03);
+    gap: 6px;
+    padding: 6px 0;
+    border: 0;
+    background: none;
     color: var(--muted);
     font-family: var(--font-mono);
     font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     cursor: pointer;
-    transition: border-color 0.22s var(--snap), color 0.22s var(--snap), background-color 0.22s var(--snap);
+    transition: color 0.22s var(--snap);
   }
 
-  .sp-pill-btn:hover {
-    border-color: rgba(95, 211, 243, 0.45);
+  .sp-tab-btn:hover,
+  .sp-tab-btn.is-active {
     color: var(--ink);
-  }
-
-  .sp-pill-btn.is-active {
-    border-color: rgba(95, 211, 243, 0.65);
-    background: linear-gradient(90deg, rgba(95, 211, 243, 0.16), rgba(139, 124, 246, 0.12));
-    color: var(--accent);
   }
 
   .sp-p-num {
@@ -514,17 +541,8 @@ const { rings } = Astro.props;
   }
 
   @media (width <= 860px) {
-    .sp-lb-pills {
+    .sp-lb-tabs {
       display: none;
-    }
-
-    .sp-indicator {
-      padding: 8px 13px;
-      gap: 8px;
-    }
-
-    .sp-ind-label {
-      font-size: 12.5px;
     }
   }
 </style>
@@ -535,12 +553,14 @@ const { rings } = Astro.props;
   const portal = document.getElementById('xb-splash-portal');
   const stageEl = document.getElementById('xb-splash-stage');
   const canvas = document.getElementById('xb-splash-canvas') as HTMLCanvasElement | null;
-  const leadersSvg = document.getElementById('xb-splash-leaders') as SVGSVGElement | null;
 
-  const indicatorBtn = document.getElementById('xb-ring-indicator') as HTMLButtonElement | null;
-  const indNum = document.getElementById('xb-ind-num');
-  const indLabel = document.getElementById('xb-ind-label');
-  const indArrow = document.getElementById('xb-ind-arrow');
+  // Centred destination caption: the camera racks focus off the rings and the
+  // destination reads as text in the middle of the stage.
+  const focusBtn = document.getElementById('xb-ring-focus') as HTMLButtonElement | null;
+  const focusNum = document.getElementById('xb-focus-num');
+  const focusLabel = document.getElementById('xb-focus-label');
+  const focusSub = document.getElementById('xb-focus-sub');
+  const focusCta = document.getElementById('xb-focus-cta');
 
   const lensOverlay = document.getElementById('xb-lens-overlay');
   const lensRim = document.getElementById('xb-lens-rim');
@@ -550,7 +570,7 @@ const { rings } = Astro.props;
   const lensScroll = document.getElementById('xb-lens-scroll');
 
   const srBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-ring-trigger]')];
-  const pillBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-lens-switch]')];
+  const tabBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-lens-switch]')];
   const panes = [...document.querySelectorAll<HTMLElement>('[data-lens-pane]')];
 
   interface RingMeta {
@@ -613,23 +633,25 @@ const { rings } = Astro.props;
     }
 
     function updateIndicatorUI(idx: number, isTouch = false) {
-      if (!indicatorBtn) return;
+      if (!focusBtn) return;
       if (idx >= 0 && ringMetas[idx] && activeRingIdx === -1 && camMode === 'rest') {
         const m = ringMetas[idx];
-        if (indNum) indNum.textContent = m.num;
-        if (indLabel) indLabel.textContent = m.label;
-        if (indArrow) indArrow.textContent = isTouch ? 'Tap →' : '→';
-        indicatorBtn.dataset.activeRing = m.id;
-        indicatorBtn.setAttribute('aria-hidden', 'false');
-        indicatorBtn.tabIndex = 0;
-        indicatorBtn.classList.add('is-visible');
+        if (focusNum) focusNum.textContent = m.num;
+        if (focusLabel) focusLabel.textContent = m.label;
+        if (focusSub) focusSub.textContent = m.sub;
+        if (focusCta) focusCta.textContent = isTouch ? 'Tap to open' : 'Open';
+        focusBtn.dataset.activeRing = m.id;
+        focusBtn.setAttribute('aria-hidden', 'false');
+        focusBtn.tabIndex = 0;
+        focusBtn.classList.add('is-visible');
+        stageEl?.classList.add('is-focused');
         setTelemetryStatus(`RING ${m.num} · ${m.label.toUpperCase()}`);
       } else {
-        indicatorBtn.classList.remove('is-visible');
-        indicatorBtn.setAttribute('aria-hidden', 'true');
-        indicatorBtn.tabIndex = -1;
-        delete indicatorBtn.dataset.activeRing;
-        if (leadersSvg) leadersSvg.innerHTML = '';
+        focusBtn.classList.remove('is-visible');
+        focusBtn.setAttribute('aria-hidden', 'true');
+        focusBtn.tabIndex = -1;
+        delete focusBtn.dataset.activeRing;
+        stageEl?.classList.remove('is-focused');
         if (activeRingIdx === -1) setTelemetryStatus('READY');
       }
     }
@@ -673,7 +695,7 @@ const { rings } = Astro.props;
       panes.forEach((p) => {
         p.hidden = p.dataset.lensPane !== meta.id;
       });
-      pillBtns.forEach((p) => {
+      tabBtns.forEach((p) => {
         p.classList.toggle('is-active', p.dataset.lensSwitch === meta.id);
       });
       if (lensTitle) lensTitle.textContent = `${meta.num} · ${meta.label.toUpperCase()}`;
@@ -759,17 +781,17 @@ const { rings } = Astro.props;
       }, EXIT_MS);
     }
 
-    // Floating indicator hover grace + click to enter section
-    indicatorBtn?.addEventListener('pointerenter', () => {
+    // Centred caption: hovering it keeps focus, clicking it enters the section
+    focusBtn?.addEventListener('pointerenter', () => {
       window.clearTimeout(clearHoverTimer);
       indicatorHovered = true;
     });
-    indicatorBtn?.addEventListener('pointerleave', () => {
+    focusBtn?.addEventListener('pointerleave', () => {
       indicatorHovered = false;
       scheduleHoverClear();
     });
-    indicatorBtn?.addEventListener('click', () => {
-      const id = indicatorBtn.dataset.activeRing;
+    focusBtn?.addEventListener('click', () => {
+      const id = focusBtn.dataset.activeRing;
       if (id) showLensPane(id, true, false);
     });
 
@@ -787,7 +809,7 @@ const { rings } = Astro.props;
 
     // Top lens bar controls
     lensClose?.addEventListener('click', () => closeLens(true));
-    pillBtns.forEach((btn) => {
+    tabBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.lensSwitch;
         if (id) showLensPane(id, true, true);
@@ -907,6 +929,9 @@ const { rings } = Astro.props;
           uSoftness: { value: number };
           uHover: { value: number };
           uDim: { value: number };
+          uSand: { value: number };
+          uLevel: { value: number };
+          uPrismH: { value: number };
         }
 
         const ringUniforms: RingUniforms[] = [];
@@ -944,6 +969,9 @@ const { rings } = Astro.props;
             uSoftness: { value: 1.35 },
             uHover: { value: 0 },
             uDim: { value: 0 },
+            uSand: { value: 0 },
+            uLevel: { value: 0 },
+            uPrismH: { value: 1 },
           };
           ringUniforms.push(uniforms);
 
@@ -977,6 +1005,9 @@ const { rings } = Astro.props;
                 uniform float uSoftness;
                 uniform float uHover;
                 uniform float uDim;
+                uniform float uSand;
+                uniform float uLevel;
+                uniform float uPrismH;
                 varying vec3 vLocalPos;
                 varying vec3 vWorldNormal;
                 varying vec3 vWorldPos;
@@ -1011,6 +1042,17 @@ const { rings } = Astro.props;
                           + mix(uCyan, uGlint, uHover * 0.55) * ((0.26 + 0.44 * uHover) * fres);
                   em *= (1.0 - 0.72 * uDim);
 
+                  // Hourglass prisms: the lit part is the sand. uLevel is the
+                  // sand height as a fraction of the pyramid, measured from the
+                  // end that holds it (apex for the top bulb, base for the bottom).
+                  if (uSand > 0.5) {
+                    float hN = clamp(vLocalPos.y / uPrismH + 0.5, 0.0, 1.0);
+                    float inSand = 1.0 - smoothstep(uLevel - 0.01, uLevel + 0.01, hN);
+                    float edge = exp(-pow((hN - uLevel) / 0.022, 2.0)) * step(0.002, uLevel) * step(uLevel, 0.998);
+                    base = mix(base * 0.34, mix(base, uGlint, 0.38), inSand);
+                    em = mix(em * 0.28, em * 1.4 + uCyan * 0.32, inSand) + uGlint * edge * 0.85;
+                  }
+
                   XbSpec res;
                   res.albedo = base;
                   res.emissive = em;
@@ -1035,52 +1077,176 @@ const { rings } = Astro.props;
 
         const hitMat = new THREE.MeshBasicMaterial({ visible: false });
 
+        // Outer four are tori. The two inner ones are square pyramids that meet
+        // tip to tip at the waist: the top one hangs point-down, the bottom one
+        // stands point-up, so the stack reads as an hourglass.
+        const PRISM_H = 0.235;
+        // The two prisms live in their own group so the hourglass can turn over
+        // about the waist. Hit meshes stay in root: the links never move.
+        const sandGroup = new THREE.Group();
+        root.add(sandGroup);
+        const prismUniforms: { top: RingUniforms | null; bottom: RingUniforms | null } = { top: null, bottom: null };
         ringMetas.forEach((meta, idx) => {
-          const torus = new THREE.TorusGeometry(meta.r, meta.tubeR, 28, 128);
-          torus.rotateX(Math.PI / 2);
-          const mesh = new THREE.Mesh(torus, makeRingMaterial(cyanLadderAngleRad(meta.y)));
-          mesh.position.y = meta.y;
+          const isPrism = idx === 2 || idx === 3;
+          const pointsDown = meta.y > 0;
+          let geo: import('three').BufferGeometry;
+          let posY = meta.y;
+          if (isPrism) {
+            geo = new THREE.ConeGeometry(meta.r, PRISM_H, 4, 1, false, Math.PI / 4);
+            if (pointsDown) geo.rotateX(Math.PI);
+            posY = pointsDown ? meta.y - PRISM_H / 2 + 0.004 : meta.y + PRISM_H / 2 - 0.004;
+            geo.computeVertexNormals();
+          } else {
+            geo = new THREE.TorusGeometry(meta.r, meta.tubeR, 28, 128);
+            geo.rotateX(Math.PI / 2);
+          }
+          const mat = makeRingMaterial(cyanLadderAngleRad(meta.y));
+          if (isPrism) mat.flatShading = true;
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.y = posY;
           mesh.userData.ringIdx = idx;
-          root.add(mesh);
+          if (isPrism) {
+            const u = ringUniforms[ringUniforms.length - 1];
+            u.uSand.value = 1;
+            u.uPrismH.value = PRISM_H;
+            if (pointsDown) prismUniforms.top = u;
+            else prismUniforms.bottom = u;
+            sandGroup.add(mesh);
+          } else {
+            root.add(mesh);
+          }
           ringMeshes.push(mesh);
 
-          // Crisp, non-overlapping invisible hit torus for accurate picking of all 6 rings
-          const hitTubeR = Math.min(0.095, Math.max(meta.tubeR * 2.15, 0.068));
-          const hitTorus = new THREE.TorusGeometry(meta.r, hitTubeR, 12, 56);
-          hitTorus.rotateX(Math.PI / 2);
-          const hitMesh = new THREE.Mesh(hitTorus, hitMat);
-          hitMesh.position.y = meta.y;
+          // Invisible hit volume for picking: a thick torus for rings, a slightly
+          // enlarged copy of the pyramid for prisms.
+          let hitGeo: import('three').BufferGeometry;
+          if (isPrism) {
+            hitGeo = geo.clone();
+            hitGeo.scale(1.18, 1.12, 1.18);
+          } else {
+            const hitTubeR = Math.min(0.095, Math.max(meta.tubeR * 2.15, 0.068));
+            hitGeo = new THREE.TorusGeometry(meta.r, hitTubeR, 12, 56);
+            hitGeo.rotateX(Math.PI / 2);
+          }
+          const hitMesh = new THREE.Mesh(hitGeo, hitMat);
+          hitMesh.position.y = posY;
           hitMesh.userData.ringIdx = idx;
           root.add(hitMesh);
           hitMeshes.push(hitMesh);
         });
 
-        // Mirror liquid-chrome flat center disk
-        const dR = 0.165;
-        const dH = 0.026;
-        const bev = 0.009;
-        const diskGeo = new THREE.LatheGeometry([
-          new THREE.Vector2(0, -dH / 2),
-          new THREE.Vector2(dR - bev, -dH / 2),
-          new THREE.Vector2(dR, -dH / 2 + bev),
-          new THREE.Vector2(dR, dH / 2 - bev),
-          new THREE.Vector2(dR - bev, dH / 2),
-          new THREE.Vector2(0, dH / 2),
-        ], 88);
-        const diskMat = new THREE.MeshPhysicalMaterial({
+        // The waist: the two tips meet at one lit point, where the sand would pass.
+        const glintMat = new THREE.MeshBasicMaterial({
           color: new THREE.Color('#f4f5f7'),
-          metalness: 0.96,
-          roughness: 0.05,
-          clearcoat: 1.0,
-          clearcoatRoughness: 0.03,
-          iridescence: 0.35,
-          iridescenceIOR: 1.35,
-          emissive: new THREE.Color('#1d2128'),
           transparent: true,
           opacity: 1,
+          depthWrite: false,
         });
-        const diskMesh = new THREE.Mesh(diskGeo, diskMat);
-        root.add(diskMesh);
+        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.014, 16, 12), glintMat);
+        root.add(glint);
+        const haloMat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color('#5fd3f3'),
+          transparent: true,
+          opacity: 0.22,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        const halo = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), haloMat);
+        glint.add(halo);
+
+        // The thread of sand between the two tips.
+        const streamMat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color('#e8f7fd'),
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.06, 8, 1, true), streamMat);
+        sandGroup.add(stream);
+
+        // The pulse: a thin flat shock ring that leaves the waist every 3.3 s.
+        const shockMat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color('#9fe6fa'),
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+        });
+        const shock = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.036, 64), shockMat);
+        shock.rotation.x = -Math.PI / 2;
+        root.add(shock);
+
+        // Hourglass clock. One pour is 60 pulses of 3.3 s = 198 s (3 min 18 s),
+        // then the glass turns over in 1.8 s and pours again. Sand volume moves
+        // linearly; height follows the cube root because the bulbs are pyramids.
+        const PULSE_MS = 3300;
+        const POUR_MS = PULSE_MS * 60;
+        const FLIP_MS = 1800;
+        let pourStart = performance.now();
+        let flipStart = -1;
+        let lastPulse = pourStart;
+
+        function easeInOutCubic(t: number) {
+          const x = Math.max(0, Math.min(1, t));
+          return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+        }
+
+        function updateHourglass(now: number, fade: number) {
+          const top = prismUniforms.top;
+          const bottom = prismUniforms.bottom;
+          if (!top || !bottom) return;
+
+          if (reducedMotion) {
+            // Still frame: half poured, no pulse, no turn.
+            const t = 0.5;
+            top.uLevel.value = Math.cbrt(1 - t);
+            bottom.uLevel.value = 1 - Math.cbrt(1 - t);
+            streamMat.opacity = 0.5 * fade;
+            shockMat.opacity = 0;
+            return;
+          }
+
+          if (flipStart >= 0) {
+            const f = (now - flipStart) / FLIP_MS;
+            if (f >= 1) {
+              // Turned over: the full bulb is on top again. Snap the group back;
+              // the square pyramids are symmetric under a half turn, so the
+              // swap is seamless.
+              sandGroup.rotation.z = 0;
+              flipStart = -1;
+              pourStart = now;
+              lastPulse = now;
+            } else {
+              sandGroup.rotation.z = Math.PI * easeInOutCubic(f);
+              top.uLevel.value = 0;
+              bottom.uLevel.value = 1;
+              streamMat.opacity = 0;
+              shockMat.opacity = 0;
+              return;
+            }
+          }
+
+          const t = Math.min(1, (now - pourStart) / POUR_MS);
+          top.uLevel.value = Math.cbrt(1 - t);
+          bottom.uLevel.value = 1 - Math.cbrt(1 - t);
+          streamMat.opacity = (0.55 + 0.25 * Math.sin(now * 0.031)) * fade;
+
+          if (now - lastPulse >= PULSE_MS) lastPulse += PULSE_MS * Math.floor((now - lastPulse) / PULSE_MS);
+          const k = (now - lastPulse) / 900;
+          if (k < 1) {
+            const e = 1 - Math.pow(1 - k, 3);
+            shock.scale.setScalar(1 + e * 7.5);
+            shockMat.opacity = 0.42 * (1 - k) * (1 - k) * fade;
+            halo.scale.setScalar(1 + 1.6 * (1 - k) * (1 - k));
+          } else {
+            shockMat.opacity = 0;
+            halo.scale.setScalar(1);
+          }
+
+          if (t >= 1) flipStart = now;
+        }
 
         // Full-page framing: dynamically fill ~88% viewport height (and fit cleanly on portrait mobile)
         const BASE_ELEV = THREE.MathUtils.degToRad(16.2);
@@ -1150,8 +1316,8 @@ const { rings } = Astro.props;
 
         // Unified click / mobile tap handling:
         // - Mouse click on ring -> immediately animate ring into full-circle lens page
-        // - Touch first tap on ring -> illuminate ring + reveal indicator pill ("Tap ->")
-        // - Touch second tap on same ring (or tap indicator pill) -> animate into full-circle lens page
+        // - Touch first tap on ring -> illuminate ring + show the centred caption ("Tap to open")
+        // - Touch second tap on same ring (or tap the caption) -> animate into full-circle lens page
         // - Touch tap on empty canvas -> dismiss indicator
         canvas.addEventListener('pointerup', (e) => {
           if (activeRingIdx !== -1 || isTransitioning) return;
@@ -1199,84 +1365,10 @@ const { rings } = Astro.props;
           portal!.style.setProperty('--lens-y', `${Math.round(py)}px`);
         }
 
-        indicatorBtn?.addEventListener('pointerdown', () => {
+        focusBtn?.addEventListener('pointerdown', () => {
           const idx = getVisualFocusIdx();
           if (idx >= 0 && ringMetas[idx]) updateLensOrigin(ringMetas[idx]);
         });
-
-        // Position compact floating indicator + draw crisp dashed cyan leader line from active ring rim
-        function updateIndicatorAndLeader() {
-          if (!leadersSvg || !indicatorBtn || !stageEl) return;
-          const idx = getVisualFocusIdx();
-          if (idx < 0 || camMode !== 'rest') {
-            leadersSvg.innerHTML = '';
-            return;
-          }
-
-          const meta = ringMetas[idx];
-          const w = canvas!.clientWidth;
-          const h = canvas!.clientHeight;
-
-          // Project the ring's right rim point into stage pixels
-          tmpVec.set(meta.r + meta.tubeR * 0.65, meta.y, 0).project(camera);
-          const rimX = (tmpVec.x * 0.5 + 0.5) * w;
-          const rimY = (-tmpVec.y * 0.5 + 0.5) * h;
-
-          const pillW = Math.max(indicatorBtn.offsetWidth || 180, 150);
-          const roomRight = w - rimX;
-          const sideGap = Math.max(36, Math.min(92, w * 0.065));
-
-          let pathD = '';
-          let gradX2 = rimX + sideGap;
-          let gradY2 = rimY;
-
-          if (roomRight >= pillW + sideGap + 24) {
-            // Clean horizontal dashed leader out to the right of the ring (desktop / wide viewport)
-            const indX = rimX + sideGap;
-            const indY = Math.max(44, Math.min(h - 44, rimY));
-            indicatorBtn.classList.remove('is-centered');
-            indicatorBtn.style.left = `${indX.toFixed(1)}px`;
-            indicatorBtn.style.top = `${indY.toFixed(1)}px`;
-
-            gradX2 = indX - 6;
-            gradY2 = indY;
-            pathD = `M ${rimX.toFixed(1)} ${rimY.toFixed(1)} L ${gradX2.toFixed(1)} ${gradY2.toFixed(1)}`;
-          } else {
-            // Narrow / portrait mobile: anchor pill cleanly centered inside viewport with bent dashed leader
-            const indX = w * 0.5;
-            const placeBelow = rimY < h * 0.52;
-            const indY = placeBelow
-              ? Math.min(h - 42, rimY + 72)
-              : Math.max(42, rimY - 72);
-
-            indicatorBtn.classList.add('is-centered');
-            indicatorBtn.style.left = `${indX.toFixed(1)}px`;
-            indicatorBtn.style.top = `${indY.toFixed(1)}px`;
-
-            const anchorY = placeBelow ? indY - 22 : indY + 22;
-            const elbowY = rimY + (anchorY - rimY) * 0.5;
-            gradX2 = indX;
-            gradY2 = anchorY;
-            pathD = `M ${rimX.toFixed(1)} ${rimY.toFixed(1)} L ${rimX.toFixed(1)} ${elbowY.toFixed(1)} L ${indX.toFixed(1)} ${anchorY.toFixed(1)}`;
-          }
-
-          leadersSvg.innerHTML = `
-            <defs>
-              <linearGradient id="xb-lead-g" gradientUnits="userSpaceOnUse" x1="${rimX.toFixed(1)}" y1="${rimY.toFixed(1)}" x2="${gradX2.toFixed(1)}" y2="${gradY2.toFixed(1)}">
-                <stop offset="0%" stop-color="#5fd3f3" stop-opacity="0.95" />
-                <stop offset="100%" stop-color="#8b7cf6" stop-opacity="0.72" />
-              </linearGradient>
-            </defs>
-            <path d="${pathD}"
-              stroke="url(#xb-lead-g)"
-              stroke-width="1.6"
-              stroke-dasharray="5 5"
-              stroke-linecap="round"
-              fill="none" />
-            <circle cx="${rimX.toFixed(1)}" cy="${rimY.toFixed(1)}" r="3.5" fill="#f4f5f7" />
-            <circle cx="${rimX.toFixed(1)}" cy="${rimY.toFixed(1)}" r="8.5" fill="rgba(95,211,243,0.28)" />
-          `;
-        }
 
         function easeOutQuart(t: number) {
           const x = Math.max(0, Math.min(1, t));
@@ -1345,9 +1437,9 @@ const { rings } = Astro.props;
             mat.opacity = i === focusRingIdx ? 1 : Math.max(0, 1 - p * 2.2);
           });
 
-          diskMat.opacity = Math.max(0, 1 - p * 2.4);
-
-          updateIndicatorAndLeader();
+          glintMat.opacity = Math.max(0, 1 - p * 2.4) * (reducedMotion ? 1 : 0.75 + 0.25 * Math.sin(now * 0.0021));
+          haloMat.opacity = glintMat.opacity * 0.22;
+          updateHourglass(now, Math.max(0, 1 - p * 2.4));
           renderer.render(scene, camera);
         }
 
