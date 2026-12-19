@@ -215,11 +215,32 @@ const { rings } = Astro.props;
     filter: none;
   }
   .sp-stage.is-company .sp-focus-veil {
-    opacity: 0.55;
+    opacity: 0;
+  }
+  /* Company label: small, under the rings, never over them. */
+  .sp-stage.is-company .sp-focus {
+    top: auto;
+    bottom: clamp(8px, 2.4vh, 22px);
+    gap: 2px;
+    transform: translate(-50%, 0) scale(0.98);
+  }
+  .sp-stage.is-company .sp-focus.is-visible {
+    transform: translate(-50%, 0) scale(1);
   }
   .sp-stage.is-company .sp-focus-label {
-    font-size: clamp(30px, 4.6vw, 60px);
+    font-size: clamp(18px, 2.2vw, 26px);
+    letter-spacing: -0.01em;
     color: var(--co-ink, var(--ink));
+  }
+  .sp-stage.is-company .sp-focus-sub {
+    display: none;
+  }
+  .sp-stage.is-company .sp-brands {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .sp-stage.is-company .sp-focus-num {
+    display: none;
   }
 
   /* CENTRED FOCUS CAPTION (plain text, no container) */
@@ -641,9 +662,11 @@ const { rings } = Astro.props;
     // The company ring opens in place: the other rings fade, the top and
     // bottom rings stay as a frame, and the company coil spreads between them.
     const COMPANY_RING_ID = 'experience';
-    const coFrame = { open: false, hover: -1, touchSel: -1 };
+    const coFrame = { open: false, hover: -1, sel: -1 };
     let openCompanyFrame: () => void = () => showLensPane(COMPANY_RING_ID, true, false);
     let closeCompanyFrame: () => void = () => {};
+    let companyStepBack: () => void = () => {};
+    let companyLabelClick: (id: string) => void = () => {};
 
     function getVisualFocusIdx() {
       if (activeRingIdx !== -1) return -1;
@@ -813,7 +836,7 @@ const { rings } = Astro.props;
       const id = focusBtn.dataset.activeRing;
       if (!id) return;
       if (id.startsWith('co:')) {
-        location.href = `/experience/#${id.slice(3)}`;
+        companyLabelClick(id.slice(3));
       } else if (id === COMPANY_RING_ID) {
         openCompanyFrame();
       } else {
@@ -857,7 +880,7 @@ const { rings } = Astro.props;
       if (e.key === 'Escape') {
         if (coFrame.open) {
           e.preventDefault();
-          closeCompanyFrame();
+          companyStepBack();
         } else if (activeRingIdx !== -1) {
           e.preventDefault();
           closeLens(true);
@@ -1252,34 +1275,55 @@ const { rings } = Astro.props;
           return hits.length > 0 ? (hits[0].object.userData.co as number) : -1;
         }
 
-        function setCompanyHover(j: number, isTouch = false) {
-          if (coFrame.hover === j && !isTouch) return;
-          coFrame.hover = j;
+        // One small label under the rings: the picked company, else the hovered one.
+        function showCompanyLabel() {
           if (!focusBtn) return;
+          const j = coFrame.sel >= 0 ? coFrame.sel : coFrame.hover;
           if (j >= 0) {
             const co = COMPANIES[j];
             if (focusNum) focusNum.textContent = '';
             if (focusLabel) focusLabel.textContent = co.name;
             if (focusSub) focusSub.textContent = co.sub;
-            if (focusCta) focusCta.textContent = isTouch ? 'Tap to open' : 'Open';
+            if (focusCta) focusCta.textContent = coFrame.sel === j ? 'Open' : 'Select';
             stageEl!.style.setProperty('--co-ink', co.ink);
             focusBtn.dataset.activeRing = `co:${co.id}`;
             focusBtn.setAttribute('aria-hidden', 'false');
             focusBtn.tabIndex = 0;
             focusBtn.classList.add('is-visible');
-            stageEl!.classList.add('is-focused');
             setTelemetryStatus(co.name.toUpperCase());
           } else {
             focusBtn.classList.remove('is-visible');
             focusBtn.setAttribute('aria-hidden', 'true');
             focusBtn.tabIndex = -1;
             delete focusBtn.dataset.activeRing;
-            stageEl!.classList.remove('is-focused');
-            setTelemetryStatus('COMPANIES');
+            setTelemetryStatus(coFrame.open ? 'COMPANIES' : 'READY');
           }
         }
+        function setCompanyHover(j: number) {
+          if (coFrame.hover === j) return;
+          coFrame.hover = j;
+          showCompanyLabel();
+        }
+        function selectCompany(j: number) {
+          coFrame.sel = j;
+          playKey();
+          showCompanyLabel();
+        }
+
+        companyStepBack = () => {
+          if (coFrame.sel >= 0) selectCompany(-1);
+          else closeCompanyFrame();
+        };
+        companyLabelClick = (id: string) => {
+          const j = COMPANIES.findIndex((c) => c.id === id);
+          if (j < 0) return;
+          if (coFrame.sel === j) location.href = `/experience/#${id}`;
+          else selectCompany(j);
+        };
 
         let frameT = 0;
+        let selT = 0;
+        let selY = 0;
         openCompanyFrame = () => {
           if (!coil.length) {
             showLensPane(COMPANY_RING_ID, true, false);
@@ -1287,7 +1331,7 @@ const { rings } = Astro.props;
           }
           coFrame.open = true;
           coFrame.hover = -1;
-          coFrame.touchSel = -1;
+          coFrame.sel = -1;
           hoveredIdx = -1;
           touchSelectedIdx = -1;
           updateIndicatorUI(-1, false);
@@ -1298,7 +1342,9 @@ const { rings } = Astro.props;
         closeCompanyFrame = () => {
           if (!coFrame.open) return;
           coFrame.open = false;
-          setCompanyHover(-1);
+          coFrame.hover = -1;
+          coFrame.sel = -1;
+          showCompanyLabel();
           stageEl!.classList.remove('is-company');
           stageEl!.style.removeProperty('--co-ink');
           playKey();
@@ -1712,13 +1758,12 @@ const { rings } = Astro.props;
           if (coFrame.open) {
             const j = pickCompanyAt(e.clientX, e.clientY);
             if (j < 0) {
-              closeCompanyFrame();
-            } else if (e.pointerType === 'touch' && coFrame.touchSel !== j) {
-              coFrame.touchSel = j;
-              playKey();
-              setCompanyHover(j, true);
-            } else {
+              if (coFrame.sel >= 0) selectCompany(-1);
+              else closeCompanyFrame();
+            } else if (coFrame.sel === j) {
               location.href = `/experience/#${COMPANIES[j].id}`;
+            } else {
+              selectCompany(j);
             }
             return;
           }
@@ -1812,12 +1857,26 @@ const { rings } = Astro.props;
           const restShiftY = -0.055;
           const ty = restShiftY * (1 - p) + fMeta.y * p;
 
+          // Picked company ring: the camera rises and closes in until the ring
+          // fills the view.
+          const sk = reducedMotion ? 1 : 1 - Math.exp(-4.2 * dt);
+          if (coFrame.sel >= 0) selY = FRAME_Y[coFrame.sel];
+          selT += ((coFrame.open && coFrame.sel >= 0 ? 1 : 0) - selT) * sk;
+          const se = selT * selT * (3 - 2 * selT);
+          const halfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+          const fillDist = Math.max(
+            (FRAME_R * 1.12) / (halfTan * Math.max(camera.aspect, 0.3)),
+            (FRAME_R * 0.95) / halfTan,
+          );
+          const elevS = elev + (THREE.MathUtils.degToRad(34) - elev) * se;
+          const distS = dist + (fillDist - dist) * se;
+          const tyS = ty + (selY - ty) * se;
           camera.position.set(
             0,
-            ty + Math.sin(elev) * dist,
-            Math.cos(elev) * dist,
+            tyS + Math.sin(elevS) * distS,
+            Math.cos(elevS) * distS,
           );
-          camTarget.set(0, ty, 0);
+          camTarget.set(0, tyS, 0);
           camera.lookAt(camTarget);
 
           const focusIdx = getVisualFocusIdx();
@@ -1849,7 +1908,10 @@ const { rings } = Astro.props;
           const fe = frameT * frameT * (3 - 2 * frameT);
           if (coMeta) {
             ringMeshes.forEach((m, i) => {
-              if (i === 0 || i === ringMeshes.length - 1) return;
+              if (i === 0 || i === ringMeshes.length - 1) {
+                (m.material as import('three').MeshPhysicalMaterial).opacity *= 1 - 0.85 * se;
+                return;
+              }
               const mat = m.material as import('three').MeshPhysicalMaterial;
               mat.opacity *= 1 - fe;
               m.visible = i !== coIdx && mat.opacity > 0.004;
@@ -1864,12 +1926,14 @@ const { rings } = Astro.props;
               c.u.uPhase.value = lightPhase;
               const restFocus = camMode === 'rest' && !coFrame.open && focusIdx === coIdx;
               const restDim = camMode === 'rest' && !coFrame.open && focusIdx >= 0 && focusIdx !== coIdx;
-              const hov = coFrame.open ? (coFrame.hover === j ? 1 : coFrame.hover >= 0 ? 0 : 0.55) : restFocus ? 1 : 0;
-              const dim = coFrame.open ? (coFrame.hover >= 0 && coFrame.hover !== j ? 1 : 0) : restDim ? 1 : 0;
+              const lit = coFrame.sel >= 0 ? coFrame.sel : coFrame.hover;
+              const hov = coFrame.open ? (lit === j ? 1 : lit >= 0 ? 0 : 0.55) : restFocus ? 1 : 0;
+              const dim = coFrame.open ? (lit >= 0 && lit !== j ? 1 : 0) : restDim ? 1 : 0;
               c.u.uHover.value += (hov - c.u.uHover.value) * k;
               c.u.uDim.value += (dim - c.u.uDim.value) * k;
               const mat = c.mesh.material as import('three').MeshPhysicalMaterial;
-              mat.opacity = Math.max(0, 1 - p * 2.2);
+              const other = coFrame.sel >= 0 && coFrame.sel !== j ? 1 : 0;
+              mat.opacity = Math.max(0, 1 - p * 2.2) * (1 - 0.82 * se * other);
             });
           }
 
