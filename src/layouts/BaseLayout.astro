@@ -559,18 +559,32 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
   .tcode-form {
     display: flex;
     align-items: stretch;
+    position: relative;
     height: 30px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-pill);
-    overflow: hidden;
-    transition: border-color 0.25s var(--snap), box-shadow 0.28s var(--snap), background-color 0.25s var(--snap);
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--border-strong);
+    border-radius: 0;
   }
 
-  .tcode-form:focus-within {
-    border-color: rgba(95, 211, 243, 0.65);
-    background: rgba(255, 255, 255, 0.06);
-    box-shadow: 0 0 0 3px rgba(95, 211, 243, 0.11), 0 0 22px rgba(95, 211, 243, 0.14);
+  .tcode-form::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--grad-run);
+    background-size: 200% 100%;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.32s var(--snap);
+    animation: xb-grad-run 2.4s linear infinite;
+    pointer-events: none;
+  }
+
+  .tcode-form:focus-within::after {
+    transform: scaleX(1);
   }
 
   .tcode-prefix {
@@ -622,27 +636,46 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
   }
 
   .rail-btn {
+    position: relative;
     height: 30px;
-    padding-inline: 11px;
+    padding-inline: 4px;
     font-size: 11px;
     color: var(--ink-secondary);
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
+    background: none;
+    border: 0;
+    border-radius: 0;
     cursor: pointer;
-    transition: border-color 0.24s var(--snap), color 0.24s var(--snap), background-color 0.24s var(--snap), box-shadow 0.28s var(--snap);
+    transition: color 0.24s var(--snap);
+  }
+
+  .rail-btn::after {
+    content: '';
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    bottom: 3px;
+    height: 2px;
+    background: var(--grad-run);
+    background-size: 200% 100%;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.32s var(--snap);
+    animation: xb-grad-run 2.4s linear infinite;
+    pointer-events: none;
   }
 
   .rail-btn:hover,
   .rail-btn[aria-pressed='true'] {
-    border-color: rgba(95, 211, 243, 0.55);
-    color: var(--accent);
-    background: var(--accent-soft);
-    box-shadow: 0 0 18px rgba(95, 211, 243, 0.14);
+    color: var(--ink);
+  }
+
+  .rail-btn:hover::after,
+  .rail-btn:focus-visible::after,
+  .rail-btn[aria-pressed='true']::after {
+    transform: scaleX(1);
   }
 
   .rail-menu-btn {
-    border-color: var(--border-strong);
     color: var(--ink);
     font-weight: 600;
     letter-spacing: 0.08em;

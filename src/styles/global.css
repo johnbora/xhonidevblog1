@@ -38,7 +38,8 @@
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 20px;
-  --radius-pill: 999px;
+  --radius-pill: 0;
+  --grad-run: linear-gradient(90deg, #5fd3f3 0%, #8b7cf6 50%, #5fd3f3 100%);
 
   --rail-h: 50px;
   --status-h: 26px;
@@ -120,39 +121,58 @@ kbd,
   font-variant-numeric: tabular-nums;
 }
 
-/* Tactile concentric pill controls */
+/* Controls carry no capsule. A control is text; its state is a spectral
+   line under it that runs while hovered, held or active. */
 .btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 7px 14px;
+  padding: 7px 2px;
   font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   text-decoration: none;
-  color: var(--ink);
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill);
-  box-shadow: var(--rim-top);
+  color: var(--ink-secondary);
+  background: none;
+  border: 0;
+  border-radius: 0;
   cursor: pointer;
   user-select: none;
-  transition:
-    border-color 0.28s var(--snap),
-    color 0.28s var(--snap),
-    background-color 0.28s var(--snap),
-    box-shadow 0.34s var(--snap),
-    transform 0.18s var(--ease-ui);
+  transition: color 0.24s var(--snap), transform 0.18s var(--ease-ui);
 }
 
-.btn:hover {
-  border-color: rgba(95, 211, 243, 0.55);
-  color: var(--accent);
-  background: rgba(95, 211, 243, 0.09);
-  box-shadow: 0 0 24px rgba(95, 211, 243, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+.btn::after,
+.xb-run-line::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--grad-run);
+  background-size: 200% 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.32s var(--snap);
+  animation: xb-grad-run 2.4s linear infinite;
+  pointer-events: none;
+}
+
+.btn:hover,
+.btn:focus-visible {
+  color: var(--ink);
+}
+
+.btn:hover::after,
+.btn:focus-visible::after,
+.btn-primary::after,
+.btn[aria-pressed='true']::after,
+.btn.is-active::after {
+  transform: scaleX(1);
 }
 
 .btn:active {
@@ -160,58 +180,48 @@ kbd,
 }
 
 .btn-primary {
-  background: #f4f5f7;
-  color: #0b0c0e;
-  border-color: #f4f5f7;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), 0 0 26px rgba(95, 211, 243, 0.16);
+  color: var(--ink);
 }
 
 .btn-primary:hover {
-  background: #ffffff;
-  color: #0b0c0e;
-  border-color: #ffffff;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4), 0 0 32px rgba(95, 211, 243, 0.28), 0 0 58px rgba(139, 124, 246, 0.18);
+  color: #ffffff;
 }
 
 .btn[aria-pressed='true'],
 .btn.is-active {
-  background: linear-gradient(135deg, rgba(95, 211, 243, 0.16), rgba(139, 124, 246, 0.14));
-  border-color: rgba(95, 211, 243, 0.6);
-  color: var(--accent);
-  box-shadow: 0 0 20px rgba(95, 211, 243, 0.14);
+  color: transparent;
+  background: var(--grad-run);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: xb-grad-run 2.4s linear infinite;
 }
 
 .tag {
   display: inline-flex;
   align-items: center;
-  padding: 2px 9px;
+  padding: 0;
   font-family: var(--font-mono);
   font-size: 10.5px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-secondary);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
+  background: none;
+  border: 0;
+  border-radius: 0;
   white-space: nowrap;
 }
 
 .tag-amber {
   color: var(--accent);
-  border-color: rgba(95, 211, 243, 0.42);
-  background: rgba(95, 211, 243, 0.1);
 }
 
 .tag-ok {
   color: var(--accent-2);
-  border-color: rgba(26, 163, 163, 0.45);
-  background: var(--accent-2-soft);
 }
 
 .tag-err {
   color: var(--err);
-  border-color: rgba(255, 79, 46, 0.45);
-  background: var(--err-soft);
 }
 
 .kicker {
@@ -229,11 +239,30 @@ kbd,
 .kicker::before {
   content: '';
   width: 16px;
-  height: 5px;
-  border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, var(--accent), var(--accent-spectral));
-  box-shadow: 0 0 12px rgba(95, 211, 243, 0.45);
+  height: 2px;
+  background: var(--grad-run);
+  background-size: 200% 100%;
+  animation: xb-grad-run 2.4s linear infinite;
   flex-shrink: 0;
+}
+
+@keyframes xb-grad-run {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn::after,
+  .xb-run-line::after,
+  .btn[aria-pressed='true'],
+  .btn.is-active,
+  .kicker::before {
+    animation: none;
+  }
 }
 
 .visually-hidden {
