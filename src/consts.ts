@@ -31,7 +31,7 @@ export const SPECIMENS = [
     id: 'rcd3',
     code: 'RCD3',
     docNo: 'RCD-STD-003',
-    rev: 'REV 02',
+    rev: 'CAD',
     label: 'Loudoun Deck S-1 CAD',
     discipline: 'Architecture · RoseCloud',
     href: '/?spec=rcd3',
@@ -40,16 +40,16 @@ export const SPECIMENS = [
     id: '3d',
     code: '3D',
     docNo: 'XB-3D-001',
-    rev: 'THREE 0.187',
-    label: 'GLB / Shader Pass Viewport',
-    discipline: '3D / WebGL · Bora GLB & Materials',
+    rev: 'WEBGL',
+    label: '3D Model Inspector',
+    discipline: '3D / WebGL · Bora',
     href: '/?spec=3d',
   },
   {
     id: 'term',
     code: 'TERM',
     docNo: 'CC-OPS-005',
-    rev: 'SAP / QUOT',
+    rev: 'OPS',
     label: 'Switchgear & Quote Terminal',
     discipline: 'Operator UI · ChubbyCherry & Reduced',
     href: '/?spec=term',
@@ -111,5 +111,4 @@ export const COMMANDS: { code: string; href: string; label: string; group: 'Expe
   })),
 ];
 
-export const COLOPHON = ['Astro 7', 'Three.js', 'Iosevka', 'Inter'];
 export const SYSTEM_ID = 'XB-01';

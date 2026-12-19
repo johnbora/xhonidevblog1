@@ -18,4 +18,4 @@ order: 3
 
 - **Field-Service Architecture:** Translates truck load fractions, stair carry surcharges, haul distance, disposal fees, and crew dispatch rules into deterministic pricing and operational procedures.
 - **Data & Integration Stack:** Operates a structured rulebook beside live Notion / Neon Postgres (`PL/pgSQL`) tables, serverless photo-quote intake endpoints, and a custom **zero-dependency Node.js OneNote MCP server** for safe surgical `#data-id` notebook automation.
-- **Brand & R&D:** Houses an isolated R&D suite covering WebGPU shaders (`water-lab`), canvas tools, and the *Reduced Flat* design token system.
+- **Visual R&D:** Houses an isolated R&D suite covering WebGPU water studies and interactive canvas tooling.

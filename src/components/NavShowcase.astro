@@ -1,9 +1,8 @@
 ---
 /**
- * Split navigation showcase combining authentic brand plates (Reduced,
- * RoseCloud Design, Antlerthorne) with crossfading media plates for the
- * engineering sections. Right column renders spacious vertical links styled
- * in each brand's real typeface and accent color.
+ * Split navigation showcase leading with Reduced, RoseCloud Design, and
+ * Antlerthorne brand plates, followed by media plates for the site sections.
+ * Pure visual presentation — zero font, palette, or build annotations.
  */
 export interface Props {
   companyCount: number;
@@ -29,9 +28,9 @@ const items: NavItem[] = [
   {
     num: '01',
     label: 'Reduced',
-    sub: 'Hauling ops · Flat v3 + Water Lab',
+    sub: 'Hauling & field service',
     href: '/experience/#reduced',
-    caption: 'Abyss & deep-water ground, nacre stripe, Unbounded display type, and the shell-R mark.',
+    caption: 'Field-service hauling and photo-quote intake operations.',
     kind: 'brand-reduced',
     accent: 'var(--red-seaglass)',
     brandClass: 'is-reduced',
@@ -39,9 +38,9 @@ const items: NavItem[] = [
   {
     num: '02',
     label: 'RoseCloud Design',
-    sub: 'Architecture · Sticky Studios identity',
+    sub: 'Architecture & drafting',
     href: '/experience/#rosecloud-design',
-    caption: 'Drafting charcoal canvas, vermilion hairline grid, Noto Serif, crest, and Option C rhythm.',
+    caption: 'Residential permitting tools, architectural drafting, and print.',
     kind: 'brand-rosecloud',
     accent: 'var(--rcd-vermilion)',
     brandClass: 'is-rosecloud',
@@ -49,9 +48,9 @@ const items: NavItem[] = [
   {
     num: '03',
     label: 'Antlerthorne',
-    sub: 'Stationery · Nightfall & gilt system',
+    sub: 'Stationery & physical goods',
     href: '/experience/#antlerthorne',
-    caption: 'Nightfall ground, gilt double rule, Marcellus display serif, and Alegreya Sans SC small caps.',
+    caption: 'Stationery, packaging, and seasonal home objects.',
     kind: 'brand-antlerthorne',
     accent: 'var(--ath-gilt)',
     brandClass: 'is-antlerthorne',
@@ -71,7 +70,7 @@ const items: NavItem[] = [
     label: 'Specimens',
     sub: 'Interactive CAD, 3D & terminal tools',
     href: '#xb-cart-stage',
-    caption: 'Loudoun deck framing planner, lazy-loaded Three.js GLB inspector, and operator quote terminal.',
+    caption: 'Loudoun deck framing planner, 3D model inspector, and quote terminal.',
     kind: 'image',
     image: '/journal/3d-mark-midnight.jpg',
     alt: 'Three-dimensional Bora mark render in low-key lighting',
@@ -79,7 +78,7 @@ const items: NavItem[] = [
   {
     num: '06',
     label: 'Projects',
-    sub: `${projectCount} systems & architecture dossiers`,
+    sub: `${projectCount} systems & dossiers`,
     href: '/portfolio/',
     caption: 'MCP servers, field-service web platforms, quoting engines, and technical art pipelines.',
     kind: 'image',
@@ -89,7 +88,7 @@ const items: NavItem[] = [
 ];
 ---
 
-<section class="nav-showcase" id="directory" aria-label="Brand systems and site directory">
+<section class="nav-showcase" id="directory" aria-label="Selected ventures and site directory">
   <div class="ns-stage">
     {items.map((item, i) => (
       <div
@@ -98,43 +97,30 @@ const items: NavItem[] = [
         aria-hidden={i === 0 ? 'false' : 'true'}
       >
         {item.kind === 'brand-reduced' && (
-          <div class="bp bp-reduced">
+          <a class="bp bp-reduced" href={item.href} tabindex="-1">
             <div class="bp-red-stripe" aria-hidden="true"></div>
             <div class="bp-red-inner">
-              <div class="bp-meta mono">
-                <span>REDUCED // FLAT V3</span>
-                <span>UNBOUNDED + INTER</span>
-              </div>
-
               <div class="bp-red-center">
                 <img
                   src="/brands/reduced/shell-r-pearl.svg"
-                  alt="Reduced shell-R emblem"
+                  alt="Reduced"
                   class="bp-red-crest"
                   width="64"
                   height="64"
                 />
                 <img
                   src="/brands/reduced/wordmark-pearl.svg"
-                  alt="Reduced wordmark"
+                  alt=""
                   class="bp-red-wordmark"
                 />
                 <p class="bp-red-tagline">Less stuff, more room.</p>
               </div>
-
-              <div class="bp-swatches mono">
-                <span><i style="background:#07131E"></i>#07131E</span>
-                <span><i style="background:#B897C4"></i>#B897C4</span>
-                <span><i style="background:#969CD0"></i>#969CD0</span>
-                <span><i style="background:#75CCBC"></i>#75CCBC</span>
-                <span><i style="background:#DAB464"></i>#DAB464</span>
-              </div>
             </div>
-          </div>
+          </a>
         )}
 
         {item.kind === 'brand-rosecloud' && (
-          <div class="bp bp-rosecloud">
+          <a class="bp bp-rosecloud" href={item.href} tabindex="-1">
             <div class="bp-rcd-grid" aria-hidden="true"></div>
             <span class="rcd-reg rcd-tl" aria-hidden="true"></span>
             <span class="rcd-reg rcd-tr" aria-hidden="true"></span>
@@ -142,60 +128,34 @@ const items: NavItem[] = [
             <span class="rcd-reg rcd-br" aria-hidden="true"></span>
 
             <div class="bp-rcd-inner">
-              <div class="bp-meta mono bp-rcd-meta">
-                <span>ROSECLOUD // OPTION C</span>
-                <span>NOTO SERIF + STINT WIDE</span>
-              </div>
-
               <div class="bp-rcd-center">
                 <img
                   src="/brands/rosecloud/rcd-crest-bone.png"
-                  alt="RoseCloud Design crest"
+                  alt="RoseCloud Design"
                   class="bp-rcd-crest"
                 />
                 <img
                   src="/brands/rosecloud/rcd-wordmark-line-bone.png"
-                  alt="RoseCloud Design wordmark"
+                  alt=""
                   class="bp-rcd-wordmark"
                 />
                 <p class="bp-rcd-tagline">Architecture, drafting systems &amp; calibrated paper.</p>
               </div>
-
-              <div class="bp-swatches mono bp-rcd-swatches">
-                <span><i style="background:#1B1A19"></i>#1B1A19</span>
-                <span><i style="background:#EA6747"></i>#EA6747</span>
-                <span><i style="background:#9CA89D"></i>#9CA89D</span>
-                <span><i style="background:#67663C"></i>#67663C</span>
-                <span><i style="background:#E7E1D8"></i>#E7E1D8</span>
-              </div>
             </div>
-          </div>
+          </a>
         )}
 
         {item.kind === 'brand-antlerthorne' && (
-          <div class="bp bp-antlerthorne">
+          <a class="bp bp-antlerthorne" href={item.href} tabindex="-1">
             <div class="bp-ath-frame">
-              <div class="bp-meta mono bp-ath-meta">
-                <span>ANTLERTHORNE // NIGHTFALL</span>
-                <span>MARCELLUS + ALEGREYA SC</span>
-              </div>
-
               <div class="bp-ath-center">
                 <div class="bp-ath-rule" aria-hidden="true"></div>
                 <div class="bp-ath-title">Antlerthorne</div>
                 <div class="bp-ath-sub">Stationery · Ritual · Ephemera</div>
                 <div class="bp-ath-rule" aria-hidden="true"></div>
               </div>
-
-              <div class="bp-swatches mono bp-ath-swatches">
-                <span><i style="background:#232D2D"></i>#232D2D</span>
-                <span><i style="background:#C6B481"></i>#C6B481</span>
-                <span><i style="background:#4E5F4F"></i>#4E5F4F</span>
-                <span><i style="background:#83454A"></i>#83454A</span>
-                <span><i style="background:#375A5E"></i>#375A5E</span>
-              </div>
             </div>
-          </div>
+          </a>
         )}
 
         {item.kind === 'image' && item.image && (
@@ -203,7 +163,7 @@ const items: NavItem[] = [
             <img src={item.image} alt={item.alt ?? item.label} loading="lazy" decoding="async" />
             <div class="ns-scrim"></div>
             <div class="ns-caption-wrap">
-              <div class="ns-cap-kicker mono">{item.num} // {item.label.toUpperCase()}</div>
+              <div class="ns-cap-kicker mono">{item.label}</div>
               <p class="ns-cap-text">{item.caption}</p>
             </div>
           </div>
@@ -214,7 +174,7 @@ const items: NavItem[] = [
 
   <div class="ns-panel">
     <div class="ns-head mono">
-      <span>BRAND SYSTEMS &amp; INDEX</span>
+      <span>INDEX</span>
       <span>01 — 06</span>
     </div>
 
@@ -306,42 +266,16 @@ const items: NavItem[] = [
     position: relative;
     width: 100%;
     height: 100%;
-  }
-
-  .bp-meta {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    font-size: 10px;
-    letter-spacing: 0.14em;
-  }
-
-  .bp-swatches {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    font-size: 10px;
-    letter-spacing: 0.06em;
-  }
-
-  .bp-swatches span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .bp-swatches i {
-    width: 11px;
-    height: 11px;
-    display: inline-block;
-    border: 1px solid rgba(255, 255, 255, 0.25);
+    text-decoration: none;
+    color: inherit;
+    display: block;
   }
 
   /* REDUCED BRAND PLATE */
   .bp-reduced {
     background:
-      radial-gradient(circle at 80% 18%, rgba(117, 204, 188, 0.12), transparent 46%),
-      radial-gradient(circle at 18% 82%, rgba(184, 151, 196, 0.1), transparent 48%),
+      radial-gradient(circle at 80% 18%, rgba(117, 204, 188, 0.13), transparent 46%),
+      radial-gradient(circle at 18% 82%, rgba(184, 151, 196, 0.11), transparent 48%),
       var(--red-abyss);
     color: var(--red-pearl);
     display: flex;
@@ -357,28 +291,28 @@ const items: NavItem[] = [
 
   .bp-red-inner {
     flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 26px clamp(24px, 3.6vw, 44px);
-    color: var(--red-soft);
+    display: grid;
+    place-items: center;
+    padding: 36px clamp(28px, 4vw, 56px);
   }
 
   .bp-red-center {
     display: grid;
-    justify-items: start;
-    gap: 18px;
+    justify-items: center;
+    text-align: center;
+    gap: 20px;
+    max-width: 100%;
   }
 
   .bp-red-crest {
-    width: 58px;
-    height: 58px;
+    width: 68px;
+    height: 68px;
   }
 
   .bp-red-wordmark {
-    height: clamp(28px, 4vw, 42px);
+    height: clamp(28px, 4vw, 44px);
     width: auto;
-    max-width: 100%;
+    max-width: min(440px, 88%);
   }
 
   .bp-red-tagline {
@@ -413,39 +347,35 @@ const items: NavItem[] = [
     pointer-events: none;
   }
 
-  .rcd-tl { top: 14px; left: 14px; border-width: 1px 0 0 1px; }
-  .rcd-tr { top: 14px; right: 14px; border-width: 1px 1px 0 0; }
-  .rcd-bl { bottom: 14px; left: 14px; border-width: 0 0 1px 1px; }
-  .rcd-br { bottom: 14px; right: 14px; border-width: 0 1px 1px 0; }
+  .rcd-tl { top: 16px; left: 16px; border-width: 1px 0 0 1px; }
+  .rcd-tr { top: 16px; right: 16px; border-width: 1px 1px 0 0; }
+  .rcd-bl { bottom: 16px; left: 16px; border-width: 0 0 1px 1px; }
+  .rcd-br { bottom: 16px; right: 16px; border-width: 0 1px 1px 0; }
 
   .bp-rcd-inner {
     position: relative;
     height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 30px clamp(26px, 3.8vw, 48px);
-  }
-
-  .bp-rcd-meta {
-    color: #b9b2a7;
+    display: grid;
+    place-items: center;
+    padding: 36px clamp(28px, 4vw, 56px);
   }
 
   .bp-rcd-center {
     display: grid;
     justify-items: center;
     text-align: center;
-    gap: 16px;
+    gap: 18px;
+    max-width: 100%;
   }
 
   .bp-rcd-crest {
-    height: clamp(86px, 12vw, 124px);
+    height: clamp(92px, 13vw, 136px);
     width: auto;
     object-fit: contain;
   }
 
   .bp-rcd-wordmark {
-    width: min(390px, 84%);
+    width: min(410px, 84%);
     height: auto;
     object-fit: contain;
   }
@@ -458,66 +388,56 @@ const items: NavItem[] = [
     color: var(--rcd-vermilion);
   }
 
-  .bp-rcd-swatches {
-    justify-content: center;
-    color: #b9b2a7;
-  }
-
   /* ANTLERTHORNE BRAND PLATE */
   .bp-antlerthorne {
     background:
-      radial-gradient(circle at 50% 44%, rgba(198, 180, 129, 0.08), transparent 56%),
+      radial-gradient(circle at 50% 48%, rgba(198, 180, 129, 0.09), transparent 58%),
       var(--ath-nightfall);
-    padding: 18px;
+    padding: 20px;
   }
 
   .bp-ath-frame {
     height: 100%;
-    border: 1px solid rgba(198, 180, 129, 0.42);
+    border: 1px solid rgba(198, 180, 129, 0.44);
     outline: 1px solid rgba(198, 180, 129, 0.16);
     outline-offset: -7px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 24px clamp(20px, 3.2vw, 38px);
-  }
-
-  .bp-ath-meta {
-    color: var(--ath-muted);
+    display: grid;
+    place-items: center;
+    padding: 28px clamp(24px, 4vw, 48px);
+    overflow: hidden;
   }
 
   .bp-ath-center {
     display: grid;
     justify-items: center;
     text-align: center;
-    gap: 14px;
+    gap: 16px;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .bp-ath-rule {
-    width: 110px;
+    width: 112px;
     height: 1px;
     background: linear-gradient(90deg, transparent, var(--ath-gilt), transparent);
   }
 
   .bp-ath-title {
     font-family: var(--ath-font-display);
-    font-size: clamp(30px, 4.1vw, 52px);
-    letter-spacing: 0.1em;
+    font-size: clamp(20px, 2.5vw, 42px);
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ath-bone);
-    line-height: 1.05;
+    line-height: 1.08;
+    max-width: 100%;
+    overflow-wrap: normal;
   }
 
   .bp-ath-sub {
     font-family: var(--ath-font-sc);
-    font-size: clamp(12px, 1.3vw, 14px);
-    letter-spacing: 0.22em;
+    font-size: clamp(11px, 1.15vw, 13.5px);
+    letter-spacing: 0.2em;
     color: var(--ath-gilt);
-  }
-
-  .bp-ath-swatches {
-    justify-content: center;
-    color: var(--ath-muted);
   }
 
   /* REAL MEDIA PLATE */
@@ -549,6 +469,7 @@ const items: NavItem[] = [
     font-size: 10.5px;
     font-weight: 600;
     letter-spacing: 0.14em;
+    text-transform: uppercase;
     color: var(--accent);
     margin-bottom: 6px;
   }
