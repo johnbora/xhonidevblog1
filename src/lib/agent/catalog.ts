@@ -94,7 +94,7 @@ export function renderLlmsTxt(catalog: Catalog): string {
     '## Agent endpoints',
     '',
     `- [MCP server documentation](${catalog.site}/mcp/index.md): Streamable HTTP endpoint at ${catalog.site}/mcp/ with tools list_pages, get_page and search_site`,
-    `- [MCP server card](${catalog.site}/.well-known/mcp/server-card.json): connection metadata for MCP clients`,
+    `- [MCP server card](${catalog.site}/mcp/server-card): connection metadata for MCP clients`,
     `- [AI catalog](${catalog.site}/.well-known/ai-catalog.json): domain-level discovery document`,
     `- [Sitemap](${catalog.site}/sitemap-index.xml): every HTML page`,
     `- [RSS](${catalog.site}/rss.xml): essays and notes feed`,

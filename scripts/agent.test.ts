@@ -265,16 +265,16 @@ describe('MCP transport rules', () => {
 });
 
 describe('routeAgentRequest', () => {
-  it('serves discovery documents with their media types', async () => {
-    const files: Record<string, string> = { '/.well-known/mcp/server-card.json': '{"name":"com.xhonibora/site"}', '/.well-known/ai-catalog.json': '{"entries":[]}' };
-    const deps = { fetchAsset: async (u: URL) => (files[u.pathname] ? new Response(files[u.pathname]) : new Response('', { status: 404 })) };
-    const card = await routeAgentRequest(new Request(`${ORIGIN}/.well-known/mcp/server-card.json`), deps);
-    assert.equal(card?.headers.get('content-type'), 'application/mcp-server-card+json');
-    assert.equal(card?.headers.get('access-control-allow-origin'), '*');
-    assert.equal(await card?.text(), files['/.well-known/mcp/server-card.json']);
-    const cat = await routeAgentRequest(new Request(`${ORIGIN}/.well-known/ai-catalog.json`), deps);
-    assert.equal(cat?.headers.get('content-type'), 'application/ai-catalog+json');
-    const sub = await routeAgentRequest(new Request(`${ORIGIN}/.well-known/ai-catalog.json`, { headers: { 'x-xb-agent-subrequest': '1' } }), deps);
+  it('serves the server card at /mcp/server-card with its media type', async () => {
+    const card = '{"name":"com.xhonibora/site"}';
+    const deps = { fetchAsset: async (u: URL) => (u.pathname === '/.well-known/mcp/server-card.json' ? new Response(card) : new Response('', { status: 404 })) };
+    for (const path of ['/mcp/server-card', '/mcp/server-card/']) {
+      const res = await routeAgentRequest(new Request(`${ORIGIN}${path}`), deps);
+      assert.equal(res?.headers.get('content-type'), 'application/mcp-server-card+json');
+      assert.equal(res?.headers.get('access-control-allow-origin'), '*');
+      assert.equal(await res?.text(), card);
+    }
+    const sub = await routeAgentRequest(new Request(`${ORIGIN}/mcp/server-card`, { headers: { 'x-xb-agent-subrequest': '1' } }), deps);
     assert.equal(sub, undefined);
   });
 
@@ -370,6 +370,6 @@ describe('build output', { skip: !hasDist && 'run pnpm build first' }, () => {
 
     const aiCatalog = JSON.parse(readFileSync(join(DIST, '.well-known', 'ai-catalog.json'), 'utf8'));
     assert.equal(aiCatalog.entries[0].type, 'application/mcp-server-card+json');
-    assert.equal(aiCatalog.entries[0].url, 'https://xhonibora.com/.well-known/mcp/server-card.json');
+    assert.equal(aiCatalog.entries[0].url, 'https://xhonibora.com/mcp/server-card');
   });
 });

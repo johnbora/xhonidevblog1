@@ -13,7 +13,7 @@ export const config = {
   // rewriteRelativeImportExtensions turns the `.ts` import specifiers into `.js`.
   runtime: 'nodejs',
   // Skip static assets: build chunks, fonts and any path with a file extension.
-  matcher: ['/((?!_astro/|fonts/|.*\\..*).*)', '/.well-known/mcp/server-card.json', '/.well-known/ai-catalog.json'],
+  matcher: ['/((?!_astro/|fonts/|.*\\..*).*)'],
 };
 
 export default function middleware(request: Request): Promise<Response | undefined> {
