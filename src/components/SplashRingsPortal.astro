@@ -1018,6 +1018,13 @@ const { rings } = Astro.props;
                 varying vec3 vWorldNormal;
                 varying vec3 vWorldPos;
 
+                float xbInSand() {
+                  // uLevel: sand height as a fraction of the cone, from the end
+                  // that holds it (apex for the top bulb, base for the bottom).
+                  float hN = clamp(vLocalPos.y / uPrismH + 0.5, 0.0, 1.0);
+                  return 1.0 - smoothstep(uLevel - 0.008, uLevel + 0.008, hN);
+                }
+
                 struct XbSpec {
                   vec3 albedo;
                   vec3 emissive;
@@ -1048,15 +1055,16 @@ const { rings } = Astro.props;
                           + mix(uCyan, uGlint, uHover * 0.55) * ((0.26 + 0.44 * uHover) * fres);
                   em *= (1.0 - 0.72 * uDim);
 
-                  // Hourglass prisms: the lit part is the sand. uLevel is the
-                  // sand height as a fraction of the cone, measured from the
-                  // end that holds it (apex for the top bulb, base for the bottom).
+                  // Hourglass cones: the sand carries the rings' light; the empty
+                  // part is a clear crystal vial with only a faint rim.
                   if (uSand > 0.5) {
+                    float inSand = xbInSand();
                     float hN = clamp(vLocalPos.y / uPrismH + 0.5, 0.0, 1.0);
-                    float inSand = 1.0 - smoothstep(uLevel - 0.01, uLevel + 0.01, hN);
-                    float edge = exp(-pow((hN - uLevel) / 0.022, 2.0)) * step(0.002, uLevel) * step(uLevel, 0.998);
-                    base = mix(base * 0.34, mix(base, uGlint, 0.38), inSand);
-                    em = mix(em * 0.28, em * 1.4 + uCyan * 0.32, inSand) + uGlint * edge * 0.85;
+                    float edge = exp(-pow((hN - uLevel) / 0.02, 2.0)) * step(0.002, uLevel) * step(uLevel, 0.998);
+                    vec3 glass = mix(uCore, uGlint, 0.08 + 0.5 * fres);
+                    vec3 glassEm = mix(uCyan, uGlint, 0.5) * (0.06 + 0.32 * fres);
+                    base = mix(glass, base, inSand);
+                    em = mix(glassEm, em, inSand) + uGlint * edge * 0.9;
                   }
 
                   XbSpec res;
@@ -1069,7 +1077,8 @@ const { rings } = Astro.props;
                 '#include <color_fragment>',
                 `#include <color_fragment>
                 XbSpec _sp = xbSpectralCascade();
-                diffuseColor.rgb = _sp.albedo;`,
+                diffuseColor.rgb = _sp.albedo;
+                if (uSand > 0.5) diffuseColor.a *= mix(0.16, 1.0, xbInSand());`,
               )
               .replace(
                 '#include <emissivemap_fragment>',
@@ -1183,8 +1192,9 @@ const { rings } = Astro.props;
         root.add(shock);
 
         // Hourglass clock. One pour is 60 pulses of 3.3 s = 198 s (3 min 18 s),
-        // then the glass turns over in 1.8 s and pours again. Sand volume moves
-        // linearly; height follows the cube root because the bulbs are cones.
+        // then the glass turns over in 1.8 s and pours again. Sand levels follow
+        // the cones' silhouette area (height squared), so the lit area that
+        // leaves the top is the lit area that appears in the bottom.
         const PULSE_MS = 3300;
         const POUR_MS = PULSE_MS * 60;
         const FLIP_MS = 1800;
@@ -1205,8 +1215,8 @@ const { rings } = Astro.props;
           if (reducedMotion) {
             // Still frame: half poured, no pulse, no turn.
             const t = 0.5;
-            top.uLevel.value = Math.cbrt(1 - t);
-            bottom.uLevel.value = 1 - Math.cbrt(1 - t);
+            top.uLevel.value = Math.sqrt(1 - t);
+            bottom.uLevel.value = 1 - Math.sqrt(1 - t);
             shockMat.opacity = 0;
             return;
           }
@@ -1231,8 +1241,8 @@ const { rings } = Astro.props;
           }
 
           const t = Math.min(1, (now - pourStart) / POUR_MS);
-          top.uLevel.value = Math.cbrt(1 - t);
-          bottom.uLevel.value = 1 - Math.cbrt(1 - t);
+          top.uLevel.value = Math.sqrt(1 - t);
+          bottom.uLevel.value = 1 - Math.sqrt(1 - t);
 
           if (now - lastPulse >= PULSE_MS) lastPulse += PULSE_MS * Math.floor((now - lastPulse) / PULSE_MS);
           const k = (now - lastPulse) / 900;
