@@ -1266,12 +1266,78 @@ const { rings } = Astro.props;
           });
         }
 
+        // Spines: once the frame opens, each company ring widens into a band and
+        // turns upright, tread to the viewer, like discs in a jukebox. The
+        // company name runs along the tread.
+        const SPINE_INK = ['#16181b', '#fbfaf8', '#1d1a10', '#dcf8f0'];
+        function spineTexture(j: number) {
+          const co = COMPANIES[j];
+          const cv = document.createElement('canvas');
+          cv.width = 2048;
+          cv.height = 128;
+          const g = cv.getContext('2d')!;
+          const grad = g.createLinearGradient(0, 0, 0, cv.height);
+          grad.addColorStop(0, co.c[1]);
+          grad.addColorStop(0.5, co.c[2]);
+          grad.addColorStop(1, co.c[1]);
+          g.fillStyle = grad;
+          g.fillRect(0, 0, cv.width, cv.height);
+          g.fillStyle = 'rgba(255,255,255,0.35)';
+          g.fillRect(0, 10, cv.width, 2);
+          g.fillRect(0, cv.height - 12, cv.width, 2);
+          const label = co.name.toUpperCase();
+          let size = 64;
+          g.font = `600 ${size}px "Inter Variable", Inter, system-ui, sans-serif`;
+          const maxW = 400;
+          const w = g.measureText(label).width;
+          if (w > maxW) size = Math.floor((size * maxW) / w);
+          g.font = `600 ${size}px "Inter Variable", Inter, system-ui, sans-serif`;
+          g.fillStyle = SPINE_INK[j];
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.save();
+          g.translate(cv.width / 2, cv.height / 2 + 2);
+          g.fillText(label, 0, 0);
+          g.restore();
+          const tex = new THREE.CanvasTexture(cv);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.anisotropy = 4;
+          return tex;
+        }
+        const SPINE_R = 0.44;
+        const SPINE_W = 0.15;
+        const spines: import('three').Mesh[] = [];
+        COMPANIES.forEach((_, j) => {
+          const tex = spineTexture(j);
+          const mat = new THREE.MeshStandardMaterial({
+            map: tex,
+            emissiveMap: tex,
+            emissive: new THREE.Color('#ffffff'),
+            emissiveIntensity: 0.28,
+            metalness: 0.2,
+            roughness: 0.42,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0,
+            depthWrite: true,
+          });
+          mat.toneMapped = false;
+          // Open band, seam at the back so the name sits on the front.
+          const band = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 128, 1, true, -Math.PI, Math.PI * 2), mat);
+          band.visible = false;
+          band.userData.co = j;
+          root.add(band);
+          spines.push(band);
+        });
+        let turnP = 0;
+
         function pickCompanyAt(clientX: number, clientY: number): number {
           const rect = canvas!.getBoundingClientRect();
           ndc.x = ((clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
           ndc.y = -((clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1;
           raycaster.setFromCamera(ndc, camera);
-          const hits = raycaster.intersectObjects(coil.map((c) => c.hit), false);
+          const targets = turnP > 0.5 ? spines : coil.map((c) => c.hit);
+          const hits = raycaster.intersectObjects(targets, false);
           return hits.length > 0 ? (hits[0].object.userData.co as number) : -1;
         }
 
@@ -1323,7 +1389,6 @@ const { rings } = Astro.props;
 
         let frameT = 0;
         let selT = 0;
-        let selY = 0;
         openCompanyFrame = () => {
           if (!coil.length) {
             showLensPane(COMPANY_RING_ID, true, false);
@@ -1744,6 +1809,13 @@ const { rings } = Astro.props;
           }
         });
 
+        let swipeX = 0;
+        let swipeY = 0;
+        canvas.addEventListener('pointerdown', (e) => {
+          swipeX = e.clientX;
+          swipeY = e.clientY;
+        });
+
         canvas.addEventListener('pointerleave', () => {
           canvas.style.cursor = 'default';
           if (activeRingIdx === -1 && hoveredIdx >= 0) scheduleHoverClear();
@@ -1756,6 +1828,15 @@ const { rings } = Astro.props;
         // - Touch tap on empty canvas -> dismiss indicator
         canvas.addEventListener('pointerup', (e) => {
           if (coFrame.open) {
+            if (turnP < 0.95) return;
+            const dx = e.clientX - swipeX;
+            const dy = e.clientY - swipeY;
+            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+              const n = COMPANIES.length;
+              const next = coFrame.sel < 0 ? (dx < 0 ? 0 : n - 1) : (coFrame.sel + (dx < 0 ? 1 : -1) + n) % n;
+              selectCompany(next);
+              return;
+            }
             const j = pickCompanyAt(e.clientX, e.clientY);
             if (j < 0) {
               if (coFrame.sel >= 0) selectCompany(-1);
@@ -1857,26 +1938,17 @@ const { rings } = Astro.props;
           const restShiftY = -0.055;
           const ty = restShiftY * (1 - p) + fMeta.y * p;
 
-          // Picked company ring: the camera rises and closes in until the ring
-          // fills the view.
+          // Picked spine: it turns to face the viewer and grows to fill the view.
           const sk = reducedMotion ? 1 : 1 - Math.exp(-4.2 * dt);
-          if (coFrame.sel >= 0) selY = FRAME_Y[coFrame.sel];
           selT += ((coFrame.open && coFrame.sel >= 0 ? 1 : 0) - selT) * sk;
           const se = selT * selT * (3 - 2 * selT);
           const halfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-          const fillDist = Math.max(
-            (FRAME_R * 1.12) / (halfTan * Math.max(camera.aspect, 0.3)),
-            (FRAME_R * 0.95) / halfTan,
-          );
-          const elevS = elev + (THREE.MathUtils.degToRad(34) - elev) * se;
-          const distS = dist + (fillDist - dist) * se;
-          const tyS = ty + (selY - ty) * se;
           camera.position.set(
             0,
-            tyS + Math.sin(elevS) * distS,
-            Math.cos(elevS) * distS,
+            ty + Math.sin(elev) * dist,
+            Math.cos(elev) * dist,
           );
-          camTarget.set(0, tyS, 0);
+          camTarget.set(0, ty, 0);
           camera.lookAt(camTarget);
 
           const focusIdx = getVisualFocusIdx();
@@ -1904,8 +1976,11 @@ const { rings } = Astro.props;
 
           // Company frame blend
           const fk = reducedMotion ? 1 : 1 - Math.exp(-5.5 * dt);
-          frameT += ((coFrame.open ? 1 : 0) - frameT) * fk;
+          frameT += ((coFrame.open || turnP > 0.02 ? 1 : 0) - frameT) * fk;
           const fe = frameT * frameT * (3 - 2 * frameT);
+          // The turn takes the hourglass's own 1.8 s turn-over, same easing.
+          const turnDir = coFrame.open && fe > 0.85 ? 1 : -1;
+          turnP = reducedMotion ? (turnDir > 0 ? 1 : 0) : Math.max(0, Math.min(1, turnP + (turnDir * dt * 1000) / FLIP_MS));
           if (coMeta) {
             ringMeshes.forEach((m, i) => {
               if (i === 0 || i === ringMeshes.length - 1) {
@@ -1931,9 +2006,38 @@ const { rings } = Astro.props;
               const dim = coFrame.open ? (lit >= 0 && lit !== j ? 1 : 0) : restDim ? 1 : 0;
               c.u.uHover.value += (hov - c.u.uHover.value) * k;
               c.u.uDim.value += (dim - c.u.uDim.value) * k;
+              // Staggered turn per spine, eased like the hourglass flip.
+              const tj = easeInOutCubic(turnP * 1.3 - j * 0.1);
+              const swap = Math.min(1, tj * 5);
               const mat = c.mesh.material as import('three').MeshPhysicalMaterial;
-              const other = coFrame.sel >= 0 && coFrame.sel !== j ? 1 : 0;
-              mat.opacity = Math.max(0, 1 - p * 2.2) * (1 - 0.82 * se * other);
+              mat.opacity = Math.max(0, 1 - p * 2.2) * (1 - swap);
+              c.mesh.visible = mat.opacity > 0.004;
+
+              const band = spines[j];
+              const bm = band.material as import('three').MeshStandardMaterial;
+              const visH = 2 * camera.position.length() * halfTan;
+              const visW = visH * camera.aspect;
+              const gap = Math.min(0.34, (visW * 0.8) / COMPANIES.length);
+              const isSel = coFrame.sel === j;
+              const sj = isSel ? se : 0;
+              const other = coFrame.sel >= 0 && !isSel ? se : 0;
+              const fillR = 0.36 * Math.min(visH, visW);
+              const r0 = FRAME_R + (SPINE_R - FRAME_R) * tj;
+              const rr = r0 + (fillR - r0) * sj;
+              const w = (0.03 + (SPINE_W - 0.03) * tj) * (1 + 0.6 * sj);
+              band.scale.set(rr, w, rr);
+              // Three-quarter turn: the face opens toward the viewer, the name stays on show.
+              band.rotation.set(0, 0.95 * sj, (-Math.PI / 2) * tj);
+              const x0 = (j - (COMPANIES.length - 1) / 2) * gap * tj;
+              band.position.set(
+                x0 * (1 - sj),
+                FRAME_Y[j] * (1 - tj),
+                (lit === j && coFrame.sel < 0 ? 0.05 : 0) + 0.2 * sj,
+              );
+              bm.opacity = swap * (1 - 0.85 * other) * Math.max(0, 1 - p * 2.2);
+              bm.emissiveIntensity = 0.28 + (lit === j ? 0.25 : 0);
+              band.visible = bm.opacity > 0.004;
+              band.renderOrder = isSel ? 5 : 0;
             });
           }
 
