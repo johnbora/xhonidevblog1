@@ -210,6 +210,18 @@ const { rings } = Astro.props;
     opacity: 1;
   }
 
+  /* Company frame: the rings stay sharp so the picked one can be seen. */
+  .sp-stage.is-company .sp-canvas {
+    filter: none;
+  }
+  .sp-stage.is-company .sp-focus-veil {
+    opacity: 0.55;
+  }
+  .sp-stage.is-company .sp-focus-label {
+    font-size: clamp(30px, 4.6vw, 60px);
+    color: var(--co-ink, var(--ink));
+  }
+
   /* CENTRED FOCUS CAPTION (plain text, no container) */
   .sp-focus {
     position: absolute;
@@ -626,6 +638,13 @@ const { rings } = Astro.props;
     let closeTimer = 0;
     let openTimer = 0;
 
+    // The company ring opens in place: the other rings fade, the top and
+    // bottom rings stay as a frame, and the company coil spreads between them.
+    const COMPANY_RING_ID = 'experience';
+    const coFrame = { open: false, hover: -1, touchSel: -1 };
+    let openCompanyFrame: () => void = () => showLensPane(COMPANY_RING_ID, true, false);
+    let closeCompanyFrame: () => void = () => {};
+
     function getVisualFocusIdx() {
       if (activeRingIdx !== -1) return -1;
       if (hoveredIdx >= 0) return hoveredIdx;
@@ -792,7 +811,14 @@ const { rings } = Astro.props;
     });
     focusBtn?.addEventListener('click', () => {
       const id = focusBtn.dataset.activeRing;
-      if (id) showLensPane(id, true, false);
+      if (!id) return;
+      if (id.startsWith('co:')) {
+        location.href = `/experience/#${id.slice(3)}`;
+      } else if (id === COMPANY_RING_ID) {
+        openCompanyFrame();
+      } else {
+        showLensPane(id, true, false);
+      }
     });
 
     // Keyboard & screen-reader triggers
@@ -829,7 +855,10 @@ const { rings } = Astro.props;
     // ESC closes open lens or dismisses tapped ring indicator
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (activeRingIdx !== -1) {
+        if (coFrame.open) {
+          e.preventDefault();
+          closeCompanyFrame();
+        } else if (activeRingIdx !== -1) {
           e.preventDefault();
           closeLens(true);
         } else if (touchSelectedIdx !== -1 || hoveredIdx !== -1) {
@@ -1160,6 +1189,121 @@ const { rings } = Astro.props;
           root.add(hitMesh);
           hitMeshes.push(hitMesh);
         });
+
+        const raycaster = new THREE.Raycaster();
+        const ndc = new THREE.Vector2();
+
+        // Company coil: one thin ring per company, in its own colours, stacked
+        // tight where the "Where I've Been" ring sits. Order: oldest at top.
+        const COMPANIES = [
+          { id: 'reduced', name: 'Reduced', sub: 'Hauling & field service operations', ink: '#fbfaf8', c: ['#26282b', '#8d8a84', '#fbfaf8', '#d9d6cf'] },
+          { id: 'rosecloud-design', name: 'RoseCloud Design', sub: 'Architecture & design studio', ink: '#eb6747', c: ['#2a0f0a', '#8a3322', '#eb6747', '#ffb199'] },
+          { id: 'antlerthorne', name: 'Antlerthorne', sub: 'Stationery, brand & commerce', ink: '#c2b07a', c: ['#1d1a10', '#5e5439', '#c2b07a', '#998a60'] },
+          { id: 'agency-interregnum', name: 'Agency Interregnum', sub: 'Technical systems & research', ink: '#6f88ea', c: ['#0f1e5e', '#446bae', '#5773e0', '#029fe1'] },
+        ];
+        const coIdx = ringMetas.findIndex((m) => m.id === COMPANY_RING_ID);
+        const coMeta = ringMetas[coIdx];
+        const COIL_GAP = 0.024;
+        const FRAME_R = 0.6;
+        const FRAME_Y = [0.56, 0.187, -0.187, -0.56];
+        const coil: { mesh: import('three').Mesh; hit: import('three').Mesh; u: RingUniforms; restY: number }[] = [];
+        if (coMeta) {
+          ringMeshes[coIdx].visible = false;
+          COMPANIES.forEach((co, j) => {
+            const geo = new THREE.TorusGeometry(1, 0.026, 20, 128);
+            geo.rotateX(Math.PI / 2);
+            const mat = makeRingMaterial(cyanLadderAngleRad(coMeta.y));
+            const u = ringUniforms.pop()!;
+            u.uCore.value.set(co.c[0]);
+            u.uTeal.value.set(co.c[1]);
+            u.uCyan.value.set(co.c[2]);
+            u.uViolet.value.set(co.c[3]);
+            u.uGlint.value.set(co.c[2]);
+            mat.color.set(co.c[1]);
+            // Less mirror, more pigment, so each company reads in its colour.
+            mat.metalness = 0.3;
+            mat.roughness = 0.22;
+            mat.iridescence = 0;
+            mat.envMapIntensity = 0.35;
+            mat.emissive.set(co.c[2]);
+            mat.emissiveIntensity = 0.3;
+            mat.clearcoat = 0.3;
+            mat.toneMapped = false;
+            const mesh = new THREE.Mesh(geo, mat);
+            const restY = coMeta.y + (1.5 - j) * COIL_GAP;
+            mesh.position.y = restY;
+            mesh.scale.setScalar(coMeta.r);
+            root.add(mesh);
+            const hitGeo = new THREE.TorusGeometry(1, 0.11, 10, 56);
+            hitGeo.rotateX(Math.PI / 2);
+            const hit = new THREE.Mesh(hitGeo, hitMat);
+            hit.userData.co = j;
+            root.add(hit);
+            coil.push({ mesh, hit, u, restY });
+          });
+        }
+
+        function pickCompanyAt(clientX: number, clientY: number): number {
+          const rect = canvas!.getBoundingClientRect();
+          ndc.x = ((clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
+          ndc.y = -((clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1;
+          raycaster.setFromCamera(ndc, camera);
+          const hits = raycaster.intersectObjects(coil.map((c) => c.hit), false);
+          return hits.length > 0 ? (hits[0].object.userData.co as number) : -1;
+        }
+
+        function setCompanyHover(j: number, isTouch = false) {
+          if (coFrame.hover === j && !isTouch) return;
+          coFrame.hover = j;
+          if (!focusBtn) return;
+          if (j >= 0) {
+            const co = COMPANIES[j];
+            if (focusNum) focusNum.textContent = '';
+            if (focusLabel) focusLabel.textContent = co.name;
+            if (focusSub) focusSub.textContent = co.sub;
+            if (focusCta) focusCta.textContent = isTouch ? 'Tap to open' : 'Open';
+            stageEl!.style.setProperty('--co-ink', co.ink);
+            focusBtn.dataset.activeRing = `co:${co.id}`;
+            focusBtn.setAttribute('aria-hidden', 'false');
+            focusBtn.tabIndex = 0;
+            focusBtn.classList.add('is-visible');
+            stageEl!.classList.add('is-focused');
+            setTelemetryStatus(co.name.toUpperCase());
+          } else {
+            focusBtn.classList.remove('is-visible');
+            focusBtn.setAttribute('aria-hidden', 'true');
+            focusBtn.tabIndex = -1;
+            delete focusBtn.dataset.activeRing;
+            stageEl!.classList.remove('is-focused');
+            setTelemetryStatus('COMPANIES');
+          }
+        }
+
+        let frameT = 0;
+        openCompanyFrame = () => {
+          if (!coil.length) {
+            showLensPane(COMPANY_RING_ID, true, false);
+            return;
+          }
+          coFrame.open = true;
+          coFrame.hover = -1;
+          coFrame.touchSel = -1;
+          hoveredIdx = -1;
+          touchSelectedIdx = -1;
+          updateIndicatorUI(-1, false);
+          stageEl!.classList.add('is-company');
+          playLatch();
+          setTelemetryStatus('COMPANIES');
+        };
+        closeCompanyFrame = () => {
+          if (!coFrame.open) return;
+          coFrame.open = false;
+          setCompanyHover(-1);
+          stageEl!.classList.remove('is-company');
+          stageEl!.style.removeProperty('--co-ink');
+          playKey();
+          setTelemetryStatus('READY');
+        };
 
         // Light that adds onto the scene. The canvas is see-through, so alpha
         // follows brightness and the page ground stays visible behind it.
@@ -1519,9 +1663,8 @@ const { rings } = Astro.props;
         const ro = new ResizeObserver(resize);
         ro.observe(stageEl);
 
-        // Native cursor Raycaster on canvas (ZERO cursor hijacking)
-        const raycaster = new THREE.Raycaster();
-        const ndc = new THREE.Vector2();
+        // Native cursor Raycaster on canvas (ZERO cursor hijacking): declared
+        // with the company coil above.
 
         function pickRingAt(clientX: number, clientY: number): number {
           const rect = canvas!.getBoundingClientRect();
@@ -1535,6 +1678,12 @@ const { rings } = Astro.props;
         // Desktop hover reveals compact indicator + dashed leader line
         canvas.addEventListener('pointermove', (e) => {
           if (e.pointerType === 'touch') return;
+          if (coFrame.open) {
+            const j = pickCompanyAt(e.clientX, e.clientY);
+            canvas.style.cursor = j >= 0 ? 'pointer' : 'default';
+            setCompanyHover(j);
+            return;
+          }
           if (activeRingIdx !== -1 || isTransitioning) {
             canvas.style.cursor = 'default';
             return;
@@ -1560,6 +1709,19 @@ const { rings } = Astro.props;
         // - Touch second tap on same ring (or tap the caption) -> animate into full-circle lens page
         // - Touch tap on empty canvas -> dismiss indicator
         canvas.addEventListener('pointerup', (e) => {
+          if (coFrame.open) {
+            const j = pickCompanyAt(e.clientX, e.clientY);
+            if (j < 0) {
+              closeCompanyFrame();
+            } else if (e.pointerType === 'touch' && coFrame.touchSel !== j) {
+              coFrame.touchSel = j;
+              playKey();
+              setCompanyHover(j, true);
+            } else {
+              location.href = `/experience/#${COMPANIES[j].id}`;
+            }
+            return;
+          }
           if (activeRingIdx !== -1 || isTransitioning) return;
           const idx = pickRingAt(e.clientX, e.clientY);
 
@@ -1567,7 +1729,9 @@ const { rings } = Astro.props;
             if (idx >= 0) {
               if (touchSelectedIdx === idx) {
                 const meta = ringMetas[idx];
-                if (meta) {
+                if (meta && meta.id === COMPANY_RING_ID) {
+                  openCompanyFrame();
+                } else if (meta) {
                   updateLensOrigin(meta);
                   showLensPane(meta.id, true, false);
                 }
@@ -1587,7 +1751,9 @@ const { rings } = Astro.props;
 
           if (idx >= 0) {
             const meta = ringMetas[idx];
-            if (meta) {
+            if (meta && meta.id === COMPANY_RING_ID) {
+              openCompanyFrame();
+            } else if (meta) {
               updateLensOrigin(meta);
               showLensPane(meta.id, true, false);
             }
@@ -1677,7 +1843,37 @@ const { rings } = Astro.props;
             mat.opacity = i === focusRingIdx ? 1 : Math.max(0, 1 - p * 2.2);
           });
 
-          updateHourglass(now, Math.max(0, 1 - p * 2.4));
+          // Company frame blend
+          const fk = reducedMotion ? 1 : 1 - Math.exp(-5.5 * dt);
+          frameT += ((coFrame.open ? 1 : 0) - frameT) * fk;
+          const fe = frameT * frameT * (3 - 2 * frameT);
+          if (coMeta) {
+            ringMeshes.forEach((m, i) => {
+              if (i === 0 || i === ringMeshes.length - 1) return;
+              const mat = m.material as import('three').MeshPhysicalMaterial;
+              mat.opacity *= 1 - fe;
+              m.visible = i !== coIdx && mat.opacity > 0.004;
+            });
+            coil.forEach((c, j) => {
+              const y = c.restY + (FRAME_Y[j] - c.restY) * fe;
+              const r = coMeta.r + (FRAME_R - coMeta.r) * fe;
+              c.mesh.position.y = y;
+              c.mesh.scale.set(r, r * (1 + fe * 0.5), r);
+              c.hit.position.y = y;
+              c.hit.scale.set(r, 1, r);
+              c.u.uPhase.value = lightPhase;
+              const restFocus = camMode === 'rest' && !coFrame.open && focusIdx === coIdx;
+              const restDim = camMode === 'rest' && !coFrame.open && focusIdx >= 0 && focusIdx !== coIdx;
+              const hov = coFrame.open ? (coFrame.hover === j ? 1 : coFrame.hover >= 0 ? 0 : 0.55) : restFocus ? 1 : 0;
+              const dim = coFrame.open ? (coFrame.hover >= 0 && coFrame.hover !== j ? 1 : 0) : restDim ? 1 : 0;
+              c.u.uHover.value += (hov - c.u.uHover.value) * k;
+              c.u.uDim.value += (dim - c.u.uDim.value) * k;
+              const mat = c.mesh.material as import('three').MeshPhysicalMaterial;
+              mat.opacity = Math.max(0, 1 - p * 2.2);
+            });
+          }
+
+          updateHourglass(now, Math.max(0, 1 - p * 2.4) * (1 - fe));
           renderer.render(scene, camera);
         }
 
