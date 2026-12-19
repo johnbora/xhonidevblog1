@@ -17,8 +17,8 @@ export const getStaticPaths = (async () => {
     { params: { slug: 'index' }, props: { title: SITE_ROLE, kicker: 'OPERATING RECORD' } },
     { params: { slug: 'experience' }, props: { title: "Where I've Been — Companies & Operating Record", kicker: '01_EXPERIENCE' } },
     { params: { slug: 'portfolio' }, props: { title: 'System Ledger & Architecture Dossiers', kicker: '03_LEDGER' } },
-    { params: { slug: 'notes' }, props: { title: 'Technical Writing & Engineering Notes', kicker: '04_WRITING' } },
-    { params: { slug: 'journal' }, props: { title: 'Visual Media Archive', kicker: '05_MEDIA' } },
+    { params: { slug: 'notes' }, props: { title: 'Journal — Essays & Engineering Notes', kicker: '06_JOURNAL' } },
+    { params: { slug: 'journal' }, props: { title: 'Visual Media Archive', kicker: '04_MEDIA' } },
     { params: { slug: 'links' }, props: { title: 'Live Endpoints & Directory', kicker: '07_ENDPOINTS' } },
     ...notes
       .filter((note) => !/[^\x00-\x7F]/.test(note.data.title))

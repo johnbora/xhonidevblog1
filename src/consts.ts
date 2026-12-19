@@ -98,7 +98,7 @@ export const COMMANDS: { code: string; href: string; label: string; group: 'Expe
   { code: 'TERM', href: '/?spec=term', label: 'Switchgear & Reduced Quote Terminal', group: 'Specimens' },
   { code: 'HOME', href: '/', label: 'Specialist Workbench', group: 'Navigation' },
   { code: 'WORK', href: '/portfolio/', label: 'System Ledger', group: 'Navigation' },
-  { code: 'NOTES', href: '/notes/', label: 'Technical Essays & Notes', group: 'Navigation' },
+  { code: 'NOTES', href: '/notes/', label: 'Journal — Essays & Notes', group: 'Navigation' },
   { code: 'JRNL', href: '/journal/', label: 'Visual Media Archive', group: 'Navigation' },
   { code: 'DEVOPS', href: '/tracks/', label: 'DevOps Vol. 1 & 2', group: 'Navigation' },
   { code: 'LINKS', href: '/links/', label: 'Live Endpoints', group: 'Navigation' },

@@ -51,6 +51,19 @@ const { rings } = Astro.props;
       <span class="sp-ind-label" id="xb-ind-label">My Work</span>
       <span class="sp-ind-arrow mono" id="xb-ind-arrow" aria-hidden="true">→</span>
     </button>
+
+    <!-- Bottom Company Wordmark Strip (from removed side menu) -->
+    <nav class="sp-brands" aria-label="Operating ventures">
+      <a href="/experience/#reduced" class="sp-brand-link" aria-label="Reduced">
+        <img src="/brands/reduced/wordmark-pearl.svg" alt="Reduced" class="sp-bl-logo sp-bl-red" />
+      </a>
+      <a href="/experience/#rosecloud-design" class="sp-brand-link" aria-label="RoseCloud Design">
+        <img src="/brands/rosecloud/rcd-wordmark-line-vermilion.png" alt="RoseCloud Design" class="sp-bl-logo sp-bl-rcd" />
+      </a>
+      <a href="/experience/#antlerthorne" class="sp-brand-link" aria-label="Antlerthorne">
+        <img src="/brands/antlerthorne/wordmark-gilt.png" alt="Antlerthorne" class="sp-bl-logo sp-bl-ath" />
+      </a>
+    </nav>
   </div>
 
   <!-- Accessible keyboard & screen-reader ring triggers (visually hidden) -->
@@ -257,6 +270,53 @@ const { rings } = Astro.props;
 
   .sp-indicator:hover .sp-ind-arrow {
     transform: translateX(3px);
+  }
+
+  /* BOTTOM COMPANY WORDMARK STRIP */
+  .sp-brands {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(14px, 2.2vh, 24px);
+    transform: translateX(-50%);
+    z-index: 4;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 14px 28px;
+    padding: 8px 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    max-width: calc(100vw - 24px);
+  }
+
+  .sp-brand-link {
+    display: inline-flex;
+    align-items: center;
+    opacity: 0.78;
+    transition: opacity 0.22s var(--snap), transform 0.22s var(--snap);
+  }
+
+  .sp-brand-link:hover {
+    opacity: 1;
+    transform: translateY(-1px);
+  }
+
+  .sp-bl-logo {
+    display: block;
+    width: auto;
+    object-fit: contain;
+  }
+
+  .sp-bl-red {
+    height: 14px;
+  }
+
+  .sp-bl-rcd {
+    height: 13px;
+  }
+
+  .sp-bl-ath {
+    height: 16px;
   }
 
   /* TRANSIENT OPTICAL LENS RING FLASH */
@@ -1014,7 +1074,7 @@ const { rings } = Astro.props;
           renderer.setSize(w, h, false);
 
           const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
-          const distForHeight = 1.08 / (0.875 * tanHalfFov);
+          const distForHeight = 1.08 / (0.815 * tanHalfFov);
           const distForWidth = 0.85 / (0.82 * tanHalfFov * Math.max(camera.aspect, 0.35));
           baseCamDist = Math.max(distForHeight, distForWidth);
         }
@@ -1220,7 +1280,8 @@ const { rings } = Astro.props;
           const lensDist = Math.max(0.75, fMeta.r * 1.42);
           const elev = BASE_ELEV + (LENS_ELEV - BASE_ELEV) * p;
           const dist = baseCamDist + (lensDist - baseCamDist) * p;
-          const ty = fMeta.y * p;
+          const restShiftY = -0.055;
+          const ty = restShiftY * (1 - p) + fMeta.y * p;
 
           camera.position.set(
             0,

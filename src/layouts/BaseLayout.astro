@@ -2,7 +2,6 @@
 import Head, { type Props as HeadProps } from '@/components/Head.astro';
 import CommandPalette from '@/components/CommandPalette.astro';
 import FooterMark3D from '@/components/FooterMark3D.astro';
-import MenuDrawer from '@/components/MenuDrawer.astro';
 import PreviewDrawer from '@/components/PreviewDrawer.astro';
 import TerminalBg from '@/components/TerminalBg.astro';
 import { COMMANDS, SITE_BRAND, SOCIALS, SOCIAL_PROFILES, SPECIMENS, SYSTEM_ID, TRACKS } from '@/consts';
@@ -70,16 +69,6 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
         </button>
         <button type="button" class="rail-btn mono" data-open-cmd title="Command palette (Ctrl+K / Cmd+K)">
           ⌘K
-        </button>
-        <button
-          type="button"
-          class="rail-btn rail-menu-btn mono"
-          id="xb-menu-toggle"
-          aria-expanded="false"
-          aria-controls="xb-menu-drawer"
-          title="Open navigation menu"
-        >
-          MENU
         </button>
       </div>
     </header>
@@ -153,28 +142,8 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
               </ul>
             </details>
 
-            <details class="tree-dir" data-dir="writing" open={path.startsWith('/notes/')}>
-              <summary>04_WRITING/ {notes.length > 0 && <span class="cnt">[{notes.length}]</span>}</summary>
-              <ul>
-                <li>
-                  <a href="/notes/" aria-current={path === '/notes/' ? 'page' : undefined}>
-                    <span class="t-code">IDX</span>
-                    <span class="t-name">{notes.length > 0 ? 'All Essays' : 'Forthcoming'}</span>
-                  </a>
-                </li>
-                {notes.map((n) => (
-                  <li>
-                    <a href={`/notes/${n.id}/`} aria-current={path === `/notes/${n.id}/` ? 'page' : undefined}>
-                      <span class="t-code">{n.data.cipherBigram ?? 'DOC'}</span>
-                      <span class="t-name">{n.data.title}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </details>
-
             <details class="tree-dir" data-dir="journal" open={path.startsWith('/journal/')}>
-              <summary>05_MEDIA/ <span class="cnt">[{journal.length}]</span></summary>
+              <summary>04_MEDIA/ <span class="cnt">[{journal.length}]</span></summary>
               <ul>
                 <li>
                   <a href="/journal/" aria-current={path === '/journal/' ? 'page' : undefined}>
@@ -194,7 +163,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
             </details>
 
             <details class="tree-dir" data-dir="devops" open={path.startsWith('/tracks/')}>
-              <summary>06_DEVOPS/ <span class="cnt">[{TRACKS.length}]</span></summary>
+              <summary>05_DEVOPS/ <span class="cnt">[{TRACKS.length}]</span></summary>
               <ul>
                 <li>
                   <a href="/tracks/" aria-current={path === '/tracks/' ? 'page' : undefined}>
@@ -207,6 +176,26 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
                     <a href={`/tracks/${t.id}/`} aria-current={path === `/tracks/${t.id}/` ? 'page' : undefined}>
                       <span class="t-code">{t.code}</span>
                       <span class="t-name">{t.label}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+
+            <details class="tree-dir" data-dir="writing" open={path.startsWith('/notes/')}>
+              <summary>06_JOURNAL/ {notes.length > 0 && <span class="cnt">[{notes.length}]</span>}</summary>
+              <ul>
+                <li>
+                  <a href="/notes/" aria-current={path === '/notes/' ? 'page' : undefined}>
+                    <span class="t-code">IDX</span>
+                    <span class="t-name">{notes.length > 0 ? 'All Entries' : 'Forthcoming'}</span>
+                  </a>
+                </li>
+                {notes.map((n) => (
+                  <li>
+                    <a href={`/notes/${n.id}/`} aria-current={path === `/notes/${n.id}/` ? 'page' : undefined}>
+                      <span class="t-code">{n.data.cipherBigram ?? 'DOC'}</span>
+                      <span class="t-name">{n.data.title}</span>
                     </a>
                   </li>
                 ))}
@@ -271,9 +260,9 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
                 <li><a href="/experience/">Where I've Been</a></li>
                 <li><a href="/?spec=rcd3">Specimens</a></li>
                 <li><a href="/portfolio/">System Ledger</a></li>
-                <li><a href="/notes/">Writing</a></li>
                 <li><a href="/journal/">Media Archive</a></li>
                 <li><a href="/tracks/">DevOps Tracks</a></li>
+                <li><a href="/notes/">Journal</a></li>
               </ul>
             </div>
 
@@ -321,6 +310,17 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
 
         <div class="xb-foot-base mono">
           <span>{SITE_BRAND}</span>
+          <nav class="xb-foot-brands" aria-label="Ventures">
+            <a href="/experience/#reduced" aria-label="Reduced">
+              <img src="/brands/reduced/wordmark-pearl.svg" alt="Reduced" class="xb-fb-logo xb-fb-red" />
+            </a>
+            <a href="/experience/#rosecloud-design" aria-label="RoseCloud Design">
+              <img src="/brands/rosecloud/rcd-wordmark-line-vermilion.png" alt="RoseCloud Design" class="xb-fb-logo xb-fb-rcd" />
+            </a>
+            <a href="/experience/#antlerthorne" aria-label="Antlerthorne">
+              <img src="/brands/antlerthorne/wordmark-gilt.png" alt="Antlerthorne" class="xb-fb-logo xb-fb-ath" />
+            </a>
+          </nav>
         </div>
       </footer>
     )}
@@ -335,7 +335,6 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     </div>
 
     <CommandPalette />
-    <MenuDrawer />
     <PreviewDrawer />
 
     <script define:vars={{ commandMap: Object.fromEntries(COMMANDS.map((c) => [c.code.toUpperCase(), c.href])) }}>
@@ -929,13 +928,50 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 9px 22px;
+    gap: 12px 24px;
+    padding: 11px clamp(20px, 3vw, 44px);
     border-top: 1px solid var(--border);
     background: var(--bg);
     font-size: 10px;
     letter-spacing: 0.08em;
     color: var(--muted);
+  }
+
+  .xb-foot-brands {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 26px;
+  }
+
+  .xb-foot-brands a {
+    display: inline-flex;
+    align-items: center;
+    opacity: 0.78;
+    transition: opacity 0.22s var(--snap), transform 0.22s var(--snap);
+  }
+
+  .xb-foot-brands a:hover {
+    opacity: 1;
+    transform: translateY(-1px);
+  }
+
+  .xb-fb-logo {
+    display: block;
+    width: auto;
+    object-fit: contain;
+  }
+
+  .xb-fb-red {
+    height: 13px;
+  }
+
+  .xb-fb-rcd {
+    height: 13px;
+  }
+
+  .xb-fb-ath {
+    height: 15px;
   }
 
   /* BOTTOM TELEMETRY BAR */

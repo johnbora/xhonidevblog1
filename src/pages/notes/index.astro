@@ -8,18 +8,18 @@ const notes = await getNotes();
 ---
 
 <BaseLayout
-  title="Technical Writing"
-  breadcrumb="/04_WRITING/INDEX"
+  title="Journal"
+  breadcrumb="/06_JOURNAL/INDEX"
   headProps={{
-    title: 'Technical Writing',
+    title: 'Journal',
     description: 'Long-form technical essays and engineering notes.',
     image: '/og/notes.png',
   }}
 >
   <header class="head-bar">
     <div>
-      <div class="kicker">04_WRITING // ESSAYS &amp; NOTES</div>
-      <h1>Engineering Writing</h1>
+      <div class="kicker">06_JOURNAL // ESSAYS &amp; NOTES</div>
+      <h1>Journal</h1>
       <p class="sub">
         Long-form technical essays, architecture notes, and field write-ups.
       </p>
@@ -60,7 +60,7 @@ const notes = await getNotes();
     </div>
   ) : (
     <div class="forthcoming mono">
-      <span class="f-tag">[04_WRITING]</span>
+      <span class="f-tag">[06_JOURNAL]</span>
       <p>Written content is forthcoming.</p>
     </div>
   )}

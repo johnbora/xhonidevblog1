@@ -182,7 +182,14 @@ const rings: RingDef[] = [
                 {c.id === 'rosecloud-design' && (
                   <img src="/brands/rosecloud/rcd-crest-bone.png" alt="" class="ec-rcd-crest" />
                 )}
-                <h3 class={`brand-name-${c.id}`}>{c.data.name}</h3>
+                {c.id === 'antlerthorne' ? (
+                  <h3 class={`brand-name-${c.id} ec-ath-head`}>
+                    <img src="/brands/antlerthorne/wordmark-gilt.png" alt="Antlerthorne" class="ec-ath-wordmark" />
+                    <span class="visually-hidden">{c.data.name}</span>
+                  </h3>
+                ) : (
+                  <h3 class={`brand-name-${c.id}`}>{c.data.name}</h3>
+                )}
               </div>
               <div class="ec-role">{c.data.role}</div>
               <p class="ec-sum">{c.data.summary}</p>
@@ -650,6 +657,18 @@ const rings: RingDef[] = [
   .ec-rcd-crest {
     height: 24px;
     width: auto;
+    object-fit: contain;
+  }
+
+  .ec-ath-head {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .ec-ath-wordmark {
+    height: 17px;
+    width: auto;
+    display: block;
     object-fit: contain;
   }
 

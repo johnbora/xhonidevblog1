@@ -46,7 +46,7 @@ const notes = await getNotes();
 
       {notes.length > 0 && (
         <div class="cmd-group">
-          <div class="cmd-group-label">Engineering Writing</div>
+          <div class="cmd-group-label">Journal</div>
           {notes.map((n) => (
             <a class="cmd-item" href={`/notes/${n.id}/`} data-search={`${n.data.title} ${n.data.tags.join(' ')}`.toLowerCase()}>
               <span class="cmd-code mono">NOTE</span>

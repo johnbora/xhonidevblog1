@@ -75,8 +75,18 @@ const rendered = await Promise.all(
               {c.id === 'rosecloud-design' && (
                 <img src="/brands/rosecloud/rcd-crest-bone.png" alt="" class="sb-mark sb-mark-rcd" />
               )}
+              {c.id === 'antlerthorne' && (
+                <img src="/brands/antlerthorne/monogram-gilt.png" alt="" class="sb-mark sb-mark-ath" />
+              )}
               <span class="tag sb-code">{c.data.code}</span>
-              <h2 class={`brand-name-${c.id}`}>{c.data.name}</h2>
+              {c.id === 'antlerthorne' ? (
+                <h2 class={`brand-name-${c.id} sb-wordmark-head`}>
+                  <img src="/brands/antlerthorne/wordmark-gilt.png" alt="Antlerthorne" class="sb-wordmark-ath" />
+                  <span class="visually-hidden">{c.data.name}</span>
+                </h2>
+              ) : (
+                <h2 class={`brand-name-${c.id}`}>{c.data.name}</h2>
+              )}
             </div>
             <span class={`tag sb-stage ${stageClass}`}>{c.data.stage}</span>
           </div>
@@ -283,6 +293,24 @@ const rendered = await Promise.all(
   .sb-mark-rcd {
     height: 26px;
     width: auto;
+    object-fit: contain;
+  }
+
+  .sb-mark-ath {
+    height: 22px;
+    width: auto;
+    object-fit: contain;
+  }
+
+  .sb-wordmark-head {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .sb-wordmark-ath {
+    height: 17px;
+    width: auto;
+    display: block;
     object-fit: contain;
   }
 
