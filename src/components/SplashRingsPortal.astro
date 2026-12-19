@@ -213,6 +213,8 @@ const { rings } = Astro.props;
   /* Company frame: the rings stay sharp so the picked one can be seen. */
   .sp-stage.is-company .sp-canvas {
     filter: none;
+    /* Sideways swipes step through the companies instead of panning. */
+    touch-action: pan-y;
   }
   .sp-stage.is-company .sp-focus-veil {
     opacity: 0;
@@ -1307,6 +1309,7 @@ const { rings } = Astro.props;
         const SPINE_R = 0.44;
         const SPINE_W = 0.15;
         const spines: import('three').Mesh[] = [];
+        const pivots: import('three').Group[] = [];
         COMPANIES.forEach((_, j) => {
           const tex = spineTexture(j);
           const mat = new THREE.MeshStandardMaterial({
@@ -1324,12 +1327,21 @@ const { rings } = Astro.props;
           mat.toneMapped = false;
           // Open band, seam at the back so the name sits on the front.
           const band = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 128, 1, true, -Math.PI, Math.PI * 2), mat);
-          band.visible = false;
           band.userData.co = j;
-          root.add(band);
+          const pivot = new THREE.Group();
+          pivot.visible = false;
+          pivot.add(band);
+          root.add(pivot);
           spines.push(band);
+          pivots.push(pivot);
         });
         let turnP = 0;
+        // Per-spine motion state: pick amount with a spring, press dip, spin.
+        const pickX = COMPANIES.map(() => 0);
+        const pickV = COMPANIES.map(() => 0);
+        const spin = COMPANIES.map((_, j) => j * 0.7);
+        let pressJ = -1;
+        let pressAt = -1e9;
 
         function pickCompanyAt(clientX: number, clientY: number): number {
           const rect = canvas!.getBoundingClientRect();
@@ -1814,6 +1826,10 @@ const { rings } = Astro.props;
         canvas.addEventListener('pointerdown', (e) => {
           swipeX = e.clientX;
           swipeY = e.clientY;
+          if (coFrame.open && turnP > 0.95) {
+            pressJ = pickCompanyAt(e.clientX, e.clientY);
+            pressAt = performance.now();
+          }
         });
 
         canvas.addEventListener('pointerleave', () => {
@@ -1984,7 +2000,9 @@ const { rings } = Astro.props;
           if (coMeta) {
             ringMeshes.forEach((m, i) => {
               if (i === 0 || i === ringMeshes.length - 1) {
-                (m.material as import('three').MeshPhysicalMaterial).opacity *= 1 - 0.85 * se;
+                (m.material as import('three').MeshPhysicalMaterial).opacity *= 1 - 0.6 * se;
+                const beatF = reducedMotion ? 0 : Math.exp(-(((now - pourStart) % PULSE_MS) / 260));
+                ringUniforms[i].uHover.value = Math.max(ringUniforms[i].uHover.value, 0.5 * beatF * fe);
                 return;
               }
               const mat = m.material as import('three').MeshPhysicalMaterial;
@@ -2014,29 +2032,67 @@ const { rings } = Astro.props;
               c.mesh.visible = mat.opacity > 0.004;
 
               const band = spines[j];
+              const pivot = pivots[j];
               const bm = band.material as import('three').MeshStandardMaterial;
               const visH = 2 * camera.position.length() * halfTan;
               const visW = visH * camera.aspect;
-              const gap = Math.min(0.34, (visW * 0.8) / COMPANIES.length);
-              const isSel = coFrame.sel === j;
-              const sj = isSel ? se : 0;
-              const other = coFrame.sel >= 0 && !isSel ? se : 0;
+              const n = COMPANIES.length;
+              const gap = Math.min(0.34, (visW * 0.8) / n);
+              const anySel = coFrame.open && coFrame.sel >= 0;
+              const isSel = anySel && coFrame.sel === j;
+
+              // Pick amount: a spring with a little overshoot, so a new pick
+              // pulls forward while the last one settles back, never a jump.
+              if (reducedMotion) {
+                pickX[j] = isSel ? 1 : 0;
+                pickV[j] = 0;
+              } else {
+                const acc = 95 * ((isSel ? 1 : 0) - pickX[j]) - 11 * pickV[j];
+                pickV[j] += acc * dt;
+                pickX[j] += pickV[j] * dt;
+              }
+              const sj = Math.max(-0.1, Math.min(1.1, pickX[j]));
+              const sjc = Math.max(0, Math.min(1, sj));
+
+              // The beat: the hourglass pulse, rippling left to right.
+              const beatMs = (now - pourStart) % PULSE_MS;
+              const ripple = reducedMotion ? 0 : Math.exp(-Math.pow((beatMs - j * 110) / 170, 2));
+              const breath = reducedMotion ? 0 : 0.5 - 0.5 * Math.cos(((now - pourStart) / PULSE_MS) * Math.PI * 2);
+
+              // Spin: the picked disc turns slowly, the rest sway in place.
+              if (!reducedMotion) spin[j] += dt * 0.42 * sjc;
+              const sway = reducedMotion ? 0 : Math.sin(now * 0.0011 + j * 1.3) * 0.22 * (1 - sjc);
+              band.rotation.y = spin[j] * sjc + sway;
+
+              // Press: a short dip under the finger, then a spring back.
+              const pt = now - pressAt;
+              const press = pressJ === j && pt < 700 ? Math.exp(-pt / 140) * Math.cos(pt / 70) : 0;
+
               const fillR = 0.36 * Math.min(visH, visW);
               const r0 = FRAME_R + (SPINE_R - FRAME_R) * tj;
-              const rr = r0 + (fillR - r0) * sj;
-              const w = (0.03 + (SPINE_W - 0.03) * tj) * (1 + 0.6 * sj);
-              band.scale.set(rr, w, rr);
-              // Three-quarter turn: the face opens toward the viewer, the name stays on show.
-              band.rotation.set(0, 0.95 * sj, (-Math.PI / 2) * tj);
-              const x0 = (j - (COMPANIES.length - 1) / 2) * gap * tj;
-              band.position.set(
-                x0 * (1 - sj),
-                FRAME_Y[j] * (1 - tj),
-                (lit === j && coFrame.sel < 0 ? 0.05 : 0) + 0.2 * sj,
+              const rr = (r0 + (fillR - r0) * sj) * (1 + 0.022 * breath * tj - 0.05 * press);
+              const w = (0.03 + (SPINE_W - 0.03) * tj) * (1 + 0.6 * sjc);
+              pivot.scale.set(rr, w, rr);
+
+              // Carousel when one is picked: the others step aside and back,
+              // angled toward the centre, still in colour.
+              const kk = coFrame.sel >= 0 ? j - coFrame.sel : 0;
+              const side = anySel && !isSel ? 1 : 0;
+              const sideAmt = side * (1 - sjc);
+              const sideX = Math.sign(kk) * (fillR * 1.02 + (Math.abs(kk) - 1) * 0.13);
+              const rowX = (j - (n - 1) / 2) * gap * tj;
+              const baseX = rowX + (sideX - rowX) * sideAmt * se;
+              pivot.rotation.set(0, 0.95 * sj - Math.sign(kk) * 0.55 * sideAmt * se, (-Math.PI / 2) * tj);
+              const bob = reducedMotion ? 0 : Math.sin(now * 0.0016 + j * 1.1) * 0.012 * (1 - sjc) * tj;
+              pivot.position.set(
+                baseX * (1 - sjc),
+                FRAME_Y[j] * (1 - tj) + bob,
+                (lit === j && coFrame.sel < 0 ? 0.05 : 0) + 0.2 * sj - 0.28 * sideAmt * se,
               );
-              bm.opacity = swap * (1 - 0.85 * other) * Math.max(0, 1 - p * 2.2);
-              bm.emissiveIntensity = 0.28 + (lit === j ? 0.25 : 0);
-              band.visible = bm.opacity > 0.004;
+              const dimSide = 1 - (0.45 + 0.12 * Math.max(0, Math.abs(kk) - 1)) * sideAmt * se;
+              bm.opacity = swap * dimSide * Math.max(0, 1 - p * 2.2);
+              bm.emissiveIntensity = 0.28 + (lit === j ? 0.2 : 0) + 0.45 * ripple * tj + 0.15 * breath * sjc;
+              pivot.visible = bm.opacity > 0.004;
               band.renderOrder = isSel ? 5 : 0;
             });
           }
