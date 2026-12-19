@@ -358,4 +358,36 @@ void main(){
   .muted {
     color: var(--muted);
   }
+
+  /* Narrow screens: keep the sheet on screen. Drop company and year; the
+     summary moves under the title. */
+  @media (width <= 720px) {
+    .sheet {
+      min-width: 0;
+    }
+
+    .c-comp,
+    .c-year,
+    .sheet tr > :nth-child(3),
+    .sheet tr > :nth-child(4) {
+      display: none;
+    }
+
+    .c-doc {
+      width: 82px;
+    }
+
+    .sheet td:first-child {
+      white-space: nowrap;
+      font-size: 11px;
+    }
+
+    .c-name {
+      width: auto;
+    }
+
+    .sheet tr > :nth-child(5):not(.cat-cell) {
+      display: none;
+    }
+  }
 </style>

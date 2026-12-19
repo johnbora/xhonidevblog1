@@ -4,11 +4,7 @@ import CommandPalette from '@/components/CommandPalette.astro';
 import FooterMark3D from '@/components/FooterMark3D.astro';
 import PreviewDrawer from '@/components/PreviewDrawer.astro';
 import TerminalBg from '@/components/TerminalBg.astro';
-import { COMMANDS, SITE_BRAND, SOCIALS, SOCIAL_PROFILES, SPECIMENS, SYSTEM_ID, TRACKS } from '@/consts';
-import { getCompanies } from '@/lib/companies';
-import { getProjects } from '@/lib/projects';
-import { getNotes } from '@/lib/notes';
-import { getJournalEntries } from '@/lib/journal';
+import { COMMANDS, SITE_BRAND, SOCIALS, SOCIAL_PROFILES, SYSTEM_ID } from '@/consts';
 
 export interface Props {
   title?: string;
@@ -19,7 +15,6 @@ export interface Props {
 
 const { title = SITE_BRAND, breadcrumb, headProps, splashMode = false } = Astro.props;
 const path = Astro.url.pathname;
-const [companies, projects, notes, journal] = await Promise.all([getCompanies(), getProjects(), getNotes(), getJournalEntries()]);
 const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECIMENS' : path.toUpperCase());
 ---
 
@@ -35,7 +30,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     <header class="top-rail">
       <div class="rail-left">
         <a class="brand" href="/" data-xb-home-reset>
-          <img src="/favicon.svg" alt="" width="22" height="22" class="brand-mark" />
+          <img src="/brand-mark.svg" alt="" width="22" height="22" class="brand-mark" />
           <span class="brand-name">{SITE_BRAND}</span>
         </a>
         {!splashMode && <span class="rail-sep mono">/</span>}
@@ -188,7 +183,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     </script>
 
     <script>
-      import { isSfxEnabled, loadMemory, playKey, playLatch, saveMemory, setSfxEnabled, setTelemetryStatus } from '@/lib/kinetic';
+      import { isSfxEnabled, playKey, playLatch, setSfxEnabled, setTelemetryStatus } from '@/lib/kinetic';
 
       // 1. SFX Toggle
       const sfxBtn = document.getElementById('xb-sfx-btn');
@@ -228,57 +223,6 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
           playKey();
           setTelemetryStatus(`UNKNOWN TCODE: ${raw} (PRESS CTRL+K FOR INDEX)`);
         }
-      });
-
-      // 3. Mobile Folder Tree Drawer
-      const treePane = document.getElementById('xb-tree-pane');
-      const treeToggle = document.getElementById('xb-tree-toggle');
-      const treeClose = document.getElementById('xb-tree-close');
-      const treeBackdrop = document.getElementById('xb-tree-backdrop');
-
-      const setDrawer = (open: boolean) => {
-        treePane?.classList.toggle('is-open', open);
-        treeBackdrop?.classList.toggle('is-open', open);
-        treeToggle?.setAttribute('aria-expanded', String(open));
-      };
-
-      treeToggle?.addEventListener('click', () => {
-        playKey();
-        setDrawer(!treePane?.classList.contains('is-open'));
-      });
-      treeClose?.addEventListener('click', () => {
-        playKey();
-        setDrawer(false);
-      });
-      treeBackdrop?.addEventListener('click', () => setDrawer(false));
-
-      // Close drawer & mount specimen in-place if on /
-      document.querySelectorAll<HTMLAnchorElement>('[data-tree-spec]').forEach((a) => {
-        a.addEventListener('click', (e) => {
-          const spec = a.dataset.treeSpec;
-          if (spec && location.pathname === '/') {
-            e.preventDefault();
-            setDrawer(false);
-            window.dispatchEvent(new CustomEvent('xb-mount-spec', { detail: { spec } }));
-          }
-        });
-      });
-
-      // 4. Persist folder tree open/closed state in sessionStorage
-      const dirs = [...document.querySelectorAll<HTMLDetailsElement>('.tree-dir')];
-      const mem = loadMemory();
-      if (mem.openDirs && mem.openDirs.length > 0) {
-        dirs.forEach((d) => {
-          const id = d.dataset.dir;
-          if (id) d.open = mem.openDirs!.includes(id);
-        });
-      }
-      dirs.forEach((d) => {
-        d.addEventListener('toggle', () => {
-          playKey();
-          const openIds = dirs.filter((x) => x.open && x.dataset.dir).map((x) => x.dataset.dir!);
-          saveMemory({ openDirs: openIds });
-        });
       });
 
       // 5. Telemetry Status Bar (live msg + pointer coords + scroll %)
@@ -355,17 +299,6 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     min-width: 0;
   }
 
-  .tree-mobile-btn {
-    display: none;
-    padding: 4px 7px;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--accent);
-    background: none;
-    border: 0;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
 
   .brand {
     display: inline-flex;
@@ -545,113 +478,20 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     min-height: calc(100vh - var(--rail-h) - var(--status-h));
   }
 
-  .tree-backdrop {
-    display: none;
-  }
 
-  .tree-pane {
-    position: sticky;
-    top: var(--rail-h);
-    height: calc(100vh - var(--rail-h) - var(--status-h));
-    display: flex;
-    flex-direction: column;
-    background: rgba(11, 13, 16, 0.66);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-right: 1px solid var(--border);
-  }
 
-  .tree-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 10px;
-    font-size: 10.5px;
-    letter-spacing: 0.1em;
-    color: var(--muted);
-    border-bottom: 1px solid var(--border);
-  }
 
-  .tree-close {
-    display: none;
-    border: 0;
-    background: transparent;
-    color: var(--accent);
-    font-size: 11px;
-    cursor: pointer;
-  }
 
-  .tree-scroll {
-    flex: 1;
-    overflow-y: auto;
-    padding: 8px 6px;
-    font-size: 11.5px;
-  }
 
-  .tree-dir + .tree-dir {
-    margin-top: 4px;
-  }
 
-  .tree-dir summary {
-    padding: 4px 6px;
-    cursor: pointer;
-    list-style: none;
-    color: var(--ink);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    user-select: none;
-  }
 
-  .tree-dir summary::-webkit-details-marker {
-    display: none;
-  }
 
-  .tree-dir summary::before {
-    content: '+ ';
-    color: var(--accent);
-  }
 
-  .tree-dir[open] > summary::before {
-    content: '- ';
-  }
 
-  .tree-dir .cnt {
-    color: var(--muted);
-    font-weight: 400;
-  }
 
-  .tree-dir ul {
-    list-style: none;
-    padding: 0;
-    margin: 2px 0 4px 10px;
-    border-left: 1px solid var(--border);
-  }
 
-  .tree-dir li a {
-    display: grid;
-    grid-template-columns: 44px minmax(0, 1fr);
-    gap: 6px;
-    padding: 5px 8px;
-    margin-block: 1px;
-    margin-left: 4px;
-    border-radius: var(--radius-xs);
-    text-decoration: none;
-    color: var(--ink-secondary);
-    border-left: 2px solid transparent;
-    transition: background-color 0.22s var(--snap), color 0.22s var(--snap), border-color 0.22s var(--snap);
-  }
 
-  .tree-dir li a:hover {
-    background: rgba(255, 255, 255, 0.05);
-    color: var(--ink);
-  }
 
-  .tree-dir li a[aria-current='page'],
-  .tree-dir li a.is-mounted {
-    background: linear-gradient(90deg, rgba(95, 211, 243, 0.14), rgba(139, 124, 246, 0.08));
-    color: var(--ink);
-    border-left-color: var(--accent);
-  }
 
   .t-code {
     color: var(--accent);
@@ -665,14 +505,6 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     text-overflow: ellipsis;
   }
 
-  .tree-foot {
-    padding: 7px 10px;
-    border-top: 1px solid var(--border);
-    display: flex;
-    justify-content: space-between;
-    font-size: 10px;
-    color: var(--muted);
-  }
 
   .wb-main {
     min-width: 0;
@@ -909,41 +741,14 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
       display: none;
     }
 
-    .tree-mobile-btn {
-      display: inline-flex;
-    }
 
     .wb-shell {
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .tree-pane {
-      position: fixed;
-      top: var(--rail-h);
-      left: 0;
-      bottom: var(--status-h);
-      width: min(290px, 84vw);
-      height: auto;
-      z-index: 90;
-      transform: translateX(-100%);
-      transition: transform 0.16s var(--snap);
-    }
 
-    .tree-pane.is-open {
-      transform: translateX(0);
-    }
 
-    .tree-close {
-      display: inline-block;
-    }
 
-    .tree-backdrop.is-open {
-      display: block;
-      position: fixed;
-      inset: var(--rail-h) 0 var(--status-h) 0;
-      z-index: 85;
-      background: rgba(5, 6, 8, 0.72);
-    }
 
     .wb-main {
       padding: 14px 12px 0;
