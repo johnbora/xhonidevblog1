@@ -5,7 +5,7 @@ type Three = typeof ThreeNS;
 /**
  * Light that spills from the bright parts of the scene: the sun, its corona,
  * the planets and the burst. Only objects on the glow layer are drawn into a
- * half-size buffer, which is blurred down a chain of ever smaller buffers and
+ * half-size buffer (a quarter on slower machines), which is blurred down a chain of ever smaller buffers and
  * back up again (the dual filter of Marius Bjørge, 2015), then added onto the
  * picture already on the canvas. The canvas keeps its own transparency: the
  * glow adds light and never covers the page.
@@ -13,8 +13,11 @@ type Three = typeof ThreeNS;
 export interface GlowPass {
   /** How much light the glow adds. */
   strength: number;
+  /** Size of the first glow buffer against the canvas (0.5 = half, 0.25 = quarter). */
+  scale: number;
   setSize(width: number, height: number): void;
-  render(scene: ThreeNS.Scene, camera: ThreeNS.Camera, layer: number): void;
+  /** reuse: add the last glow again without working it out (for slower machines). */
+  render(scene: ThreeNS.Scene, camera: ThreeNS.Camera, layer: number, reuse?: boolean): void;
   dispose(): void;
 }
 
@@ -70,7 +73,7 @@ const ADD = /* glsl */ `
     gl_FragColor = vec4(g, 0.0);
   }`;
 
-export function createGlowPass(THREE: Three, renderer: ThreeNS.WebGLRenderer, levels = 5): GlowPass {
+export function createGlowPass(THREE: Three, renderer: ThreeNS.WebGLRenderer, levels = 5, scale = 0.5): GlowPass {
   const opts = {
     type: THREE.HalfFloatType,
     format: THREE.RGBAFormat,
@@ -122,13 +125,15 @@ export function createGlowPass(THREE: Three, renderer: ThreeNS.WebGLRenderer, le
     renderer.render(quadScene, quadCam);
   };
   const clearColor = new THREE.Color();
+  let last: ThreeNS.WebGLRenderTarget | null = null;
   const layersBefore = new THREE.Layers();
 
   const glow: GlowPass = {
     strength: 1,
+    scale,
     setSize(width, height) {
-      let w = Math.max(1, Math.round(width / 2));
-      let h = Math.max(1, Math.round(height / 2));
+      let w = Math.max(1, Math.round(width * glow.scale));
+      let h = Math.max(1, Math.round(height * glow.scale));
       src.setSize(w, h);
       for (let i = 0; i < levels; i++) {
         w = Math.max(1, Math.round(w / 2));
@@ -136,10 +141,19 @@ export function createGlowPass(THREE: Three, renderer: ThreeNS.WebGLRenderer, le
         down[i].setSize(w, h);
         if (i < levels - 1) up[i].setSize(w, h);
       }
+      last = null;
     },
-    render(scene, camera, layer) {
+    render(scene, camera, layer, reuse = false) {
       const autoClear = renderer.autoClear;
       const alpha = renderer.getClearAlpha();
+      if (reuse && last) {
+        renderer.autoClear = false;
+        addMat.uniforms.tSrc.value = last.texture;
+        addMat.uniforms.uStrength.value = glow.strength / levels;
+        draw(addMat, null);
+        renderer.autoClear = autoClear;
+        return;
+      }
       renderer.getClearColor(clearColor);
       layersBefore.mask = camera.layers.mask;
 
@@ -169,6 +183,7 @@ export function createGlowPass(THREE: Three, renderer: ThreeNS.WebGLRenderer, le
       }
 
       // Onto the canvas, adding light only.
+      last = from;
       renderer.autoClear = false;
       addMat.uniforms.tSrc.value = from.texture;
       addMat.uniforms.uStrength.value = glow.strength / levels;

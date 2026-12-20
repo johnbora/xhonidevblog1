@@ -410,3 +410,16 @@ kbd,
   margin-block: 1.25em;
   border: 1px solid var(--border);
 }
+
+/* Slower graphics (set by the 3D scene, see src/lib/gfx-tier.ts): a blur
+   behind a bar is redrawn every frame the scene under it moves. The bars are
+   near-opaque already, so they lose nothing without it. */
+html[data-gfx='low'] *,
+html[data-gfx='low'] *::before,
+html[data-gfx='low'] *::after,
+html[data-gfx='min'] *,
+html[data-gfx='min'] *::before,
+html[data-gfx='min'] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
