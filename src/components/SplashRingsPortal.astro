@@ -194,7 +194,7 @@ const { rings } = Astro.props;
     height: calc(100% - var(--sp-reserve));
     display: block;
     opacity: 0;
-    touch-action: manipulation;
+    touch-action: none;
     transition: opacity 0.55s var(--snap);
   }
 
@@ -202,67 +202,60 @@ const { rings } = Astro.props;
     opacity: 1;
   }
 
-  /* RACK FOCUS: rings fall back out of focus while a destination is shown */
-  .sp-stage.is-focused .sp-canvas {
-    filter: blur(9px) saturate(0.7) brightness(0.5);
-  }
-
   .sp-canvas {
-    transition: opacity 0.55s var(--snap), filter 0.42s var(--snap);
+    transition: opacity 0.55s var(--snap);
   }
 
   .sp-focus-veil {
-    position: absolute;
-    inset: 0 0 var(--sp-reserve) 0;
-    z-index: 3;
-    pointer-events: none;
-    opacity: 0;
-    background: radial-gradient(ellipse 42% 34% at 50% 50%, rgba(11, 12, 14, 0.86) 0%, rgba(11, 12, 14, 0.55) 52%, rgba(11, 12, 14, 0) 100%);
-    transition: opacity 0.36s var(--snap);
+    display: none;
   }
 
-  .sp-stage.is-focused .sp-focus-veil {
-    opacity: 1;
-  }
-
-  /* CENTRED FOCUS CAPTION (plain text, no container) */
+  /* HOVER TAG: small plain text that rides beside the orb under the cursor */
   .sp-focus {
+    --tx: 0px;
+    --ty: 0px;
+    --ox: 18px;
     position: absolute;
-    left: 50%;
-    top: calc((100% - var(--sp-reserve)) / 2);
+    left: 0;
+    top: 0;
     z-index: 5;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    width: min(88vw, 720px);
-    padding: 12px;
+    align-items: flex-start;
+    gap: 3px;
+    width: max-content;
+    max-width: min(30ch, 62vw);
+    padding: 2px 0;
     border: 0;
     background: none;
     color: var(--ink);
-    text-align: center;
+    text-align: left;
     cursor: pointer;
     opacity: 0;
     pointer-events: none;
-    transform: translate(-50%, -50%) scale(0.97);
-    filter: blur(6px);
-    transition:
-      opacity 0.3s var(--snap),
-      transform 0.42s var(--snap),
-      filter 0.36s var(--snap);
+    transform: translate3d(var(--tx), var(--ty), 0) translate(var(--ox), -50%);
+    transition: opacity 0.18s var(--snap);
+    will-change: transform;
+  }
+
+  .sp-focus.is-flip {
+    --ox: calc(-100% - 18px);
+    align-items: flex-end;
+    text-align: right;
   }
 
   .sp-focus.is-visible {
     opacity: 1;
+  }
+
+  .sp-focus.is-visible.is-touch {
     pointer-events: auto;
-    transform: translate(-50%, -50%) scale(1);
-    filter: none;
   }
 
   .sp-focus-num {
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 600;
-    letter-spacing: 0.22em;
+    letter-spacing: 0.2em;
     background: var(--grad-run);
     background-size: 200% 100%;
     -webkit-background-clip: text;
@@ -271,22 +264,25 @@ const { rings } = Astro.props;
     animation: xb-grad-run 2.4s linear infinite;
   }
 
+  .sp-focus-num:empty {
+    display: none;
+  }
+
   .sp-focus-label {
     font-family: var(--font-sans);
-    font-size: clamp(40px, 6.4vw, 84px);
+    font-size: 17px;
     font-weight: 600;
-    line-height: 1;
-    letter-spacing: -0.035em;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
     color: var(--ink);
-    text-shadow: 0 2px 30px rgba(11, 12, 14, 0.9);
+    text-shadow: 0 1px 12px rgba(11, 12, 14, 0.95);
   }
 
   .sp-focus-sub {
-    max-width: 46ch;
-    font-size: clamp(14px, 1.3vw, 17px);
-    line-height: 1.5;
+    font-size: 12.5px;
+    line-height: 1.4;
     color: var(--ink-secondary);
-    text-shadow: 0 1px 16px rgba(11, 12, 14, 0.95);
+    text-shadow: 0 1px 10px rgba(11, 12, 14, 0.95);
   }
 
   .sp-focus-sub:empty {
@@ -295,9 +291,9 @@ const { rings } = Astro.props;
 
   .sp-focus-cta {
     position: relative;
-    margin-top: 6px;
-    padding-bottom: 6px;
-    font-size: 11.5px;
+    margin-top: 2px;
+    padding-bottom: 4px;
+    font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -776,32 +772,21 @@ const { rings } = Astro.props;
       return touchSelectedIdx;
     }
 
+    // The hover tag is drawn each frame beside its orb (see updateTag).
+    let tagTouch = false;
     function updateIndicatorUI(idx: number, isTouch = false) {
-      if (!focusBtn) return;
+      tagTouch = isTouch;
       if (idx >= 0 && ringMetas[idx] && activeRingIdx === -1 && camMode === 'rest') {
         const m = ringMetas[idx];
-        if (focusNum) focusNum.textContent = m.num;
-        if (focusLabel) focusLabel.textContent = m.label;
-        if (focusSub) focusSub.textContent = m.sub;
-        if (focusCta) focusCta.textContent = isTouch ? 'Tap to open' : 'Open';
-        focusBtn.dataset.activeRing = m.id;
-        focusBtn.setAttribute('aria-hidden', 'false');
-        focusBtn.tabIndex = 0;
-        focusBtn.classList.add('is-visible');
-        stageEl?.classList.add('is-focused');
         setTelemetryStatus(`RING ${m.num} · ${m.label.toUpperCase()}`);
-      } else {
-        focusBtn.classList.remove('is-visible');
-        focusBtn.setAttribute('aria-hidden', 'true');
-        focusBtn.tabIndex = -1;
-        delete focusBtn.dataset.activeRing;
-        stageEl?.classList.remove('is-focused');
-        if (activeRingIdx === -1) setTelemetryStatus('READY');
+      } else if (activeRingIdx === -1) {
+        setTelemetryStatus('READY');
       }
     }
 
     function setHoverIdx(idx: number) {
       window.clearTimeout(clearHoverTimer);
+      clearHoverTimer = 0;
       if (hoveredIdx === idx) return;
       hoveredIdx = idx;
       if (idx >= 0) {
@@ -813,8 +798,9 @@ const { rings } = Astro.props;
     }
 
     function scheduleHoverClear() {
-      window.clearTimeout(clearHoverTimer);
+      if (clearHoverTimer) return;
       clearHoverTimer = window.setTimeout(() => {
+        clearHoverTimer = 0;
         if (!indicatorHovered && touchSelectedIdx === -1) {
           hoveredIdx = -1;
           updateIndicatorUI(-1, false);
@@ -928,6 +914,7 @@ const { rings } = Astro.props;
     // Centred caption: hovering it keeps focus, clicking it enters the section
     focusBtn?.addEventListener('pointerenter', () => {
       window.clearTimeout(clearHoverTimer);
+      clearHoverTimer = 0;
       indicatorHovered = true;
     });
     focusBtn?.addEventListener('pointerleave', () => {
@@ -1281,6 +1268,190 @@ const { rings } = Astro.props;
           frameParts.push({ mesh: coneMesh, u: cu, cone: true });
         }
 
+        // ---- Sand that keeps its angle ----
+        // Dry sand settles at its angle of repose, about 34 degrees. In the
+        // bottom bulb it lands under the thread and stands as a heap; in the
+        // top bulb it drains from the middle and leaves a crater. For a given
+        // amount of sand the tables give hw, the height where the sand meets
+        // the wall, so the shape always holds the true volume.
+        const REPOSE = Math.tan(THREE.MathUtils.degToRad(34));
+        const CONE_RN = NECK_R;
+        const CONE_RR = RIM_R * 0.985;
+        // The surface is a cone at the angle of repose: z(r) = A - tan*r in the
+        // bottom bulb (a heap, apex A over the axis, first standing free on
+        // the floor, later leaning on the wall) and z(r) = A + tan*r in the top
+        // bulb (a crater, deepest over the neck). Heights run from the wide
+        // end in the bottom bulb and from the neck in the top one.
+        const WALL_K = CONE_LEN / (CONE_RR - CONE_RN);
+        function heapContact(A: number, top: boolean) {
+          // Radius where the surface meets the glass, and the height there.
+          if (!top) {
+            if (A <= REPOSE * CONE_RR) return { rw: Math.max(0, A / REPOSE), hw: 0 };
+            const r = Math.max(0, (WALL_K * CONE_RR - A) / (WALL_K - REPOSE));
+            return { rw: r, hw: Math.min(CONE_LEN, A - REPOSE * r) };
+          }
+          const r = Math.min(CONE_RR, (A + WALL_K * CONE_RN) / (WALL_K - REPOSE));
+          return { rw: Math.max(0, r), hw: Math.max(0, Math.min(CONE_LEN, A + REPOSE * r)) };
+        }
+        function heapVolume(A: number, top: boolean) {
+          const N = 240;
+          let v = 0;
+          for (let i = 0; i < N; i++) {
+            const r = ((i + 0.5) / N) * CONE_RR;
+            const dr = CONE_RR / N;
+            if (!top) {
+              const yWall = r <= CONE_RN ? CONE_LEN : (CONE_RR - r) * WALL_K;
+              const z = Math.min(CONE_LEN, A - REPOSE * r);
+              v += 2 * Math.PI * r * Math.max(0, Math.min(z, yWall)) * dr;
+            } else {
+              const yWall = r <= CONE_RN ? 0 : (r - CONE_RN) * WALL_K;
+              const z = Math.min(CONE_LEN, A + REPOSE * r);
+              v += 2 * Math.PI * r * Math.max(0, z - yWall) * dr;
+            }
+          }
+          return v;
+        }
+        const CONE_VOL = heapVolume(CONE_LEN + REPOSE * CONE_RR + 0.01, false);
+        function buildHeapTable(top: boolean) {
+          const M = 480;
+          const a0 = top ? -REPOSE * CONE_RR - 0.05 : 0;
+          const a1 = top ? CONE_LEN : CONE_LEN + REPOSE * CONE_RR + 0.01;
+          const as = new Float32Array(M + 1);
+          const vs = new Float32Array(M + 1);
+          for (let i = 0; i <= M; i++) {
+            as[i] = a0 + ((a1 - a0) * i) / M;
+            vs[i] = Math.min(1, heapVolume(as[i], top) / CONE_VOL);
+          }
+          vs[M] = 1;
+          return { as, vs };
+        }
+        const TOP_TABLE = buildHeapTable(true);
+        const BOT_TABLE = buildHeapTable(false);
+        function heapA(tab: { as: Float32Array; vs: Float32Array }, frac: number) {
+          const { as, vs } = tab;
+          let lo = 0;
+          let hi = vs.length - 1;
+          if (frac <= vs[0]) return as[0];
+          if (frac >= vs[hi]) return as[hi];
+          while (hi - lo > 1) {
+            const mid = (lo + hi) >> 1;
+            if (vs[mid] < frac) lo = mid;
+            else hi = mid;
+          }
+          const k = (frac - vs[lo]) / Math.max(1e-6, vs[hi] - vs[lo]);
+          return as[lo] + (as[hi] - as[lo]) * k;
+        }
+        const heapState = { topA: 0, topRw: 0, topHw: 0, botA: 0, botRw: 0, botHw: 0, show: 1 };
+        function setTopSand(frac: number) {
+          const A = heapA(TOP_TABLE, frac);
+          const c = heapContact(A, true);
+          heapState.topA = A;
+          heapState.topRw = frac <= 0.0005 ? 0 : c.rw;
+          heapState.topHw = frac <= 0.0005 ? 0 : c.hw;
+        }
+        function setBotSand(frac: number) {
+          const A = heapA(BOT_TABLE, frac);
+          const c = heapContact(A, false);
+          heapState.botA = A;
+          heapState.botRw = c.rw;
+          heapState.botHw = c.hw;
+        }
+
+        // The free surface of the sand: a disc drawn in the shader from hw.
+        function makeHeapSurface(top: boolean) {
+          const RS = 28;
+          const AS = 96;
+          const pos: number[] = [];
+          const idx: number[] = [];
+          for (let i = 0; i <= RS; i++) {
+            for (let j = 0; j <= AS; j++) pos.push(i / RS, (j / AS) * Math.PI * 2, 0);
+          }
+          for (let i = 0; i < RS; i++) {
+            for (let j = 0; j < AS; j++) {
+              const a = i * (AS + 1) + j;
+              const b = a + AS + 1;
+              idx.push(a, b, a + 1, b, b + 1, a + 1);
+            }
+          }
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+          g.setIndex(idx);
+          const mat = new THREE.ShaderMaterial({
+            uniforms: {
+              uA: { value: 0 },
+              uRw: { value: 0 },
+              uTan: { value: REPOSE },
+              uL: { value: CONE_LEN },
+              uBase: { value: top ? NECK_Y : -RIM_Y },
+              uTop: { value: top ? 1 : 0 },
+              uAlpha: { value: 0 },
+              uTime: { value: 0 },
+            },
+            vertexShader: `
+              uniform float uA, uRw, uTan, uL, uBase, uTop;
+              varying float vS;
+              varying vec3 vN;
+              varying vec3 vW;
+              void main() {
+                float s = position.x;
+                float a = position.y;
+                float r = s * uRw;
+                float h = clamp(uTop > 0.5 ? uA + uTan * r : uA - uTan * r, 0.0, uL);
+                vec3 p = vec3(cos(a) * r, uBase + h, sin(a) * r);
+                float slope = (h > 0.0 && h < uL) ? (uTop > 0.5 ? uTan : -uTan) : 0.0;
+                vN = normalize(mat3(modelMatrix) * normalize(vec3(-slope * cos(a), 1.0, -slope * sin(a))));
+                vS = s;
+                vec4 w = modelMatrix * vec4(p, 1.0);
+                vW = w.xyz;
+                gl_Position = projectionMatrix * viewMatrix * w;
+              }`,
+            fragmentShader: `
+              uniform float uAlpha, uTime, uTop;
+              varying float vS;
+              varying vec3 vN;
+              varying vec3 vW;
+              float h21(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+              void main() {
+                vec3 v = normalize(cameraPosition - vW);
+                vec3 n = normalize(vN);
+                float lit = 0.2 + 0.8 * clamp(dot(n, normalize(vec3(-0.55, 0.75, 0.45))), 0.0, 1.0);
+                float fres = pow(1.0 - abs(dot(n, v)), 2.0);
+                float grain = 0.82 + 0.18 * h21(floor(vW.xz * 260.0 + floor(uTime * 2.0)));
+                float rim = exp(-pow((1.0 - vS) / 0.04, 2.0));
+                // Where the thread lands, the sand is lit by it.
+                float tip = exp(-vS / 0.07) * (1.0 - uTop);
+                vec3 c = mix(vec3(0.18, 0.62, 0.80), vec3(0.78, 0.96, 1.0), 0.2 + 0.55 * fres + 0.4 * tip);
+                vec3 col = c * (0.24 * lit * grain + 0.24 * fres + 0.5 * tip) + vec3(0.85, 1.0, 1.0) * rim * 0.45;
+                gl_FragColor = vec4(col * uAlpha, 0.0);
+              }`,
+            transparent: true,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+            ...GLOW_BLEND,
+          });
+          const m = new THREE.Mesh(g, mat);
+          m.frustumCulled = false;
+          m.renderOrder = -1;
+          return { mesh: m, mat };
+        }
+
+        function updateHeaps(fade: number, now: number) {
+          const show = heapState.show * fade;
+          heapTop.mat.uniforms.uA.value = heapState.topA;
+          heapTop.mat.uniforms.uRw.value = heapState.topRw;
+          heapTop.mat.uniforms.uAlpha.value = heapState.topRw > 0.004 && heapState.topHw < CONE_LEN - 0.002 ? show : 0;
+          heapBot.mat.uniforms.uA.value = heapState.botA;
+          heapBot.mat.uniforms.uRw.value = heapState.botRw;
+          heapBot.mat.uniforms.uAlpha.value = heapState.botA > 0.003 && heapState.botHw < CONE_LEN - 0.004 ? show : 0;
+          heapTop.mat.uniforms.uTime.value = now / 1000;
+          // The thread runs on from the lower neck to the top of the heap.
+          const apex = Math.max(0, Math.min(CONE_LEN, heapState.botA));
+          const len = Math.max(0.001, CONE_LEN - apex);
+          streamLow.scale.y = len;
+          streamLow.position.y = -NECK_Y - len / 2;
+          streamLowMat.opacity = streamOutMat.opacity * 0.85 * heapState.show;
+        }
+
         // Light that adds onto the scene. The canvas is see-through, so alpha
         // follows brightness and the page ground stays visible behind it.
         const GLOW_BLEND = {
@@ -1394,6 +1565,14 @@ const { rings } = Astro.props;
         streamOut.position.y = -(BEAD_R * 0.6 + STREAM_LEN / 2);
         streamOut.renderOrder = 10;
         root.add(streamOut);
+        const streamLowMat = streamMat.clone();
+        const streamLow = new THREE.Mesh(new THREE.CylinderGeometry(0.0024, 0.0024, 1, 8, 1, true), streamLowMat);
+        streamLow.renderOrder = 10;
+        sandGroup.add(streamLow);
+        const heapTop = makeHeapSurface(true);
+        const heapBot = makeHeapSurface(false);
+        sandGroup.add(heapTop.mesh, heapBot.mesh);
+
 
         // The burst. One camera-facing sheet in front of everything: a short
         // white flash with four diffraction spikes, then a nebula shell that
@@ -1650,6 +1829,23 @@ const { rings } = Astro.props;
         const FILL_FROM = 0.04;
         let pourStart = performance.now();
         let flipStart = -1;
+        // Hand turn of the glass: drag or flick it, a spring brings it upright.
+        const spin = {
+          active: false,
+          dragging: false,
+          moved: false,
+          pid: -1,
+          theta: 0,
+          omega: 0,
+          target: 0,
+          lastA: 0,
+          lastT: 0,
+          sx: 0,
+          sy: 0,
+          freezeAt: 0,
+          tFrozen: 0,
+          lastFlip: -1e9,
+        };
         let novaStart = -1;
         let lastBurstIdx = 0;
 
@@ -1668,8 +1864,17 @@ const { rings } = Astro.props;
         // Levels as fractions of cone height. The full top bulb drains from
         // its wide end down to the apex; the bottom bulb fills from its wide
         // base. Volume is kept: a cone's volume goes with height cubed.
-        const topLevel = (t: number) => Math.cbrt(Math.max(0, 1 - t));
-        const botLevel = (t: number) => 1 - Math.cbrt(1 - Math.max(0, Math.min(1, t)));
+        // Sand levels. t is the share of the sand that has run down. Each
+        // level is where the sand meets the glass wall, as a fraction of the
+        // cone; the shape inside comes from the heap tables above.
+        const topLevel = (t: number) => {
+          setTopSand(1 - Math.max(0, Math.min(1, t)));
+          return heapState.topHw / CONE_LEN;
+        };
+        const botLevel = (t: number) => {
+          setBotSand(Math.max(0, Math.min(1, t)));
+          return heapState.botHw / CONE_LEN;
+        };
         let introStart = !reducedMotion && !seen ? performance.now() : -1;
         let bornAt = introStart >= 0 ? -1 : performance.now() - BORN_MS;
 
@@ -1679,8 +1884,12 @@ const { rings } = Astro.props;
         }
         const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
-        function setBead(fill: number, glow: number, fade: number) {
+        let lastBeadFill = 0;
+        let sunHot = 0;
+        function setBead(fill: number, glowIn: number, fade: number) {
           const f = clamp01(fill);
+          lastBeadFill = f;
+          const glow = Math.min(1, glowIn + sunHot * 0.35);
           beadSand.visible = f > 0.002;
           beadSand.scale.setScalar(Math.max(0.001, Math.cbrt(f)));
           beadSandMat.uniforms.uAlpha.value = fade;
@@ -1760,6 +1969,23 @@ const { rings } = Astro.props;
             }
           }
 
+          if (spin.active) {
+            // Turned by hand. The glass is the same after a half turn, so show
+            // the angle within a quarter turn of upright and swap the bulbs'
+            // sand each time it passes level.
+            const k = Math.round(spin.theta / Math.PI);
+            const odd = k % 2 !== 0;
+            sandGroup.rotation.z = spin.theta - k * Math.PI;
+            const tv = odd ? 1 - spin.tFrozen : spin.tFrozen;
+            top.uLevel.value = topLevel(tv);
+            bottom.uLevel.value = botLevel(tv);
+            setBead(lastBeadFill, 0.25, fade);
+            streamMat.opacity = 0;
+            streamOutMat.opacity = 0;
+            updateNova(now, fade);
+            return;
+          }
+
           if (flipStart >= 0) {
             const f = (now - flipStart) / FLIP_MS;
             if (f >= 1) {
@@ -1806,7 +2032,7 @@ const { rings } = Astro.props;
             streamMat.opacity = 0;
             streamOutMat.opacity = 0;
             updateNova(now, fade);
-            if (since > 900) flipStart = now;
+            if (since > (now - spin.lastFlip < 6000 ? 2600 : 900)) flipStart = now;
             return;
           }
 
@@ -1869,27 +2095,52 @@ const { rings } = Astro.props;
           return hits.length > 0 ? (hits[0].object.userData.ringIdx as number) : -1;
         }
 
-        // Desktop hover reveals compact indicator + dashed leader line
-        canvas.addEventListener('pointermove', (e) => {
-          if (e.pointerType === 'touch') return;
+        // Hover: the orb under the cursor slows and carries a small tag.
+        // Picked on every move and a few times a second while the cursor
+        // rests, so an orb drifting under a still cursor lights too.
+        const mouse = { x: 0, y: 0, in: false };
+        let sunHover = false;
+        function hoverAt(x: number, y: number) {
           if (activeRingIdx !== -1 || isTransitioning) {
-            canvas.style.cursor = 'default';
+            canvas!.style.cursor = 'default';
+            sunHover = false;
             return;
           }
-          const idx = pickRingAt(e.clientX, e.clientY);
+          let idx = pickRingAt(x, y);
+          // Stay on the hovered orb while the cursor is near it.
+          if (idx === -1 && hoveredIdx >= 0 && orbScr[hoveredIdx]) {
+            const rect = canvas!.getBoundingClientRect();
+            const o = orbScr[hoveredIdx];
+            if (Math.hypot(x - rect.left - o.x, y - rect.top - o.y) < 38) idx = hoveredIdx;
+          }
+          sunHover = idx === -2 && !menuOpen;
           if (idx === -2) {
-            canvas.style.cursor = 'pointer';
+            canvas!.style.cursor = 'pointer';
             if (hoveredIdx >= 0) scheduleHoverClear();
           } else if (idx >= 0) {
-            canvas.style.cursor = 'pointer';
+            canvas!.style.cursor = 'pointer';
             setHoverIdx(idx);
           } else {
-            canvas.style.cursor = 'default';
+            canvas!.style.cursor = !menuOpen && onGlass(x, y) ? 'grab' : 'default';
             if (hoveredIdx >= 0) scheduleHoverClear();
           }
+        }
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (spin.pid === e.pointerId) {
+            dragMove(e);
+            return;
+          }
+          if (e.pointerType === 'touch') return;
+          mouse.x = e.clientX;
+          mouse.y = e.clientY;
+          mouse.in = true;
+          hoverAt(e.clientX, e.clientY);
         });
 
         canvas.addEventListener('pointerleave', () => {
+          mouse.in = false;
+          sunHover = false;
           canvas.style.cursor = 'default';
           if (activeRingIdx === -1 && hoveredIdx >= 0) scheduleHoverClear();
         });
@@ -1900,7 +2151,7 @@ const { rings } = Astro.props;
         // - Touch second tap on same ring (or tap the caption) -> animate into full-circle lens page
         // - Touch tap on empty canvas -> dismiss indicator
         canvas.addEventListener('pointerup', (e) => {
-          if (activeRingIdx !== -1 || isTransitioning) return;
+          if (spin.moved || activeRingIdx !== -1 || isTransitioning) return;
           const idx = pickRingAt(e.clientX, e.clientY);
 
           // The bead opens the menu on click, below, so the same tap cannot
@@ -1946,11 +2197,129 @@ const { rings } = Astro.props;
         });
 
         canvas.addEventListener('click', (e) => {
-          if (activeRingIdx !== -1 || isTransitioning) return;
+          if (spin.moved || activeRingIdx !== -1 || isTransitioning) return;
           if (pickRingAt(e.clientX, e.clientY) !== -2) return;
           setMenu(!menuOpen);
           playKey();
         });
+
+        // ---- Turn the glass by hand ----
+        // The glass on screen: from the waist out to the rims, wider toward
+        // the rims like the cones.
+        const sTopRim = { x: 0, y: 0 };
+        function onGlass(x: number, y: number) {
+          const rect = canvas!.getBoundingClientRect();
+          const dx = x - rect.left - sWaist.x;
+          const dy = y - rect.top - sWaist.y;
+          const H = Math.max(8, Math.abs(sTopRim.y - sWaist.y));
+          if (Math.abs(dy) > H + 14) return false;
+          const half = Math.abs(sB.x - sWaist.x);
+          return Math.abs(dx) <= half * (0.12 + 0.88 * Math.min(1, Math.abs(dy) / H)) + 22;
+        }
+        function angleAt(x: number, y: number) {
+          const rect = canvas!.getBoundingClientRect();
+          return Math.atan2(-(y - rect.top - sWaist.y), x - rect.left - sWaist.x);
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+          spin.moved = false;
+          if (activeRingIdx !== -1 || isTransitioning || menuOpen || reducedMotion) return;
+          if (introStart >= 0 || flipStart >= 0) return;
+          if (pickRingAt(e.clientX, e.clientY) !== -1) return;
+          if (!onGlass(e.clientX, e.clientY)) return;
+          spin.pid = e.pointerId;
+          spin.sx = e.clientX;
+          spin.sy = e.clientY;
+          spin.lastA = angleAt(e.clientX, e.clientY);
+          spin.lastT = performance.now();
+          try {
+            canvas.setPointerCapture(e.pointerId);
+          } catch {
+            /* capture refused */
+          }
+        });
+
+        function dragMove(e: PointerEvent) {
+          const now = performance.now();
+          if (!spin.moved) {
+            if (Math.hypot(e.clientX - spin.sx, e.clientY - spin.sy) < 6) return;
+            spin.moved = true;
+            if (!spin.active) {
+              spin.active = true;
+              spin.theta = 0;
+              spin.freezeAt = now;
+              spin.tFrozen = clamp01((now - pourStart) / POUR_MS);
+            }
+            spin.dragging = true;
+            canvas!.style.cursor = 'grabbing';
+            hoveredIdx = -1;
+            touchSelectedIdx = -1;
+            sunHover = false;
+          }
+          const a = angleAt(e.clientX, e.clientY);
+          let da = a - spin.lastA;
+          if (da > Math.PI) da -= Math.PI * 2;
+          if (da < -Math.PI) da += Math.PI * 2;
+          const rect = canvas!.getBoundingClientRect();
+          const rad = Math.hypot(e.clientX - rect.left - sWaist.x, e.clientY - rect.top - sWaist.y);
+          if (rad < 24) da = 0;
+          spin.lastA = a;
+          const dts = Math.max(0.008, (now - spin.lastT) / 1000);
+          spin.lastT = now;
+          spin.theta += da;
+          spin.omega = spin.omega * 0.6 + (da / dts) * 0.4;
+        }
+
+        function dragEnd(e: PointerEvent) {
+          if (spin.pid !== e.pointerId) return;
+          spin.pid = -1;
+          try {
+            canvas!.releasePointerCapture(e.pointerId);
+          } catch {
+            /* already released */
+          }
+          if (!spin.moved) return;
+          spin.dragging = false;
+          // A flick carries on: aim at the upright the spin would reach.
+          if (performance.now() - spin.lastT > 90) spin.omega = 0;
+          const w = Math.max(-14, Math.min(14, spin.omega));
+          spin.omega = w;
+          spin.target = Math.PI * Math.round((spin.theta + w * 0.3) / Math.PI);
+          canvas!.style.cursor = 'grab';
+        }
+        canvas.addEventListener('pointerup', dragEnd);
+        canvas.addEventListener('pointercancel', dragEnd);
+
+        function stepSpin(dt: number) {
+          if (!spin.active || spin.dragging) return;
+          const K = 34;
+          const C = 2 * Math.sqrt(K) * 0.5;
+          const steps = 4;
+          const h = dt / steps;
+          for (let i = 0; i < steps; i++) {
+            spin.omega += (K * (spin.target - spin.theta) - C * spin.omega) * h;
+            spin.theta += spin.omega * h;
+          }
+          if (Math.abs(spin.target - spin.theta) < 0.01 && Math.abs(spin.omega) < 0.12) {
+            const now = performance.now();
+            const odd = Math.round(spin.target / Math.PI) % 2 !== 0;
+            spin.active = false;
+            spin.theta = 0;
+            spin.omega = 0;
+            sandGroup.rotation.z = 0;
+            if (odd) {
+              // Turned over: the sand that had run down is now on top.
+              const t2 = 1 - spin.tFrozen;
+              pourStart = now - t2 * POUR_MS;
+              lastBurstIdx = Math.min(POURS, Math.floor((t2 * POUR_MS) / PULSE_MS));
+              spin.lastFlip = now;
+              strike(CHIME_F0 * 3, 0.24, true, 0);
+              strike(CHIME_F0 * 4.5, 0.14, true, 0);
+            } else {
+              pourStart += now - spin.freezeAt;
+            }
+          }
+        }
 
         // Project a ring's center into viewport px for circular lens origin
         const tmpVec = new THREE.Vector3();
@@ -2048,6 +2417,8 @@ const { rings } = Astro.props;
         const CYCLE_S = POUR_MS / 1000;
         const STRING_MUL = [5 / 4, 1, 3 / 2];
         let orbitSec = 0;
+        let orbitRate = 1;
+        const orbScr = ringMetas.map(() => ({ x: 0, y: 0 }));
         let lastCycle = 0;
         let stringGlow = 0;
         const v3 = new THREE.Vector3();
@@ -2078,7 +2449,9 @@ const { rings } = Astro.props;
         function updateOrbs(now: number, dt: number, p: number, focusIdx: number) {
           const born = bornAt < 0 ? 0 : clamp01((now - bornAt) / BORN_MS);
           const be = 1 - Math.pow(1 - born, 3);
-          if (bornAt >= 0 && !reducedMotion) orbitSec += dt;
+          const slow = focusIdx >= 0 && camMode === 'rest' && menuE < 0.02;
+          orbitRate += ((slow ? 0.05 : 1) - orbitRate) * (1 - Math.exp(-6 * dt));
+          if (bornAt >= 0 && !reducedMotion) orbitSec += dt * orbitRate;
           const me = easeInOutCubic(menuE);
 
           root.updateMatrixWorld();
@@ -2090,6 +2463,8 @@ const { rings } = Astro.props;
           toScreen(v3, sA);
           v3.set(RIM_R, RIM_Y, 0).applyMatrix4(root.matrixWorld);
           toScreen(v3, sB);
+          v3.set(0, RIM_Y, 0).applyMatrix4(root.matrixWorld);
+          toScreen(v3, sTopRim);
           const m = Math.abs((sB.y - sA.y) / Math.max(1e-3, sB.x - sA.x));
           const camDist = waistW.distanceTo(camera.position);
           camera.getWorldDirection(camDir);
@@ -2139,6 +2514,8 @@ const { rings } = Astro.props;
             // Chimes: crossing a stroke of the X or the centre axis, on screen.
             o.pivot.getWorldPosition(v3);
             toScreen(v3, sOrb);
+            orbScr[i].x = sOrb.x;
+            orbScr[i].y = sOrb.y;
             const dx = sOrb.x - sWaist.x;
             const dy = sOrb.y - sWaist.y;
             const sides: [number, number, number] = [dy - m * dx, dx, dy + m * dx];
@@ -2154,6 +2531,54 @@ const { rings } = Astro.props;
             }
             o.prev = tracking ? sides : null;
           });
+        }
+
+        // The hover tag rides beside its orb, or beside the sun.
+        let tagKey = '';
+        let pickTick = 0;
+        function updateTag() {
+          if (!focusBtn) return;
+          const idx = getVisualFocusIdx();
+          let key = '';
+          let pos: { x: number; y: number } | null = null;
+          if (camMode === 'rest' && activeRingIdx === -1 && menuE < 0.35 && !spin.active) {
+            if (idx >= 0 && ringMetas[idx]) {
+              key = `r${idx}${tagTouch ? 't' : ''}`;
+              pos = orbScr[idx];
+            } else if (sunHover) {
+              key = 'sun';
+              pos = sWaist;
+            }
+          }
+          if (key !== tagKey) {
+            tagKey = key;
+            if (key.startsWith('r')) {
+              const m = ringMetas[idx];
+              if (focusNum) focusNum.textContent = m.num;
+              if (focusLabel) focusLabel.textContent = m.label;
+              if (focusSub) focusSub.textContent = m.sub;
+              if (focusCta) focusCta.textContent = tagTouch ? 'Tap to open' : 'Open';
+              focusBtn.dataset.activeRing = m.id;
+            } else if (key === 'sun') {
+              if (focusNum) focusNum.textContent = '';
+              if (focusLabel) focusLabel.textContent = 'The whole system';
+              if (focusSub) focusSub.textContent = 'All six destinations in one view.';
+              if (focusCta) focusCta.textContent = 'Click the sun';
+              delete focusBtn.dataset.activeRing;
+            } else {
+              delete focusBtn.dataset.activeRing;
+            }
+            focusBtn.classList.toggle('is-visible', key !== '');
+            focusBtn.classList.toggle('is-touch', key.endsWith('t'));
+            focusBtn.setAttribute('aria-hidden', String(key === ''));
+            focusBtn.tabIndex = key.endsWith('t') ? 0 : -1;
+          }
+          if (pos) {
+            const W = canvas!.clientWidth;
+            focusBtn.classList.toggle('is-flip', pos.x > W - Math.min(320, W * 0.55));
+            focusBtn.style.setProperty('--tx', `${Math.round(pos.x + (key === 'sun' ? 10 : 0))}px`);
+            focusBtn.style.setProperty('--ty', `${Math.round(pos.y)}px`);
+          }
         }
 
         const camTarget = new THREE.Vector3();
@@ -2199,6 +2624,9 @@ const { rings } = Astro.props;
           root.position.x = -easeInOutCubic(menuE) * menuShiftWorld() * (1 - p);
 
           const focusIdx = getVisualFocusIdx();
+          if (mouse.in && !spin.dragging && ++pickTick % 4 === 0) hoverAt(mouse.x, mouse.y);
+          sunHot += ((sunHover ? 1 : 0) - sunHot) * (1 - Math.exp(-8 * dt));
+          stepSpin(dt);
 
           // Smooth spectral light cascade
           if (!reducedMotion) {
@@ -2211,7 +2639,7 @@ const { rings } = Astro.props;
           frameParts.forEach((fp) => {
             fp.u.uPhase.value = lightPhase;
             const targetHov = fp.cone ? stringGlow * 0.7 : 0;
-            const targetDim = Math.max(camMode === 'rest' && focusIdx >= 0 ? 0.6 : 0, menuE * 0.5);
+            const targetDim = Math.max(camMode === 'rest' && focusIdx >= 0 ? 0.22 : 0, menuE * 0.5);
             fp.u.uHover.value += (targetHov - fp.u.uHover.value) * (fp.cone ? 1 - Math.exp(-14 * dt) : k);
             fp.u.uDim.value += (targetDim - fp.u.uDim.value) * k;
             (fp.mesh.material as import('three').MeshPhysicalMaterial).opacity = Math.max(0, 1 - p * 2.2);
@@ -2219,6 +2647,8 @@ const { rings } = Astro.props;
 
           updateOrbs(now, dt, p, focusIdx);
           updateHourglass(now, Math.max(0, 1 - p * 2.4));
+          updateHeaps(Math.max(0, 1 - p * 2.4), now);
+          updateTag();
           renderer.render(scene, camera);
         }
 
