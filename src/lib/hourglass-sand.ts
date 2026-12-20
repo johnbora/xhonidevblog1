@@ -341,9 +341,10 @@ export class SandGlass {
     // Across a side in x the cross slope is measured in z, and the other way.
     const perp = Int32Array.from([nx, nx, 1, 1]);
     const inv = 1 / cell;
-    // Share of the excess drop moved per pass: a quarter keeps four sides
-    // from overshooting together.
-    const kappa = 0.25 * rate;
+    // Share of the excess drop moved per pass. A quarter is the most that
+    // four sides can carry at once without a spike overshooting into a pit;
+    // past it the sand rings, spreads and lies down flat.
+    const kappa = 0.25 * Math.min(1, rate);
     const plan = this.plan;
     // Height of each column as a taker of sand: NaN where it cannot take
     // any (outside the glass, or full), so every test against it fails.
