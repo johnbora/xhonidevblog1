@@ -1791,8 +1791,9 @@ const { rings } = Astro.props;
 
           const t = Math.min(1, elapsed / POUR_MS);
           top.uLevel.value = topLevel(t);
-          const drop = n >= 1 ? easeInOutCubic(since / 420) : 1;
-          const tb = n >= 1 ? Math.min(1, (n - 1 + drop) / POURS) : 0;
+          // The bottom bulb fills continuously, a little behind the top
+          // bulb's drain: the sand is always on its way down, never in steps.
+          const tb = clamp01((elapsed - 400) / (POUR_MS - 400));
           bottom.uLevel.value = botLevel(tb);
 
           if (n >= POURS) {
@@ -1813,7 +1814,7 @@ const { rings } = Astro.props;
           setBead(fill, Math.min(1, emptying + filling * filling * 0.6), fade);
           beadSandMat.uniforms.uTime.value = now / 1000;
           streamMat.opacity = 0.55 * fade;
-          streamOutMat.opacity = n >= 1 && since < 360 ? 0.6 * (1 - since / 360) * fade : 0;
+          streamOutMat.opacity = (0.4 + (n >= 1 && since < 360 ? 0.3 * (1 - since / 360) : 0)) * fade;
           updateNova(now, fade);
         }
 
