@@ -1,14 +1,17 @@
 ---
 /**
- * Pure Full-Viewport 6-Ring Hourglass Splash Portal for xhonibora.com.
- * - Full-page liquid-chrome Three.js hourglass: four outer rings and two inner cones
- *   whose tips meet at a single lit point at the waist
- * - Zero headline clutter, zero side panels, zero bottom footer on initial load
- * - Desktop hover or mobile first tap -> rack focus: the rings blur back and the
- *   ring's destination appears as large centred text, always in the same place
- * - Click (or mobile second tap / indicator tap) -> chosen ring animates into a full circle
- *   rushing toward the user as an optical lens to reveal that section as its own full page
- * - Always reversible via Return button, ESC, Browser Back, or brand click. Zero cursor hijacking.
+ * Homepage hourglass for xhonibora.com.
+ * - Two large rings frame a glass hourglass; the cones run from the waist bead
+ *   out to the rings on the X line.
+ * - First visit: the sand pours in under two seconds, the bead bursts, and six
+ *   orbs, one per section, come out of the burst and orbit the waist for the
+ *   rest of the visit. Turns per 120.6 s cycle 24, 15, 9, 6, 4, 3 (a resonant
+ *   chain), radii by Kepler's third law.
+ * - Hover or first tap on an orb: rack focus, the destination shows as large
+ *   centred text. Click or second tap: the orbit opens into the lens page.
+ * - Tap the bead: the orbs fly out to a stepped half circle at the side.
+ * - Sound off by default. When on, each orb chimes as it crosses a stroke of
+ *   the X or the centre axis.
  */
 export interface RingDef {
   id: 'work' | 'experience' | 'specimens' | 'writing' | 'media' | 'devops';
@@ -53,6 +56,18 @@ const { rings } = Astro.props;
       <span class="sp-focus-sub" id="xb-focus-sub"></span>
       <span class="sp-focus-cta mono" id="xb-focus-cta">Open</span>
     </button>
+
+    <!-- Stepped half circle: the orbs fly here when the bead is tapped -->
+    <div class="sp-menu" id="xb-orbit-menu" aria-hidden="true">
+      <svg class="sp-menu-arcs" id="xb-orbit-arcs" aria-hidden="true"></svg>
+      {rings.map((ring, idx) => (
+        <button type="button" class="sp-menu-item" data-menu-idx={idx} tabindex="-1">
+          {ring.label}
+        </button>
+      ))}
+    </div>
+
+    <button type="button" class="sp-sound mono" id="xb-sound" aria-pressed="false">Sound off</button>
 
     <!-- Bottom Company Wordmark Strip (from removed side menu) -->
     <nav class="sp-brands" aria-label="Operating ventures">
@@ -179,7 +194,7 @@ const { rings } = Astro.props;
     height: calc(100% - var(--sp-reserve));
     display: block;
     opacity: 0;
-    touch-action: manipulation;
+    touch-action: none;
     transition: opacity 0.55s var(--snap);
   }
 
@@ -187,67 +202,60 @@ const { rings } = Astro.props;
     opacity: 1;
   }
 
-  /* RACK FOCUS: rings fall back out of focus while a destination is shown */
-  .sp-stage.is-focused .sp-canvas {
-    filter: blur(9px) saturate(0.7) brightness(0.5);
-  }
-
   .sp-canvas {
-    transition: opacity 0.55s var(--snap), filter 0.42s var(--snap);
+    transition: opacity 0.55s var(--snap);
   }
 
   .sp-focus-veil {
-    position: absolute;
-    inset: 0 0 var(--sp-reserve) 0;
-    z-index: 3;
-    pointer-events: none;
-    opacity: 0;
-    background: radial-gradient(ellipse 42% 34% at 50% 50%, rgba(11, 12, 14, 0.86) 0%, rgba(11, 12, 14, 0.55) 52%, rgba(11, 12, 14, 0) 100%);
-    transition: opacity 0.36s var(--snap);
+    display: none;
   }
 
-  .sp-stage.is-focused .sp-focus-veil {
-    opacity: 1;
-  }
-
-  /* CENTRED FOCUS CAPTION (plain text, no container) */
+  /* HOVER TAG: small plain text that rides beside the orb under the cursor */
   .sp-focus {
+    --tx: 0px;
+    --ty: 0px;
+    --ox: 18px;
     position: absolute;
-    left: 50%;
-    top: calc((100% - var(--sp-reserve)) / 2);
+    left: 0;
+    top: 0;
     z-index: 5;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    width: min(88vw, 720px);
-    padding: 12px;
+    align-items: flex-start;
+    gap: 3px;
+    width: max-content;
+    max-width: min(30ch, 62vw);
+    padding: 2px 0;
     border: 0;
     background: none;
     color: var(--ink);
-    text-align: center;
+    text-align: left;
     cursor: pointer;
     opacity: 0;
     pointer-events: none;
-    transform: translate(-50%, -50%) scale(0.97);
-    filter: blur(6px);
-    transition:
-      opacity 0.3s var(--snap),
-      transform 0.42s var(--snap),
-      filter 0.36s var(--snap);
+    transform: translate3d(var(--tx), var(--ty), 0) translate(var(--ox), -50%);
+    transition: opacity 0.18s var(--snap);
+    will-change: transform;
+  }
+
+  .sp-focus.is-flip {
+    --ox: calc(-100% - 18px);
+    align-items: flex-end;
+    text-align: right;
   }
 
   .sp-focus.is-visible {
     opacity: 1;
+  }
+
+  .sp-focus.is-visible.is-touch {
     pointer-events: auto;
-    transform: translate(-50%, -50%) scale(1);
-    filter: none;
   }
 
   .sp-focus-num {
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 600;
-    letter-spacing: 0.22em;
+    letter-spacing: 0.2em;
     background: var(--grad-run);
     background-size: 200% 100%;
     -webkit-background-clip: text;
@@ -256,22 +264,25 @@ const { rings } = Astro.props;
     animation: xb-grad-run 2.4s linear infinite;
   }
 
+  .sp-focus-num:empty {
+    display: none;
+  }
+
   .sp-focus-label {
     font-family: var(--font-sans);
-    font-size: clamp(40px, 6.4vw, 84px);
+    font-size: 17px;
     font-weight: 600;
-    line-height: 1;
-    letter-spacing: -0.035em;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
     color: var(--ink);
-    text-shadow: 0 2px 30px rgba(11, 12, 14, 0.9);
+    text-shadow: 0 1px 12px rgba(11, 12, 14, 0.95);
   }
 
   .sp-focus-sub {
-    max-width: 46ch;
-    font-size: clamp(14px, 1.3vw, 17px);
-    line-height: 1.5;
+    font-size: 12.5px;
+    line-height: 1.4;
     color: var(--ink-secondary);
-    text-shadow: 0 1px 16px rgba(11, 12, 14, 0.95);
+    text-shadow: 0 1px 10px rgba(11, 12, 14, 0.95);
   }
 
   .sp-focus-sub:empty {
@@ -280,9 +291,9 @@ const { rings } = Astro.props;
 
   .sp-focus-cta {
     position: relative;
-    margin-top: 6px;
-    padding-bottom: 6px;
-    font-size: 11.5px;
+    margin-top: 2px;
+    padding-bottom: 4px;
+    font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -303,6 +314,124 @@ const { rings } = Astro.props;
 
   @media (prefers-reduced-motion: reduce) {
     .sp-focus-cta::after {
+      animation: none;
+    }
+  }
+
+  /* STEPPED HALF CIRCLE MENU */
+  .sp-menu {
+    position: absolute;
+    inset: 0 0 var(--sp-reserve) 0;
+    z-index: 4;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s var(--snap);
+  }
+
+  .sp-menu.is-open {
+    opacity: 1;
+  }
+
+  .sp-menu-arcs {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .sp-menu-item {
+    position: absolute;
+    left: 0;
+    top: 0;
+    min-height: 44px;
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: clamp(14px, 1.25vw, 16px);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transform: translate(-100%, -50%);
+    text-shadow: 0 1px 14px rgba(11, 12, 14, 0.95);
+  }
+
+  .sp-menu.is-open .sp-menu-item {
+    pointer-events: auto;
+  }
+
+  .sp-menu-item::after {
+    content: '';
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 8px;
+    height: 1.5px;
+    background: var(--grad-run);
+    background-size: 200% 100%;
+    opacity: 0;
+    transition: opacity 0.2s var(--snap);
+    animation: xb-grad-run 2.4s linear infinite;
+  }
+
+  .sp-menu-item:hover::after,
+  .sp-menu-item:focus-visible::after,
+  .sp-menu-item.is-hot::after {
+    opacity: 1;
+  }
+
+  .sp-menu-item:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* SOUND TOGGLE (plain text with the running underline) */
+  .sp-sound {
+    position: absolute;
+    left: clamp(10px, 2vw, 24px);
+    bottom: calc(var(--sp-reserve) + clamp(8px, 2vh, 20px));
+    z-index: 5;
+    min-height: 44px;
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    color: var(--ink-secondary);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+  }
+
+  .sp-sound::after {
+    content: '';
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 10px;
+    height: 1.5px;
+    background: var(--grad-run);
+    background-size: 200% 100%;
+    opacity: 0.35;
+  }
+
+  .sp-sound[aria-pressed='true'] {
+    color: var(--ink);
+  }
+
+  .sp-sound[aria-pressed='true']::after {
+    opacity: 1;
+    animation: xb-grad-run 2.4s linear infinite;
+  }
+
+  .sp-sound:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sp-menu-item::after,
+    .sp-sound[aria-pressed='true']::after {
       animation: none;
     }
   }
@@ -549,6 +678,7 @@ const { rings } = Astro.props;
 
 <script>
   import { playKey, playLatch, setTelemetryStatus } from '@/lib/kinetic';
+  import { strike, toggleSound } from '@/lib/spheres-audio';
 
   const portal = document.getElementById('xb-splash-portal');
   const stageEl = document.getElementById('xb-splash-stage');
@@ -584,29 +714,39 @@ const { rings } = Astro.props;
     r: number;
     y: number;
     tubeR: number;
+    turns: number;
+    color: string;
+    freq: number;
   }
 
-  const RING_GEOM: [number, number, number][] = [
-    [0.78,  0.84, 0.056],
-    [0.50,  0.54, 0.043],
-    [0.25,  0.26, 0.027],
-    [0.25, -0.26, 0.027],
-    [0.50, -0.54, 0.043],
-    [0.78, -0.84, 0.056],
-  ];
+  // Orbits. One cycle is one pour of the hourglass, 120.6 s. In a cycle the
+  // orbs make 24, 15, 9, 6, 4 and 3 turns: the resonant chain of the
+  // TRAPPIST-1 planets (neighbours at 8:5, 5:3, 3:2, 3:2, 4:3). Radii follow
+  // Kepler's third law, r ~ T^(2/3). Pitch follows speed: each orb sounds the
+  // harmonic of 110/3 Hz equal to its turn count, so the six make one chord.
+  const ORBIT_TURNS = [24, 15, 9, 6, 4, 3];
+  const ORB_COLORS = ['#7cf29a', '#3fe0c5', '#5fd3f3', '#4a9ff0', '#6f7cf6', '#a07cf6'];
+  const ORBIT_OUTER = 0.68;
+  const CHIME_F0 = 110 / 3;
 
-  const ringMetas: RingMeta[] = srBtns.map((btn, i) => ({
-    id: btn.dataset.ringTrigger || '',
-    idx: i,
-    num: btn.dataset.ringNum || `0${i + 1}`,
-    label: btn.dataset.ringLabel || '',
-    sub: btn.dataset.ringSub || '',
-    count: btn.dataset.ringCount || '',
-    href: btn.dataset.ringHref || '/',
-    r: RING_GEOM[i][0],
-    y: RING_GEOM[i][1],
-    tubeR: RING_GEOM[i][2],
-  }));
+  const ringMetas: RingMeta[] = srBtns.map((btn, i) => {
+    const k = ORBIT_TURNS[i] ?? 3;
+    return {
+      id: btn.dataset.ringTrigger || '',
+      idx: i,
+      num: btn.dataset.ringNum || `0${i + 1}`,
+      label: btn.dataset.ringLabel || '',
+      sub: btn.dataset.ringSub || '',
+      count: btn.dataset.ringCount || '',
+      href: btn.dataset.ringHref || '/',
+      r: ORBIT_OUTER * Math.pow(3 / k, 2 / 3),
+      y: 0,
+      tubeR: 0,
+      turns: k,
+      color: ORB_COLORS[i] ?? '#5fd3f3',
+      freq: CHIME_F0 * k,
+    };
+  });
 
   if (portal && stageEl && canvas) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -632,32 +772,21 @@ const { rings } = Astro.props;
       return touchSelectedIdx;
     }
 
+    // The hover tag is drawn each frame beside its orb (see updateTag).
+    let tagTouch = false;
     function updateIndicatorUI(idx: number, isTouch = false) {
-      if (!focusBtn) return;
+      tagTouch = isTouch;
       if (idx >= 0 && ringMetas[idx] && activeRingIdx === -1 && camMode === 'rest') {
         const m = ringMetas[idx];
-        if (focusNum) focusNum.textContent = m.num;
-        if (focusLabel) focusLabel.textContent = m.label;
-        if (focusSub) focusSub.textContent = m.sub;
-        if (focusCta) focusCta.textContent = isTouch ? 'Tap to open' : 'Open';
-        focusBtn.dataset.activeRing = m.id;
-        focusBtn.setAttribute('aria-hidden', 'false');
-        focusBtn.tabIndex = 0;
-        focusBtn.classList.add('is-visible');
-        stageEl?.classList.add('is-focused');
         setTelemetryStatus(`RING ${m.num} · ${m.label.toUpperCase()}`);
-      } else {
-        focusBtn.classList.remove('is-visible');
-        focusBtn.setAttribute('aria-hidden', 'true');
-        focusBtn.tabIndex = -1;
-        delete focusBtn.dataset.activeRing;
-        stageEl?.classList.remove('is-focused');
-        if (activeRingIdx === -1) setTelemetryStatus('READY');
+      } else if (activeRingIdx === -1) {
+        setTelemetryStatus('READY');
       }
     }
 
     function setHoverIdx(idx: number) {
       window.clearTimeout(clearHoverTimer);
+      clearHoverTimer = 0;
       if (hoveredIdx === idx) return;
       hoveredIdx = idx;
       if (idx >= 0) {
@@ -669,8 +798,9 @@ const { rings } = Astro.props;
     }
 
     function scheduleHoverClear() {
-      window.clearTimeout(clearHoverTimer);
+      if (clearHoverTimer) return;
       clearHoverTimer = window.setTimeout(() => {
+        clearHoverTimer = 0;
         if (!indicatorHovered && touchSelectedIdx === -1) {
           hoveredIdx = -1;
           updateIndicatorUI(-1, false);
@@ -784,6 +914,7 @@ const { rings } = Astro.props;
     // Centred caption: hovering it keeps focus, clicking it enters the section
     focusBtn?.addEventListener('pointerenter', () => {
       window.clearTimeout(clearHoverTimer);
+      clearHoverTimer = 0;
       indicatorHovered = true;
     });
     focusBtn?.addEventListener('pointerleave', () => {
@@ -793,6 +924,15 @@ const { rings } = Astro.props;
     focusBtn?.addEventListener('click', () => {
       const id = focusBtn.dataset.activeRing;
       if (id) showLensPane(id, true, false);
+    });
+
+    // Sound: off until the visitor turns it on (browsers need the tap).
+    const soundBtn = document.getElementById('xb-sound') as HTMLButtonElement | null;
+    soundBtn?.addEventListener('click', () => {
+      const on = toggleSound();
+      soundBtn.textContent = on ? 'Sound on' : 'Sound off';
+      soundBtn.setAttribute('aria-pressed', String(on));
+      if (on) window.setTimeout(() => strike(ringMetas[3]?.freq ?? 220, 0.22, true, 0), 140);
     });
 
     // Keyboard & screen-reader triggers
@@ -941,7 +1081,6 @@ const { rings } = Astro.props;
         }
 
         const ringUniforms: RingUniforms[] = [];
-        const ringMeshes: import('three').Mesh[] = [];
         const hitMeshes: import('three').Mesh[] = [];
 
         const outerY = 0.84;
@@ -1092,74 +1231,226 @@ const { rings } = Astro.props;
 
         const hitMat = new THREE.MeshBasicMaterial({ visible: false });
 
-        // Outer four are tori. The two inner ones are round cones that meet tip
-        // to tip at the waist, so the stack reads as an hourglass.
-        // The X: the line from the top outer ring's rim (0.78, 0.84) through the
-        // waist (0, 0) to the bottom outer ring's far rim has slope 0.78 / 0.84.
-        // The middle rings already sit on it (0.54 x 0.929 = 0.50). Each cone's
-        // wall lies on the same line: apex at the waist, base at the old inner
-        // ring height, base radius = height x 0.78 / 0.84. The cones are a small
-        // copy of the whole X inside it.
+        // The frame: two large rings and two cones. The cone walls lie on the X
+        // line, slope 0.78 / 0.84, from the waist out to the rims of the rings.
+        // The tips are cut back from the waist so the glass bead sits between.
         const X_SLOPE = 0.78 / 0.84;
-        const PRISM_H = 0.26;
-        const CONE_R = PRISM_H * X_SLOPE;
-        // The tips are cut back from the waist so a glass bead can sit between
-        // them. The walls stay on the X line; only the last stretch is gone.
-        const BEAD_R = 0.036;
+        const RIM_Y = 0.84;
+        const RIM_R = 0.78;
+        const BEAD_R = 0.05;
         const NECK_Y = 0.078;
         const NECK_R = NECK_Y * X_SLOPE;
-        const CONE_LEN = PRISM_H - NECK_Y;
-        // The two prisms live in their own group so the hourglass can turn over
-        // about the waist. Hit meshes stay in root: the links never move.
+        const CONE_LEN = RIM_Y - NECK_Y;
+        // The cones live in their own group so the hourglass can turn over
+        // about the waist. The rings and the orbits never move.
         const sandGroup = new THREE.Group();
         root.add(sandGroup);
         const prismUniforms: { top: RingUniforms | null; bottom: RingUniforms | null } = { top: null, bottom: null };
-        ringMetas.forEach((meta, idx) => {
-          const isPrism = idx === 2 || idx === 3;
-          const pointsDown = meta.y > 0;
-          let geo: import('three').BufferGeometry;
-          let posY = meta.y;
-          if (isPrism) {
-            geo = new THREE.CylinderGeometry(NECK_R, CONE_R, CONE_LEN, 96, 1, false);
-            if (pointsDown) geo.rotateX(Math.PI);
-            posY = (pointsDown ? 1 : -1) * (NECK_Y + CONE_LEN / 2);
-          } else {
-            geo = new THREE.TorusGeometry(meta.r, meta.tubeR, 28, 128);
-            geo.rotateX(Math.PI / 2);
-          }
-          const mat = makeRingMaterial(cyanLadderAngleRad(meta.y));
-          const mesh = new THREE.Mesh(geo, mat);
-          mesh.position.y = posY;
-          mesh.userData.ringIdx = idx;
-          if (isPrism) {
-            const u = ringUniforms[ringUniforms.length - 1];
-            u.uSand.value = 1;
-            u.uPrismH.value = CONE_LEN;
-            if (pointsDown) prismUniforms.top = u;
-            else prismUniforms.bottom = u;
-            sandGroup.add(mesh);
-          } else {
-            root.add(mesh);
-          }
-          ringMeshes.push(mesh);
+        const frameParts: { mesh: import('three').Mesh; u: RingUniforms; cone: boolean }[] = [];
+        for (const side of [1, -1]) {
+          const ringGeo = new THREE.TorusGeometry(RIM_R, 0.056, 28, 128);
+          ringGeo.rotateX(Math.PI / 2);
+          const ringMesh = new THREE.Mesh(ringGeo, makeRingMaterial(cyanLadderAngleRad(side * RIM_Y)));
+          ringMesh.position.y = side * RIM_Y;
+          root.add(ringMesh);
+          frameParts.push({ mesh: ringMesh, u: ringUniforms[ringUniforms.length - 1], cone: false });
 
-          // Invisible hit volume for picking: a thick torus for rings, a slightly
-          // enlarged copy of the cone for the hourglass.
-          let hitGeo: import('three').BufferGeometry;
-          if (isPrism) {
-            hitGeo = geo.clone();
-            hitGeo.scale(1.18, 1.12, 1.18);
-          } else {
-            const hitTubeR = Math.min(0.095, Math.max(meta.tubeR * 2.15, 0.068));
-            hitGeo = new THREE.TorusGeometry(meta.r, hitTubeR, 12, 56);
-            hitGeo.rotateX(Math.PI / 2);
+          const coneGeo = new THREE.CylinderGeometry(NECK_R, RIM_R * 0.985, CONE_LEN, 128, 1, false);
+          if (side > 0) coneGeo.rotateX(Math.PI);
+          const coneMesh = new THREE.Mesh(coneGeo, makeRingMaterial(cyanLadderAngleRad(side * 0.26)));
+          coneMesh.position.y = side * (NECK_Y + CONE_LEN / 2);
+          const cu = ringUniforms[ringUniforms.length - 1];
+          cu.uSand.value = 1;
+          cu.uPrismH.value = CONE_LEN;
+          if (side > 0) prismUniforms.top = cu;
+          else prismUniforms.bottom = cu;
+          sandGroup.add(coneMesh);
+          frameParts.push({ mesh: coneMesh, u: cu, cone: true });
+        }
+
+        // ---- Sand that keeps its angle ----
+        // Dry sand settles at its angle of repose, about 34 degrees. In the
+        // bottom bulb it lands under the thread and stands as a heap; in the
+        // top bulb it drains from the middle and leaves a crater. For a given
+        // amount of sand the tables give hw, the height where the sand meets
+        // the wall, so the shape always holds the true volume.
+        const REPOSE = Math.tan(THREE.MathUtils.degToRad(34));
+        const CONE_RN = NECK_R;
+        const CONE_RR = RIM_R * 0.985;
+        // The surface is a cone at the angle of repose: z(r) = A - tan*r in the
+        // bottom bulb (a heap, apex A over the axis, first standing free on
+        // the floor, later leaning on the wall) and z(r) = A + tan*r in the top
+        // bulb (a crater, deepest over the neck). Heights run from the wide
+        // end in the bottom bulb and from the neck in the top one.
+        const WALL_K = CONE_LEN / (CONE_RR - CONE_RN);
+        function heapContact(A: number, top: boolean) {
+          // Radius where the surface meets the glass, and the height there.
+          if (!top) {
+            if (A <= REPOSE * CONE_RR) return { rw: Math.max(0, A / REPOSE), hw: 0 };
+            const r = Math.max(0, (WALL_K * CONE_RR - A) / (WALL_K - REPOSE));
+            return { rw: r, hw: Math.min(CONE_LEN, A - REPOSE * r) };
           }
-          const hitMesh = new THREE.Mesh(hitGeo, hitMat);
-          hitMesh.position.y = posY;
-          hitMesh.userData.ringIdx = idx;
-          root.add(hitMesh);
-          hitMeshes.push(hitMesh);
-        });
+          const r = Math.min(CONE_RR, (A + WALL_K * CONE_RN) / (WALL_K - REPOSE));
+          return { rw: Math.max(0, r), hw: Math.max(0, Math.min(CONE_LEN, A + REPOSE * r)) };
+        }
+        function heapVolume(A: number, top: boolean) {
+          const N = 240;
+          let v = 0;
+          for (let i = 0; i < N; i++) {
+            const r = ((i + 0.5) / N) * CONE_RR;
+            const dr = CONE_RR / N;
+            if (!top) {
+              const yWall = r <= CONE_RN ? CONE_LEN : (CONE_RR - r) * WALL_K;
+              const z = Math.min(CONE_LEN, A - REPOSE * r);
+              v += 2 * Math.PI * r * Math.max(0, Math.min(z, yWall)) * dr;
+            } else {
+              const yWall = r <= CONE_RN ? 0 : (r - CONE_RN) * WALL_K;
+              const z = Math.min(CONE_LEN, A + REPOSE * r);
+              v += 2 * Math.PI * r * Math.max(0, z - yWall) * dr;
+            }
+          }
+          return v;
+        }
+        const CONE_VOL = heapVolume(CONE_LEN + REPOSE * CONE_RR + 0.01, false);
+        function buildHeapTable(top: boolean) {
+          const M = 480;
+          const a0 = top ? -REPOSE * CONE_RR - 0.05 : 0;
+          const a1 = top ? CONE_LEN : CONE_LEN + REPOSE * CONE_RR + 0.01;
+          const as = new Float32Array(M + 1);
+          const vs = new Float32Array(M + 1);
+          for (let i = 0; i <= M; i++) {
+            as[i] = a0 + ((a1 - a0) * i) / M;
+            vs[i] = Math.min(1, heapVolume(as[i], top) / CONE_VOL);
+          }
+          vs[M] = 1;
+          return { as, vs };
+        }
+        const TOP_TABLE = buildHeapTable(true);
+        const BOT_TABLE = buildHeapTable(false);
+        function heapA(tab: { as: Float32Array; vs: Float32Array }, frac: number) {
+          const { as, vs } = tab;
+          let lo = 0;
+          let hi = vs.length - 1;
+          if (frac <= vs[0]) return as[0];
+          if (frac >= vs[hi]) return as[hi];
+          while (hi - lo > 1) {
+            const mid = (lo + hi) >> 1;
+            if (vs[mid] < frac) lo = mid;
+            else hi = mid;
+          }
+          const k = (frac - vs[lo]) / Math.max(1e-6, vs[hi] - vs[lo]);
+          return as[lo] + (as[hi] - as[lo]) * k;
+        }
+        const heapState = { topA: 0, topRw: 0, topHw: 0, botA: 0, botRw: 0, botHw: 0, show: 1 };
+        function setTopSand(frac: number) {
+          const A = heapA(TOP_TABLE, frac);
+          const c = heapContact(A, true);
+          heapState.topA = A;
+          heapState.topRw = frac <= 0.0005 ? 0 : c.rw;
+          heapState.topHw = frac <= 0.0005 ? 0 : c.hw;
+        }
+        function setBotSand(frac: number) {
+          const A = heapA(BOT_TABLE, frac);
+          const c = heapContact(A, false);
+          heapState.botA = A;
+          heapState.botRw = c.rw;
+          heapState.botHw = c.hw;
+        }
+
+        // The free surface of the sand: a disc drawn in the shader from hw.
+        function makeHeapSurface(top: boolean) {
+          const RS = 28;
+          const AS = 96;
+          const pos: number[] = [];
+          const idx: number[] = [];
+          for (let i = 0; i <= RS; i++) {
+            for (let j = 0; j <= AS; j++) pos.push(i / RS, (j / AS) * Math.PI * 2, 0);
+          }
+          for (let i = 0; i < RS; i++) {
+            for (let j = 0; j < AS; j++) {
+              const a = i * (AS + 1) + j;
+              const b = a + AS + 1;
+              idx.push(a, b, a + 1, b, b + 1, a + 1);
+            }
+          }
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+          g.setIndex(idx);
+          const mat = new THREE.ShaderMaterial({
+            uniforms: {
+              uA: { value: 0 },
+              uRw: { value: 0 },
+              uTan: { value: REPOSE },
+              uL: { value: CONE_LEN },
+              uBase: { value: top ? NECK_Y : -RIM_Y },
+              uTop: { value: top ? 1 : 0 },
+              uAlpha: { value: 0 },
+              uTime: { value: 0 },
+            },
+            vertexShader: `
+              uniform float uA, uRw, uTan, uL, uBase, uTop;
+              varying float vS;
+              varying vec3 vN;
+              varying vec3 vW;
+              void main() {
+                float s = position.x;
+                float a = position.y;
+                float r = s * uRw;
+                float h = clamp(uTop > 0.5 ? uA + uTan * r : uA - uTan * r, 0.0, uL);
+                vec3 p = vec3(cos(a) * r, uBase + h, sin(a) * r);
+                float slope = (h > 0.0 && h < uL) ? (uTop > 0.5 ? uTan : -uTan) : 0.0;
+                vN = normalize(mat3(modelMatrix) * normalize(vec3(-slope * cos(a), 1.0, -slope * sin(a))));
+                vS = s;
+                vec4 w = modelMatrix * vec4(p, 1.0);
+                vW = w.xyz;
+                gl_Position = projectionMatrix * viewMatrix * w;
+              }`,
+            fragmentShader: `
+              uniform float uAlpha, uTime, uTop;
+              varying float vS;
+              varying vec3 vN;
+              varying vec3 vW;
+              float h21(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+              void main() {
+                vec3 v = normalize(cameraPosition - vW);
+                vec3 n = normalize(vN);
+                float lit = 0.2 + 0.8 * clamp(dot(n, normalize(vec3(-0.55, 0.75, 0.45))), 0.0, 1.0);
+                float fres = pow(1.0 - abs(dot(n, v)), 2.0);
+                float grain = 0.82 + 0.18 * h21(floor(vW.xz * 260.0 + floor(uTime * 2.0)));
+                float rim = exp(-pow((1.0 - vS) / 0.04, 2.0));
+                // Where the thread lands, the sand is lit by it.
+                float tip = exp(-vS / 0.07) * (1.0 - uTop);
+                vec3 c = mix(vec3(0.18, 0.62, 0.80), vec3(0.78, 0.96, 1.0), 0.2 + 0.55 * fres + 0.4 * tip);
+                vec3 col = c * (0.24 * lit * grain + 0.24 * fres + 0.5 * tip) + vec3(0.85, 1.0, 1.0) * rim * 0.45;
+                gl_FragColor = vec4(col * uAlpha, 0.0);
+              }`,
+            transparent: true,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+            ...GLOW_BLEND,
+          });
+          const m = new THREE.Mesh(g, mat);
+          m.frustumCulled = false;
+          m.renderOrder = -1;
+          return { mesh: m, mat };
+        }
+
+        function updateHeaps(fade: number, now: number) {
+          const show = heapState.show * fade;
+          heapTop.mat.uniforms.uA.value = heapState.topA;
+          heapTop.mat.uniforms.uRw.value = heapState.topRw;
+          heapTop.mat.uniforms.uAlpha.value = heapState.topRw > 0.004 && heapState.topHw < CONE_LEN - 0.002 ? show : 0;
+          heapBot.mat.uniforms.uA.value = heapState.botA;
+          heapBot.mat.uniforms.uRw.value = heapState.botRw;
+          heapBot.mat.uniforms.uAlpha.value = heapState.botA > 0.003 && heapState.botHw < CONE_LEN - 0.004 ? show : 0;
+          heapTop.mat.uniforms.uTime.value = now / 1000;
+          // The thread runs on from the lower neck to the top of the heap.
+          const apex = Math.max(0, Math.min(CONE_LEN, heapState.botA));
+          const len = Math.max(0.001, CONE_LEN - apex);
+          streamLow.scale.y = len;
+          streamLow.position.y = -NECK_Y - len / 2;
+          streamLowMat.opacity = streamOutMat.opacity * 0.85 * heapState.show;
+        }
 
         // Light that adds onto the scene. The canvas is see-through, so alpha
         // follows brightness and the page ground stays visible behind it.
@@ -1173,7 +1464,7 @@ const { rings } = Astro.props;
           premultipliedAlpha: true,
         } as const;
 
-        // The waist: an empty glass bead. Each 3.3 s it fills with the sand
+        // The waist: an empty glass bead. Each 6.7 s it fills with the sand
         // falling from the top bulb, holds a moment full, then bursts: the
         // sand drops on into the bottom bulb and the light leaves the bead.
         const beadShellMat = new THREE.ShaderMaterial({
@@ -1233,12 +1524,14 @@ const { rings } = Astro.props;
               // Swirl: the sand turns inside the bead like a shaken snow globe.
               float r = length(n.xy);
               float a = atan(n.y, n.x) + uTime * 2.2 + r * 3.0;
-              float wave = 0.5 + 0.5 * sin(a * 3.0 + r * 9.0 - uTime * 5.0);
+              float wave = 0.5 + 0.5 * sin(a * 2.0 + r * 5.0 - uTime * 2.0);
               vec2 g = vec2(a * 4.0, r * 7.0 + uTime * 0.8);
               float fleck = step(0.86, h21(floor(g))) * (1.0 - r * 0.6);
-              vec3 core = mix(vec3(0.55, 0.49, 0.96), vec3(0.37, 0.83, 0.95), ndv);
-              core = mix(core, vec3(0.62, 0.9, 0.98), wave * 0.45);
-              core += vec3(0.95) * fleck * 0.55;
+              // The sun: a warm limb, a hot centre, and only a trace of the swirl.
+              vec3 core = mix(vec3(0.95, 0.42, 0.12), vec3(1.0, 0.95, 0.82), pow(ndv, 0.55));
+              core *= 0.92 + 0.08 * h21(floor(n.xy * 26.0 + floor(uTime * 3.0)));
+              core = mix(core, vec3(1.0, 0.8, 0.5), wave * 0.09);
+              core += vec3(1.0, 0.95, 0.85) * fleck * 0.11;
               vec3 o = core * (0.7 + 0.6 * uGlow) * uAlpha;
               gl_FragColor = vec4(o, clamp(max(o.r, max(o.g, o.b)), 0.0, 1.0));
             }`,
@@ -1272,6 +1565,14 @@ const { rings } = Astro.props;
         streamOut.position.y = -(BEAD_R * 0.6 + STREAM_LEN / 2);
         streamOut.renderOrder = 10;
         root.add(streamOut);
+        const streamLowMat = streamMat.clone();
+        const streamLow = new THREE.Mesh(new THREE.CylinderGeometry(0.0024, 0.0024, 1, 8, 1, true), streamLowMat);
+        streamLow.renderOrder = 10;
+        sandGroup.add(streamLow);
+        const heapTop = makeHeapSurface(true);
+        const heapBot = makeHeapSurface(false);
+        sandGroup.add(heapTop.mesh, heapBot.mesh);
+
 
         // The burst. One camera-facing sheet in front of everything: a short
         // white flash with four diffraction spikes, then a nebula shell that
@@ -1351,28 +1652,231 @@ const { rings } = Astro.props;
         nova.visible = false;
         scene.add(nova);
 
+        const novaAt = new THREE.Vector3();
         function placeNova() {
-          // Face the eye and cover more than the whole view at the waist.
+          // Face the eye, centre on the bead (the hourglass may have slid
+          // aside for the menu), and cover more than the whole view.
+          novaAt.set(0, 0, 0).applyMatrix4(root.matrixWorld);
+          nova.position.copy(novaAt);
           nova.quaternion.copy(camera.quaternion);
-          const d = camera.position.length();
+          const d = camera.position.distanceTo(novaAt);
           const h = 2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
           const size = 1.15 * h * Math.max(1, camera.aspect) * 1.25;
           nova.scale.set(size, size, 1);
         }
 
-        // Hourglass clock. One pour is 60 pulses of 3.3 s = 198 s (3 min 18 s),
+        // The orbs. Each is a white core inside a glow in its section colour,
+        // riding a tilted orbit about the waist. The tilt opens the orbits a
+        // little toward the camera, like the plane of an orrery.
+        const ORBIT_TILT = THREE.MathUtils.degToRad(11);
+        const orbitGroup = new THREE.Group();
+        orbitGroup.rotation.x = ORBIT_TILT;
+        root.add(orbitGroup);
+
+        const glowTex = (() => {
+          const c = document.createElement('canvas');
+          c.width = c.height = 128;
+          const g = c.getContext('2d')!;
+          const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+          grd.addColorStop(0, 'rgba(255,255,255,1)');
+          grd.addColorStop(0.18, 'rgba(255,255,255,0.55)');
+          grd.addColorStop(0.45, 'rgba(255,255,255,0.14)');
+          grd.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = grd;
+          g.fillRect(0, 0, 128, 128);
+          const t = new THREE.CanvasTexture(c);
+          t.colorSpace = THREE.SRGBColorSpace;
+          return t;
+        })();
+
+        interface Orb {
+          meta: RingMeta;
+          pivot: import('three').Group;
+          core: import('three').Mesh;
+          glow: import('three').Sprite;
+          glowMat: import('three').SpriteMaterial;
+          track: import('three').LineLoop;
+          trackMat: import('three').LineBasicMaterial;
+          hit: import('three').Mesh;
+          hot: number;
+          prev: [number, number, number] | null;
+        }
+        const ORB_R = 0.0075;
+        const orbs: Orb[] = ringMetas.map((meta) => {
+          const col = new THREE.Color(meta.color);
+          const pivot = new THREE.Group();
+          orbitGroup.add(pivot);
+          const core = new THREE.Mesh(
+            new THREE.SphereGeometry(ORB_R, 20, 14),
+            new THREE.MeshBasicMaterial({ color: col.clone().lerp(new THREE.Color('#ffffff'), 0.3), transparent: true, toneMapped: false }),
+          );
+          pivot.add(core);
+          const glowMat = new THREE.SpriteMaterial({
+            map: glowTex,
+            color: col.clone().multiplyScalar(0.8),
+            transparent: true,
+            depthWrite: false,
+            toneMapped: false,
+            ...GLOW_BLEND,
+          });
+          const glow = new THREE.Sprite(glowMat);
+          glow.scale.setScalar(ORB_R * 6);
+          pivot.add(glow);
+          const pts: import('three').Vector3[] = [];
+          for (let i = 0; i < 160; i++) {
+            const a = (i / 160) * Math.PI * 2;
+            pts.push(new THREE.Vector3(Math.cos(a) * meta.r, 0, Math.sin(a) * meta.r));
+          }
+          const trackMat = new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.1, depthWrite: false, ...GLOW_BLEND });
+          const track = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), trackMat);
+          orbitGroup.add(track);
+          const hit = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), hitMat);
+          hit.userData.ringIdx = meta.idx;
+          pivot.add(hit);
+          hitMeshes.push(hit);
+          return { meta, pivot, core, glow, glowMat, track, trackMat, hit, hot: 0, prev: null };
+        });
+        // The bead is the sun: tapping it opens the menu.
+        const beadHit = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), hitMat);
+        beadHit.userData.ringIdx = -2;
+        root.add(beadHit);
+        hitMeshes.unshift(beadHit);
+        // The sun's corona: a camera-facing sheet around the bead. Rays of
+        // slow turbulent light leave the limb, a tight bloom hugs it, and
+        // both swell as the bead fills.
+        const CORONA_HALF = BEAD_R * 6;
+        const coronaMat = new THREE.ShaderMaterial({
+          uniforms: {
+            uTime: { value: 0 },
+            uFill: { value: 0 },
+            uGlow: { value: 0 },
+            uAlpha: { value: 1 },
+            uDisc: { value: 0.168 },
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }`,
+          fragmentShader: `
+            uniform float uTime;
+            uniform float uFill;
+            uniform float uGlow;
+            uniform float uAlpha;
+            uniform float uDisc;
+            varying vec2 vUv;
+            float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+            float noise(vec2 p) {
+              vec2 i = floor(p);
+              vec2 f = fract(p);
+              vec2 u = f * f * (3.0 - 2.0 * f);
+              return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+                         mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+            }
+            float fbm(vec2 p) {
+              float v = 0.0;
+              float a = 0.5;
+              for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.07 + 7.3; a *= 0.5; }
+              return v;
+            }
+            void main() {
+              vec2 p = (vUv - 0.5) * 2.0;
+              float r = length(p);
+              float ang = atan(p.y, p.x);
+              // Seamless angle: sample noise on a circle.
+              vec2 ring = vec2(cos(ang), sin(ang));
+              float d = max(r - uDisc, 0.0);
+              float n1 = fbm(ring * 2.2 + vec2(0.0, d * 5.0 - uTime * 0.22));
+              float n2 = fbm(ring * 5.5 + vec2(3.1, d * 9.0 - uTime * 0.41));
+              float rays = 0.45 + 0.55 * n1 + 0.3 * n2 * n2;
+              float reach = 0.35 + 0.45 * uFill + 0.25 * uGlow;
+              float halo = exp(-d / (0.2 * reach)) * rays;
+              float bloom = exp(-d / 0.05);
+              float outer = exp(-d / (0.45 * reach)) * 0.22;
+              vec3 hot = vec3(1.0, 0.9, 0.7);
+              vec3 warm = vec3(1.0, 0.5, 0.16);
+              vec3 col = mix(warm, hot, exp(-d / 0.08));
+              float inside = 1.0 - smoothstep(uDisc * 0.92, uDisc, r);
+              vec3 c = col * (halo * 0.95 + bloom * 1.1 + outer) * (1.0 - 0.75 * inside);
+              c *= (1.0 - smoothstep(0.62, 1.0, r)) * uAlpha * (0.45 + 0.75 * uFill + 0.4 * uGlow);
+              gl_FragColor = vec4(c, clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0));
+            }`,
+          transparent: true,
+          depthWrite: false,
+          depthTest: false,
+          ...GLOW_BLEND,
+        });
+        const corona = new THREE.Mesh(new THREE.PlaneGeometry(CORONA_HALF * 2, CORONA_HALF * 2), coronaMat);
+        corona.renderOrder = 13;
+        corona.frustumCulled = false;
+        root.add(corona);
+
+        // Hourglass clock. One pour is 18 pulses of 6.7 s = 120.6 s,
         // then the glass turns over in 1.8 s and pours again. Within each
         // pulse the bead fills, holds full, then bursts at the next mark.
         // The top bulb drains evenly; the bottom bulb takes each bead whole.
-        const PULSE_MS = 3300;
-        const POURS = 60;
+        // Golden timing. The sun bursts every 6.7 s. A pour is 18 bursts:
+        // 18 is the Lucas number L6, the whole number nearest phi^6 (17.944),
+        // so pour / burst = 18 is phi^6 to within 0.3% and a pour still ends
+        // exactly on a burst. Pour = 120.6 s. The opening pour is the burst
+        // divided by phi^2: 6.7 / 2.618 = 2.56 s.
+        const PHI = (1 + Math.sqrt(5)) / 2;
+        const PULSE_MS = 6700;
+        const POURS = 18;
         const POUR_MS = PULSE_MS * POURS;
         const FLIP_MS = 1800;
         const FILL_FROM = 0.04;
         let pourStart = performance.now();
         let flipStart = -1;
+        // Hand turn of the glass: drag or flick it, a spring brings it upright.
+        const spin = {
+          active: false,
+          dragging: false,
+          moved: false,
+          pid: -1,
+          theta: 0,
+          omega: 0,
+          target: 0,
+          lastA: 0,
+          lastT: 0,
+          sx: 0,
+          sy: 0,
+          freezeAt: 0,
+          tFrozen: 0,
+          lastFlip: -1e9,
+        };
         let novaStart = -1;
         let lastBurstIdx = 0;
+
+        // First visit in a session: the sand runs fast, fills the bead in
+        // under two seconds, and the bead bursts. The orbs come out of that
+        // burst. Later visits start with the orbs already turning.
+        const INTRO_MS = Math.round(PULSE_MS / (PHI * PHI));
+        const BORN_MS = 1500;
+        const BANG_KEY = 'xb-bang-seen';
+        let seen = false;
+        try {
+          seen = sessionStorage.getItem(BANG_KEY) === '1';
+        } catch {
+          /* storage off */
+        }
+        // Levels as fractions of cone height. The full top bulb drains from
+        // its wide end down to the apex; the bottom bulb fills from its wide
+        // base. Volume is kept: a cone's volume goes with height cubed.
+        // Sand levels. t is the share of the sand that has run down. Each
+        // level is where the sand meets the glass wall, as a fraction of the
+        // cone; the shape inside comes from the heap tables above.
+        const topLevel = (t: number) => {
+          setTopSand(1 - Math.max(0, Math.min(1, t)));
+          return heapState.topHw / CONE_LEN;
+        };
+        const botLevel = (t: number) => {
+          setBotSand(Math.max(0, Math.min(1, t)));
+          return heapState.botHw / CONE_LEN;
+        };
+        let introStart = !reducedMotion && !seen ? performance.now() : -1;
+        let bornAt = introStart >= 0 ? -1 : performance.now() - BORN_MS;
 
         function easeInOutCubic(t: number) {
           const x = Math.max(0, Math.min(1, t));
@@ -1380,14 +1884,24 @@ const { rings } = Astro.props;
         }
         const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
-        function setBead(fill: number, glow: number, fade: number) {
+        let lastBeadFill = 0;
+        let sunHot = 0;
+        function setBead(fill: number, glowIn: number, fade: number) {
           const f = clamp01(fill);
+          lastBeadFill = f;
+          const glow = Math.min(1, glowIn + sunHot * 0.35);
           beadSand.visible = f > 0.002;
           beadSand.scale.setScalar(Math.max(0.001, Math.cbrt(f)));
           beadSandMat.uniforms.uAlpha.value = fade;
           beadSandMat.uniforms.uGlow.value = glow;
           beadShellMat.uniforms.uAlpha.value = fade;
           beadShellMat.uniforms.uFull.value = f;
+          corona.quaternion.copy(camera.quaternion);
+          coronaMat.uniforms.uFill.value = f;
+          coronaMat.uniforms.uGlow.value = glow;
+          coronaMat.uniforms.uAlpha.value = fade;
+          coronaMat.uniforms.uTime.value = performance.now() / 1000;
+          coronaMat.uniforms.uDisc.value = (BEAD_R * 0.84 * Math.cbrt(f)) / CORONA_HALF;
         }
 
         function updateNova(now: number, fade: number) {
@@ -1417,12 +1931,58 @@ const { rings } = Astro.props;
           if (reducedMotion) {
             // Still frame: half poured, the bead half full, no burst, no turn.
             const t = 0.5;
-            top.uLevel.value = Math.sqrt(1 - t);
-            bottom.uLevel.value = 1 - Math.sqrt(1 - t);
+            top.uLevel.value = topLevel(t);
+            bottom.uLevel.value = botLevel(t);
             setBead(0.5, 0.2, fade);
             streamMat.opacity = 0;
             streamOutMat.opacity = 0;
             nova.visible = false;
+            return;
+          }
+
+          if (introStart >= 0) {
+            const f = (now - introStart) / INTRO_MS;
+            if (f < 1) {
+              // The whole top bulb runs through the bead into the bottom one.
+              const pour = easeInOutCubic(f);
+              top.uLevel.value = topLevel(pour);
+              bottom.uLevel.value = botLevel(easeInOutCubic(Math.max(0, (f - 0.05) / 0.95)));
+              setBead(Math.min(1, f * 5), 0.25 + 0.6 * f * f, fade);
+              beadSandMat.uniforms.uTime.value = now / 1000;
+              streamMat.opacity = 0.7 * fade;
+              streamOutMat.opacity = 0.6 * fade;
+              updateNova(now, fade);
+              return;
+            }
+            // The big bang, then the glass turns over and the clock starts.
+            introStart = -1;
+            bornAt = now;
+            novaStart = now;
+            novaMat.uniforms.uSeed.value = Math.random() * 40;
+            flipStart = now;
+            pourStart = now;
+            lastBurstIdx = 0;
+            try {
+              sessionStorage.setItem(BANG_KEY, '1');
+            } catch {
+              /* storage off */
+            }
+          }
+
+          if (spin.active) {
+            // Turned by hand. The glass is the same after a half turn, so show
+            // the angle within a quarter turn of upright and swap the bulbs'
+            // sand each time it passes level.
+            const k = Math.round(spin.theta / Math.PI);
+            const odd = k % 2 !== 0;
+            sandGroup.rotation.z = spin.theta - k * Math.PI;
+            const tv = odd ? 1 - spin.tFrozen : spin.tFrozen;
+            top.uLevel.value = topLevel(tv);
+            bottom.uLevel.value = botLevel(tv);
+            setBead(lastBeadFill, 0.25, fade);
+            streamMat.opacity = 0;
+            streamOutMat.opacity = 0;
+            updateNova(now, fade);
             return;
           }
 
@@ -1439,7 +1999,7 @@ const { rings } = Astro.props;
             } else {
               sandGroup.rotation.z = Math.PI * easeInOutCubic(f);
               top.uLevel.value = 0;
-              bottom.uLevel.value = 1;
+              bottom.uLevel.value = botLevel(1);
               setBead(0, 0, fade);
               streamMat.opacity = 0;
               streamOutMat.opacity = 0;
@@ -1461,17 +2021,18 @@ const { rings } = Astro.props;
           }
 
           const t = Math.min(1, elapsed / POUR_MS);
-          top.uLevel.value = Math.sqrt(1 - t);
-          const drop = n >= 1 ? easeInOutCubic(since / 420) : 1;
-          const tb = n >= 1 ? Math.min(1, (n - 1 + drop) / POURS) : 0;
-          bottom.uLevel.value = 1 - Math.sqrt(1 - tb);
+          top.uLevel.value = topLevel(t);
+          // The bottom bulb fills continuously, a little behind the top
+          // bulb's drain: the sand is always on its way down, never in steps.
+          const tb = clamp01((elapsed - 400) / (POUR_MS - 400));
+          bottom.uLevel.value = botLevel(tb);
 
           if (n >= POURS) {
             setBead(0, 0, fade);
             streamMat.opacity = 0;
             streamOutMat.opacity = 0;
             updateNova(now, fade);
-            if (since > 900) flipStart = now;
+            if (since > (now - spin.lastFlip < 6000 ? 2600 : 900)) flipStart = now;
             return;
           }
 
@@ -1484,7 +2045,7 @@ const { rings } = Astro.props;
           setBead(fill, Math.min(1, emptying + filling * filling * 0.6), fade);
           beadSandMat.uniforms.uTime.value = now / 1000;
           streamMat.opacity = 0.55 * fade;
-          streamOutMat.opacity = n >= 1 && since < 360 ? 0.6 * (1 - since / 360) * fade : 0;
+          streamOutMat.opacity = (0.4 + (n >= 1 && since < 360 ? 0.3 * (1 - since / 360) : 0)) * fade;
           updateNova(now, fade);
         }
 
@@ -1529,27 +2090,57 @@ const { rings } = Astro.props;
           ndc.y = -((clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1;
           raycaster.setFromCamera(ndc, camera);
           const hits = raycaster.intersectObjects(hitMeshes, false);
+          // The bead wins over an orb passing in front of it.
+          if (hits.some((h) => h.object.userData.ringIdx === -2)) return -2;
           return hits.length > 0 ? (hits[0].object.userData.ringIdx as number) : -1;
         }
 
-        // Desktop hover reveals compact indicator + dashed leader line
-        canvas.addEventListener('pointermove', (e) => {
-          if (e.pointerType === 'touch') return;
+        // Hover: the orb under the cursor slows and carries a small tag.
+        // Picked on every move and a few times a second while the cursor
+        // rests, so an orb drifting under a still cursor lights too.
+        const mouse = { x: 0, y: 0, in: false };
+        let sunHover = false;
+        function hoverAt(x: number, y: number) {
           if (activeRingIdx !== -1 || isTransitioning) {
-            canvas.style.cursor = 'default';
+            canvas!.style.cursor = 'default';
+            sunHover = false;
             return;
           }
-          const idx = pickRingAt(e.clientX, e.clientY);
-          if (idx >= 0) {
-            canvas.style.cursor = 'pointer';
+          let idx = pickRingAt(x, y);
+          // Stay on the hovered orb while the cursor is near it.
+          if (idx === -1 && hoveredIdx >= 0 && orbScr[hoveredIdx]) {
+            const rect = canvas!.getBoundingClientRect();
+            const o = orbScr[hoveredIdx];
+            if (Math.hypot(x - rect.left - o.x, y - rect.top - o.y) < 38) idx = hoveredIdx;
+          }
+          sunHover = idx === -2 && !menuOpen;
+          if (idx === -2) {
+            canvas!.style.cursor = 'pointer';
+            if (hoveredIdx >= 0) scheduleHoverClear();
+          } else if (idx >= 0) {
+            canvas!.style.cursor = 'pointer';
             setHoverIdx(idx);
           } else {
-            canvas.style.cursor = 'default';
+            canvas!.style.cursor = !menuOpen && onGlass(x, y) ? 'grab' : 'default';
             if (hoveredIdx >= 0) scheduleHoverClear();
           }
+        }
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (spin.pid === e.pointerId) {
+            dragMove(e);
+            return;
+          }
+          if (e.pointerType === 'touch') return;
+          mouse.x = e.clientX;
+          mouse.y = e.clientY;
+          mouse.in = true;
+          hoverAt(e.clientX, e.clientY);
         });
 
         canvas.addEventListener('pointerleave', () => {
+          mouse.in = false;
+          sunHover = false;
           canvas.style.cursor = 'default';
           if (activeRingIdx === -1 && hoveredIdx >= 0) scheduleHoverClear();
         });
@@ -1560,8 +2151,19 @@ const { rings } = Astro.props;
         // - Touch second tap on same ring (or tap the caption) -> animate into full-circle lens page
         // - Touch tap on empty canvas -> dismiss indicator
         canvas.addEventListener('pointerup', (e) => {
-          if (activeRingIdx !== -1 || isTransitioning) return;
+          if (spin.moved || activeRingIdx !== -1 || isTransitioning) return;
           const idx = pickRingAt(e.clientX, e.clientY);
+
+          // The bead opens the menu on click, below, so the same tap cannot
+          // land on a menu item that appears under the finger.
+          if (idx === -2) return;
+          if (idx === -1 && menuOpen) {
+            setMenu(false);
+            touchSelectedIdx = -1;
+            hoveredIdx = -1;
+            updateIndicatorUI(-1, false);
+            return;
+          }
 
           if (e.pointerType === 'touch') {
             if (idx >= 0) {
@@ -1594,6 +2196,131 @@ const { rings } = Astro.props;
           }
         });
 
+        canvas.addEventListener('click', (e) => {
+          if (spin.moved || activeRingIdx !== -1 || isTransitioning) return;
+          if (pickRingAt(e.clientX, e.clientY) !== -2) return;
+          setMenu(!menuOpen);
+          playKey();
+        });
+
+        // ---- Turn the glass by hand ----
+        // The glass on screen: from the waist out to the rims, wider toward
+        // the rims like the cones.
+        const sTopRim = { x: 0, y: 0 };
+        function onGlass(x: number, y: number) {
+          const rect = canvas!.getBoundingClientRect();
+          const dx = x - rect.left - sWaist.x;
+          const dy = y - rect.top - sWaist.y;
+          const H = Math.max(8, Math.abs(sTopRim.y - sWaist.y));
+          if (Math.abs(dy) > H + 14) return false;
+          const half = Math.abs(sB.x - sWaist.x);
+          return Math.abs(dx) <= half * (0.12 + 0.88 * Math.min(1, Math.abs(dy) / H)) + 22;
+        }
+        function angleAt(x: number, y: number) {
+          const rect = canvas!.getBoundingClientRect();
+          return Math.atan2(-(y - rect.top - sWaist.y), x - rect.left - sWaist.x);
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+          spin.moved = false;
+          if (activeRingIdx !== -1 || isTransitioning || menuOpen || reducedMotion) return;
+          if (introStart >= 0 || flipStart >= 0) return;
+          if (pickRingAt(e.clientX, e.clientY) !== -1) return;
+          if (!onGlass(e.clientX, e.clientY)) return;
+          spin.pid = e.pointerId;
+          spin.sx = e.clientX;
+          spin.sy = e.clientY;
+          spin.lastA = angleAt(e.clientX, e.clientY);
+          spin.lastT = performance.now();
+          try {
+            canvas.setPointerCapture(e.pointerId);
+          } catch {
+            /* capture refused */
+          }
+        });
+
+        function dragMove(e: PointerEvent) {
+          const now = performance.now();
+          if (!spin.moved) {
+            if (Math.hypot(e.clientX - spin.sx, e.clientY - spin.sy) < 6) return;
+            spin.moved = true;
+            if (!spin.active) {
+              spin.active = true;
+              spin.theta = 0;
+              spin.freezeAt = now;
+              spin.tFrozen = clamp01((now - pourStart) / POUR_MS);
+            }
+            spin.dragging = true;
+            canvas!.style.cursor = 'grabbing';
+            hoveredIdx = -1;
+            touchSelectedIdx = -1;
+            sunHover = false;
+          }
+          const a = angleAt(e.clientX, e.clientY);
+          let da = a - spin.lastA;
+          if (da > Math.PI) da -= Math.PI * 2;
+          if (da < -Math.PI) da += Math.PI * 2;
+          const rect = canvas!.getBoundingClientRect();
+          const rad = Math.hypot(e.clientX - rect.left - sWaist.x, e.clientY - rect.top - sWaist.y);
+          if (rad < 24) da = 0;
+          spin.lastA = a;
+          const dts = Math.max(0.008, (now - spin.lastT) / 1000);
+          spin.lastT = now;
+          spin.theta += da;
+          spin.omega = spin.omega * 0.6 + (da / dts) * 0.4;
+        }
+
+        function dragEnd(e: PointerEvent) {
+          if (spin.pid !== e.pointerId) return;
+          spin.pid = -1;
+          try {
+            canvas!.releasePointerCapture(e.pointerId);
+          } catch {
+            /* already released */
+          }
+          if (!spin.moved) return;
+          spin.dragging = false;
+          // A flick carries on: aim at the upright the spin would reach.
+          if (performance.now() - spin.lastT > 90) spin.omega = 0;
+          const w = Math.max(-14, Math.min(14, spin.omega));
+          spin.omega = w;
+          spin.target = Math.PI * Math.round((spin.theta + w * 0.3) / Math.PI);
+          canvas!.style.cursor = 'grab';
+        }
+        canvas.addEventListener('pointerup', dragEnd);
+        canvas.addEventListener('pointercancel', dragEnd);
+
+        function stepSpin(dt: number) {
+          if (!spin.active || spin.dragging) return;
+          const K = 34;
+          const C = 2 * Math.sqrt(K) * 0.5;
+          const steps = 4;
+          const h = dt / steps;
+          for (let i = 0; i < steps; i++) {
+            spin.omega += (K * (spin.target - spin.theta) - C * spin.omega) * h;
+            spin.theta += spin.omega * h;
+          }
+          if (Math.abs(spin.target - spin.theta) < 0.01 && Math.abs(spin.omega) < 0.12) {
+            const now = performance.now();
+            const odd = Math.round(spin.target / Math.PI) % 2 !== 0;
+            spin.active = false;
+            spin.theta = 0;
+            spin.omega = 0;
+            sandGroup.rotation.z = 0;
+            if (odd) {
+              // Turned over: the sand that had run down is now on top.
+              const t2 = 1 - spin.tFrozen;
+              pourStart = now - t2 * POUR_MS;
+              lastBurstIdx = Math.min(POURS, Math.floor((t2 * POUR_MS) / PULSE_MS));
+              spin.lastFlip = now;
+              strike(CHIME_F0 * 3, 0.24, true, 0);
+              strike(CHIME_F0 * 4.5, 0.14, true, 0);
+            } else {
+              pourStart += now - spin.freezeAt;
+            }
+          }
+        }
+
         // Project a ring's center into viewport px for circular lens origin
         const tmpVec = new THREE.Vector3();
         function updateLensOrigin(meta: RingMeta) {
@@ -1613,6 +2340,245 @@ const { rings } = Astro.props;
         function easeOutQuart(t: number) {
           const x = Math.max(0, Math.min(1, t));
           return 1 - Math.pow(1 - x, 4);
+        }
+
+        // ---- Stepped half circle menu ----
+        const menuEl = document.getElementById('xb-orbit-menu');
+        const arcsEl = document.getElementById('xb-orbit-arcs');
+        const menuItems = [...document.querySelectorAll<HTMLButtonElement>('[data-menu-idx]')];
+        let menuOpen = false;
+        let menuE = 0;
+        const menuTargets: { x: number; y: number }[] = ringMetas.map(() => ({ x: 0, y: 0 }));
+        let menuLayoutKey = '';
+
+        function setMenu(open: boolean) {
+          if (menuOpen === open) return;
+          menuOpen = open;
+          menuEl?.classList.toggle('is-open', open);
+          menuEl?.setAttribute('aria-hidden', String(!open));
+          menuItems.forEach((b) => (b.tabIndex = open ? 0 : -1));
+          if (!open) {
+            touchSelectedIdx = -1;
+            hoveredIdx = -1;
+            updateIndicatorUI(-1, false);
+          }
+        }
+
+        function layoutMenu(waistY: number) {
+          const W = canvas!.clientWidth;
+          const H = canvas!.clientHeight;
+          const key = `${W}x${H}x${Math.round(waistY)}`;
+          if (key === menuLayoutKey) return;
+          menuLayoutKey = key;
+          const narrow = W < 620;
+          const fR = Math.min(H * 0.42, W * (narrow ? 0.62 : 0.34));
+          const fx = W + 8;
+          const fy = waistY;
+          const gap = fR * 0.16;
+          let svg = '';
+          const arc = (r: number) => `M ${fx} ${fy - r} A ${r} ${r} 0 0 0 ${fx} ${fy + r}`;
+          svg += `<path d="${arc(fR * 1.06)}" fill="none" stroke="rgba(139,124,246,0.75)" stroke-width="1.3"/>`;
+          ringMetas.forEach((m, i) => {
+            const r = fR * (0.36 + i * 0.115);
+            const dy = Math.max(-r * 0.97, Math.min(r * 0.97, (i - 2.5) * gap));
+            menuTargets[i] = { x: fx - Math.sqrt(r * r - dy * dy), y: fy + dy };
+            svg += `<path d="${arc(r)}" fill="none" stroke="${m.color}" stroke-opacity="0.32" stroke-width="1"/>`;
+            const b = menuItems[i];
+            if (b) {
+              b.style.left = `${menuTargets[i].x - 14}px`;
+              b.style.top = `${menuTargets[i].y}px`;
+            }
+          });
+          if (arcsEl) arcsEl.innerHTML = svg;
+        }
+
+        menuItems.forEach((b) => {
+          const i = Number(b.dataset.menuIdx);
+          b.addEventListener('pointerenter', () => {
+            setHoverIdx(i);
+            strike(ringMetas[i].freq, 0.22, true, 0.6);
+          });
+          b.addEventListener('pointerleave', () => scheduleHoverClear());
+          b.addEventListener('focus', () => setHoverIdx(i));
+          b.addEventListener('click', () => {
+            const m = ringMetas[i];
+            if (!m) return;
+            setMenu(false);
+            updateLensOrigin(m);
+            showLensPane(m.id, true, false);
+          });
+        });
+
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && menuOpen && activeRingIdx === -1) setMenu(false);
+        });
+
+        // ---- Orbits, birth, chimes ----
+        const CYCLE_S = POUR_MS / 1000;
+        const STRING_MUL = [5 / 4, 1, 3 / 2];
+        let orbitSec = 0;
+        let orbitRate = 1;
+        const orbScr = ringMetas.map(() => ({ x: 0, y: 0 }));
+        let lastCycle = 0;
+        let stringGlow = 0;
+        const v3 = new THREE.Vector3();
+        const v3b = new THREE.Vector3();
+        const waistW = new THREE.Vector3();
+        const camDir = new THREE.Vector3();
+        const plane = new THREE.Plane();
+        const ndc2 = new THREE.Vector2();
+
+        function toScreen(v: import('three').Vector3, out: { x: number; y: number }) {
+          v3b.copy(v).project(camera);
+          out.x = (v3b.x * 0.5 + 0.5) * canvas!.clientWidth;
+          out.y = (-v3b.y * 0.5 + 0.5) * canvas!.clientHeight;
+        }
+
+        const sWaist = { x: 0, y: 0 };
+        const sA = { x: 0, y: 0 };
+        const sB = { x: 0, y: 0 };
+        const sOrb = { x: 0, y: 0 };
+
+        function menuShiftWorld() {
+          const W = Math.max(canvas!.clientWidth, 1);
+          const d = camera.position.length();
+          const worldW = 2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+          return worldW * (W < 620 ? 0.2 : 0.1);
+        }
+
+        function updateOrbs(now: number, dt: number, p: number, focusIdx: number) {
+          const born = bornAt < 0 ? 0 : clamp01((now - bornAt) / BORN_MS);
+          const be = 1 - Math.pow(1 - born, 3);
+          const slow = focusIdx >= 0 && camMode === 'rest' && menuE < 0.02;
+          orbitRate += ((slow ? 0.05 : 1) - orbitRate) * (1 - Math.exp(-6 * dt));
+          if (bornAt >= 0 && !reducedMotion) orbitSec += dt * orbitRate;
+          const me = easeInOutCubic(menuE);
+
+          root.updateMatrixWorld();
+          waistW.set(0, 0, 0).applyMatrix4(root.matrixWorld);
+          toScreen(waistW, sWaist);
+          layoutMenu(sWaist.y);
+          // Slope of the X on screen, from the cone wall.
+          v3.set(NECK_R, NECK_Y, 0).applyMatrix4(root.matrixWorld);
+          toScreen(v3, sA);
+          v3.set(RIM_R, RIM_Y, 0).applyMatrix4(root.matrixWorld);
+          toScreen(v3, sB);
+          v3.set(0, RIM_Y, 0).applyMatrix4(root.matrixWorld);
+          toScreen(v3, sTopRim);
+          const m = Math.abs((sB.y - sA.y) / Math.max(1e-3, sB.x - sA.x));
+          const camDist = waistW.distanceTo(camera.position);
+          camera.getWorldDirection(camDir);
+          plane.setFromNormalAndCoplanarPoint(camDir, waistW);
+          const tracking = be >= 1 && me < 0.02 && camMode === 'rest' && !reducedMotion;
+          const beat = ((now - pourStart) % PULSE_MS) / PULSE_MS;
+          const breath = 1 + 0.07 * Math.exp(-beat * 6);
+
+          const cycle = Math.floor(orbitSec / CYCLE_S);
+          if (cycle > lastCycle) {
+            lastCycle = cycle;
+            if (tracking) orbs.forEach((o, i) => strike(o.meta.freq, 0.12, true, (i - 2.5) / 3));
+          }
+
+          orbs.forEach((o, i) => {
+            const a =
+              (Math.PI * 2 * o.meta.turns * orbitSec) / CYCLE_S +
+              i * 2.39996 +
+              (1 - be) * -3.2;
+            const r = o.meta.r * be;
+            o.pivot.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+            if (me > 0.001) {
+              const t = menuTargets[i];
+              ndc2.set((t.x / Math.max(canvas!.clientWidth, 1)) * 2 - 1, -(t.y / Math.max(canvas!.clientHeight, 1)) * 2 + 1);
+              raycaster.setFromCamera(ndc2, camera);
+              if (raycaster.ray.intersectPlane(plane, v3)) {
+                orbitGroup.worldToLocal(v3);
+                o.pivot.position.lerp(v3, me);
+              }
+            }
+            const visible = bornAt >= 0;
+            o.pivot.visible = visible;
+            const isFocus = camMode !== 'rest' ? i === focusRingIdx : i === focusIdx;
+            o.hot += ((isFocus ? 1 : 0) - o.hot) * (1 - Math.exp(-10 * dt));
+            const sc = Math.max(0.001, be);
+            o.core.scale.setScalar(sc * (1 + 0.35 * o.hot));
+            o.glow.scale.setScalar(ORB_R * 6 * sc * (1 + 0.9 * o.hot) * breath);
+            const lensFade = isFocus ? 1 : Math.max(0, 1 - p * 2.2);
+            o.glowMat.opacity = lensFade;
+            // In the menu the orbs sit on a plane through the waist; keep them
+            // in front of the glass there.
+            o.glowMat.depthTest = me < 0.5;
+            (o.core.material as import('three').MeshBasicMaterial).depthTest = me < 0.5;
+            (o.core.material as import('three').MeshBasicMaterial).opacity = lensFade;
+            o.trackMat.opacity = visible ? (0.1 * be * (1 - me) + (isFocus ? 0.9 * p : 0)) * (isFocus ? 1 : 1 - p) : 0;
+
+            // Chimes: crossing a stroke of the X or the centre axis, on screen.
+            o.pivot.getWorldPosition(v3);
+            toScreen(v3, sOrb);
+            orbScr[i].x = sOrb.x;
+            orbScr[i].y = sOrb.y;
+            const dx = sOrb.x - sWaist.x;
+            const dy = sOrb.y - sWaist.y;
+            const sides: [number, number, number] = [dy - m * dx, dx, dy + m * dx];
+            if (tracking && o.prev) {
+              const front = v3.distanceTo(camera.position) < camDist;
+              for (let j = 0; j < 3; j++) {
+                if (Math.sign(sides[j]) !== Math.sign(o.prev[j]) && sides[j] !== 0) {
+                  stringGlow = Math.max(stringGlow, front ? 1 : 0.5);
+                  o.hot = Math.max(o.hot, front ? 0.5 : 0.25);
+                  strike(o.meta.freq * STRING_MUL[j], front ? 0.2 : 0.09, front, dx / Math.max(1, canvas!.clientWidth / 2));
+                }
+              }
+            }
+            o.prev = tracking ? sides : null;
+          });
+        }
+
+        // The hover tag rides beside its orb, or beside the sun.
+        let tagKey = '';
+        let pickTick = 0;
+        function updateTag() {
+          if (!focusBtn) return;
+          const idx = getVisualFocusIdx();
+          let key = '';
+          let pos: { x: number; y: number } | null = null;
+          if (camMode === 'rest' && activeRingIdx === -1 && menuE < 0.35 && !spin.active) {
+            if (idx >= 0 && ringMetas[idx]) {
+              key = `r${idx}${tagTouch ? 't' : ''}`;
+              pos = orbScr[idx];
+            } else if (sunHover) {
+              key = 'sun';
+              pos = sWaist;
+            }
+          }
+          if (key !== tagKey) {
+            tagKey = key;
+            if (key.startsWith('r')) {
+              const m = ringMetas[idx];
+              if (focusNum) focusNum.textContent = m.num;
+              if (focusLabel) focusLabel.textContent = m.label;
+              if (focusSub) focusSub.textContent = m.sub;
+              if (focusCta) focusCta.textContent = tagTouch ? 'Tap to open' : 'Open';
+              focusBtn.dataset.activeRing = m.id;
+            } else if (key === 'sun') {
+              if (focusNum) focusNum.textContent = '';
+              if (focusLabel) focusLabel.textContent = 'The whole system';
+              if (focusSub) focusSub.textContent = 'All six destinations in one view.';
+              if (focusCta) focusCta.textContent = 'Click the sun';
+              delete focusBtn.dataset.activeRing;
+            } else {
+              delete focusBtn.dataset.activeRing;
+            }
+            focusBtn.classList.toggle('is-visible', key !== '');
+            focusBtn.classList.toggle('is-touch', key.endsWith('t'));
+            focusBtn.setAttribute('aria-hidden', String(key === ''));
+            focusBtn.tabIndex = key.endsWith('t') ? 0 : -1;
+          }
+          if (pos) {
+            const W = canvas!.clientWidth;
+            focusBtn.classList.toggle('is-flip', pos.x > W - Math.min(320, W * 0.55));
+            focusBtn.style.setProperty('--tx', `${Math.round(pos.x + (key === 'sun' ? 10 : 0))}px`);
+            focusBtn.style.setProperty('--ty', `${Math.round(pos.y)}px`);
+          }
         }
 
         const camTarget = new THREE.Vector3();
@@ -1654,7 +2620,13 @@ const { rings } = Astro.props;
           camTarget.set(0, ty, 0);
           camera.lookAt(camTarget);
 
+          menuE = reducedMotion ? (menuOpen ? 1 : 0) : menuE + ((menuOpen ? 1 : 0) - menuE) * (1 - Math.exp(-5 * dt));
+          root.position.x = -easeInOutCubic(menuE) * menuShiftWorld() * (1 - p);
+
           const focusIdx = getVisualFocusIdx();
+          if (mouse.in && !spin.dragging && ++pickTick % 4 === 0) hoverAt(mouse.x, mouse.y);
+          sunHot += ((sunHover ? 1 : 0) - sunHot) * (1 - Math.exp(-8 * dt));
+          stepSpin(dt);
 
           // Smooth spectral light cascade
           if (!reducedMotion) {
@@ -1663,21 +2635,20 @@ const { rings } = Astro.props;
           }
 
           const k = 1 - Math.exp(-8.5 * dt);
-          ringUniforms.forEach((u, i) => {
-            u.uPhase.value = lightPhase;
-            const isFocus = (camMode !== 'rest') ? i === focusRingIdx : i === focusIdx;
-            const hasHover = camMode === 'rest' && focusIdx >= 0;
-            const targetHov = isFocus ? 1 : 0;
-            const targetDim = hasHover && !isFocus ? 1 : 0;
-            u.uHover.value += (targetHov - u.uHover.value) * k;
-            u.uDim.value += (targetDim - u.uDim.value) * k;
-
-            // Fade non-selected rings during full-circle lens zoom so only the clicked ring opens as the lens
-            const mat = ringMeshes[i].material as import('three').MeshPhysicalMaterial;
-            mat.opacity = i === focusRingIdx ? 1 : Math.max(0, 1 - p * 2.2);
+          stringGlow *= Math.exp(-dt * 4);
+          frameParts.forEach((fp) => {
+            fp.u.uPhase.value = lightPhase;
+            const targetHov = fp.cone ? stringGlow * 0.7 : 0;
+            const targetDim = Math.max(camMode === 'rest' && focusIdx >= 0 ? 0.22 : 0, menuE * 0.5);
+            fp.u.uHover.value += (targetHov - fp.u.uHover.value) * (fp.cone ? 1 - Math.exp(-14 * dt) : k);
+            fp.u.uDim.value += (targetDim - fp.u.uDim.value) * k;
+            (fp.mesh.material as import('three').MeshPhysicalMaterial).opacity = Math.max(0, 1 - p * 2.2);
           });
 
+          updateOrbs(now, dt, p, focusIdx);
           updateHourglass(now, Math.max(0, 1 - p * 2.4));
+          updateHeaps(Math.max(0, 1 - p * 2.4), now);
+          updateTag();
           renderer.render(scene, camera);
         }
 
