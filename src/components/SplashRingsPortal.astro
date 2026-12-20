@@ -679,6 +679,8 @@ const { rings } = Astro.props;
 <script>
   import { playKey, playLatch, setTelemetryStatus } from '@/lib/kinetic';
   import { strike, toggleSound } from '@/lib/spheres-audio';
+  import { SandGlass } from '@/lib/hourglass-sand';
+  import { createGlowPass } from '@/lib/glow-pass';
 
   const portal = document.getElementById('xb-splash-portal');
   const stageEl = document.getElementById('xb-splash-stage');
@@ -1031,6 +1033,10 @@ const { rings } = Astro.props;
         renderer.toneMappingExposure = 1.22;
 
         const scene = new THREE.Scene();
+        // Things that give off light are also drawn on this layer, for the glow.
+        const GLOW_LAYER = 1;
+        const glowPass = createGlowPass(THREE, renderer);
+        glowPass.strength = 0.9;
 
         const pmrem = new THREE.PMREMGenerator(renderer);
         scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
@@ -1076,13 +1082,6 @@ const { rings } = Astro.props;
           uHover: { value: number };
           uDim: { value: number };
           uSand: { value: number };
-          uLevel: { value: number };
-          uPrismH: { value: number };
-          uSN: { value: import('three').Vector2 };
-          uSD: { value: number };
-          uOffY: { value: number };
-          uHas: { value: number };
-          uClock: { value: number };
         }
 
         const ringUniforms: RingUniforms[] = [];
@@ -1094,7 +1093,7 @@ const { rings } = Astro.props;
           return THREE.MathUtils.degToRad(-155.0 + 130.0 * t);
         }
 
-        function makeRingMaterial(baseAngleRad: number) {
+        function makeRingMaterial(baseAngleRad: number, shared?: RingUniforms) {
           const mat = new THREE.MeshPhysicalMaterial({
             color: new THREE.Color('#162b36'),
             metalness: 0.92,
@@ -1108,7 +1107,7 @@ const { rings } = Astro.props;
             opacity: 1,
           });
 
-          const uniforms: RingUniforms = {
+          const uniforms: RingUniforms = shared ?? {
             uCore: { value: new THREE.Color('#0e1720') },
             uTeal: { value: new THREE.Color('#21576b') },
             uCyan: { value: new THREE.Color('#5fd3f3') },
@@ -1120,15 +1119,8 @@ const { rings } = Astro.props;
             uHover: { value: 0 },
             uDim: { value: 0 },
             uSand: { value: 0 },
-            uLevel: { value: 0 },
-            uPrismH: { value: 1 },
-            uSN: { value: new THREE.Vector2(0, 1) },
-            uSD: { value: 0 },
-            uOffY: { value: 0 },
-            uHas: { value: 0 },
-            uClock: { value: 0 },
           };
-          ringUniforms.push(uniforms);
+          if (!shared) ringUniforms.push(uniforms);
 
           mat.onBeforeCompile = (shader) => {
             Object.assign(shader.uniforms, uniforms);
@@ -1161,55 +1153,9 @@ const { rings } = Astro.props;
                 uniform float uHover;
                 uniform float uDim;
                 uniform float uSand;
-                uniform float uLevel;
-                uniform float uPrismH;
-                uniform vec2 uSN;
-                uniform float uSD;
-                uniform float uOffY;
-                uniform float uHas;
-                uniform float uClock;
                 varying vec3 vLocalPos;
                 varying vec3 vWorldNormal;
                 varying vec3 vWorldPos;
-
-                float xbH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-                float xbN(vec2 p) {
-                  vec2 i = floor(p);
-                  vec2 f = fract(p);
-                  vec2 u = f * f * (3.0 - 2.0 * f);
-                  return mix(mix(xbH(i), xbH(i + vec2(1.0, 0.0)), u.x), mix(xbH(i + vec2(0.0, 1.0)), xbH(i + vec2(1.0, 1.0)), u.x), u.y);
-                }
-                float xbF(vec2 p) {
-                  float v = 0.0;
-                  float a = 0.5;
-                  for (int i = 0; i < 4; i++) { v += a * xbN(p); p = p * 2.07 + 7.3; a *= 0.5; }
-                  return v;
-                }
-                // The sand is the sun's own matter, turned well down: a warm
-                // body, hotter where it faces the viewer, with slow turbulent
-                // granulation drifting through it.
-                vec3 xbSunSand(float ndv) {
-                  float ang = atan(vLocalPos.z, vLocalPos.x);
-                  vec2 q = vec2(ang * 3.0, vLocalPos.y * 14.0);
-                  float t = uClock;
-                  float g = xbF(q + vec2(t * 0.05, -t * 0.08) + 1.7 * xbF(q * 0.6 - vec2(0.0, t * 0.04)));
-                  float cells = 0.9 + 0.1 * xbH(floor(q * 9.0 + floor(t * 2.0)));
-                  vec3 warm = vec3(0.95, 0.42, 0.12);
-                  vec3 hot = vec3(1.0, 0.86, 0.62);
-                  vec3 c = mix(warm, hot, pow(ndv, 0.55) * 0.7 + 0.3 * g);
-                  return c * (0.55 + 0.6 * g) * cells;
-                }
-
-                // The sand fills the glass below a plane: normal uSN and offset
-                // uSD in the frame of the turning glass. Upright it is level;
-                // when the glass turns, the plane lags gravity and sloshes.
-                float xbSandSide() {
-                  vec2 g = vLocalPos.xy + vec2(0.0, uOffY);
-                  return dot(g, uSN) - uSD;
-                }
-                float xbInSand() {
-                  return (1.0 - smoothstep(-0.006, 0.006, xbSandSide())) * uHas;
-                }
 
                 struct XbSpec {
                   vec3 albedo;
@@ -1241,17 +1187,11 @@ const { rings } = Astro.props;
                           + mix(uCyan, uGlint, uHover * 0.55) * ((0.26 + 0.44 * uHover) * fres);
                   em *= (1.0 - 0.72 * uDim);
 
-                  // Hourglass cones: the sand carries the rings' light; the empty
-                  // part is a clear crystal vial with only a faint rim.
+                  // Hourglass cones: a clear crystal vial with only a faint rim.
+                  // The sand inside is its own body, drawn on its own.
                   if (uSand > 0.5) {
-                    float inSand = xbInSand();
-                    float edge = exp(-pow(xbSandSide() / 0.016, 2.0)) * uHas;
-                    vec3 glass = mix(uCore, uGlint, 0.08 + 0.5 * fres);
-                    vec3 glassEm = mix(uCyan, uGlint, 0.5) * (0.06 + 0.32 * fres);
-                    float ndv = 1.0 - pow(fres, 1.0 / 2.4);
-                    vec3 sun = xbSunSand(ndv);
-                    base = mix(glass, sun * 0.02, inSand);
-                    em = mix(glassEm, sun * sun * 0.42, inSand) + vec3(1.0, 0.7, 0.4) * edge * 0.12;
+                    base = mix(uCore, uGlint, 0.08 + 0.5 * fres);
+                    em = mix(uCyan, uGlint, 0.5) * (0.06 + 0.32 * fres);
                   }
 
                   XbSpec res;
@@ -1265,24 +1205,7 @@ const { rings } = Astro.props;
                 `#include <color_fragment>
                 XbSpec _sp = xbSpectralCascade();
                 diffuseColor.rgb = _sp.albedo;
-                if (uSand > 0.5) diffuseColor.a *= mix(0.16, 1.0, xbInSand());`,
-              )
-              .replace(
-                '#include <lights_physical_fragment>',
-                `#include <lights_physical_fragment>
-                if (uSand > 0.5) {
-                  float _ins = xbInSand();
-                  material.diffuseColor = mix(material.diffuseColor, diffuseColor.rgb, _ins);
-                  material.specularColor *= 1.0 - _ins;
-                  material.specularF90 *= 1.0 - _ins;
-                  material.roughness = mix(material.roughness, 0.85, _ins);
-                  #ifdef USE_CLEARCOAT
-                  material.clearcoat *= 1.0 - _ins;
-                  #endif
-                  #ifdef USE_IRIDESCENCE
-                  material.iridescence *= 1.0 - _ins;
-                  #endif
-                }`,
+                if (uSand > 0.5) diffuseColor.a *= 0.16;`,
               )
               .replace(
                 '#include <emissivemap_fragment>',
@@ -1295,6 +1218,22 @@ const { rings } = Astro.props;
         }
 
         const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+
+        // Draw order of everything see-through. Solid parts write depth and
+        // come first; glass never writes depth; light comes last.
+        const RO = {
+          rings: 0,
+          glassBack: 1,
+          sand: 2,
+          planetBehind: 3,
+          bead: 4,
+          beadSand: 5,
+          grains: 6,
+          corona: 7,
+          glassFront: 8,
+          planetFront: 9,
+          nova: 10,
+        } as const;
 
         // The frame: two large rings and two cones. The cone walls lie on the X
         // line, slope 0.78 / 0.84, from the waist out to the rims of the rings.
@@ -1310,8 +1249,7 @@ const { rings } = Astro.props;
         // about the waist. The rings and the orbits never move.
         const sandGroup = new THREE.Group();
         root.add(sandGroup);
-        const prismUniforms: { top: RingUniforms | null; bottom: RingUniforms | null } = { top: null, bottom: null };
-        const frameParts: { mesh: import('three').Mesh; u: RingUniforms; cone: boolean }[] = [];
+        const frameParts: { mesh: import('three').Mesh; u: RingUniforms; cone: boolean; dup?: boolean }[] = [];
         for (const side of [1, -1]) {
           const ringGeo = new THREE.TorusGeometry(RIM_R, 0.056, 28, 128);
           ringGeo.rotateX(Math.PI / 2);
@@ -1320,425 +1258,29 @@ const { rings } = Astro.props;
           root.add(ringMesh);
           frameParts.push({ mesh: ringMesh, u: ringUniforms[ringUniforms.length - 1], cone: false });
 
-          const coneGeo = new THREE.CylinderGeometry(NECK_R, RIM_R * 0.985, CONE_LEN, 128, 1, false);
+          // Glass is drawn in a fixed order: the far wall first, then the
+          // sand and the sun, then the near wall over them. The walls are
+          // open tubes and never write depth, so one wall cannot cut
+          // another and nothing behind the glass is cut out of view.
+          const coneGeo = new THREE.CylinderGeometry(NECK_R, RIM_R * 0.985, CONE_LEN, 128, 1, true);
           if (side > 0) coneGeo.rotateX(Math.PI);
-          const coneMesh = new THREE.Mesh(coneGeo, makeRingMaterial(cyanLadderAngleRad(side * 0.26)));
-          coneMesh.position.y = side * (NECK_Y + CONE_LEN / 2);
+          const coneFront = makeRingMaterial(cyanLadderAngleRad(side * 0.26));
           const cu = ringUniforms[ringUniforms.length - 1];
+          const coneBack = makeRingMaterial(cyanLadderAngleRad(side * 0.26), cu);
+          coneFront.side = THREE.FrontSide;
+          coneBack.side = THREE.BackSide;
+          coneFront.depthWrite = false;
+          coneBack.depthWrite = false;
+          const coneMesh = new THREE.Mesh(coneGeo, coneFront);
+          const coneBackMesh = new THREE.Mesh(coneGeo, coneBack);
+          coneMesh.renderOrder = RO.glassFront;
+          coneBackMesh.renderOrder = RO.glassBack;
+          coneMesh.position.y = side * (NECK_Y + CONE_LEN / 2);
+          coneBackMesh.position.y = coneMesh.position.y;
           cu.uSand.value = 1;
-          cu.uPrismH.value = CONE_LEN;
-          cu.uOffY.value = coneMesh.position.y;
-          if (side > 0) prismUniforms.top = cu;
-          else prismUniforms.bottom = cu;
-          sandGroup.add(coneMesh);
+          sandGroup.add(coneBackMesh, coneMesh);
           frameParts.push({ mesh: coneMesh, u: cu, cone: true });
-        }
-
-        // ---- Sand that keeps its angle ----
-        // Dry sand settles at its angle of repose, about 34 degrees. In the
-        // bottom bulb it lands under the thread and stands as a heap; in the
-        // top bulb it drains from the middle and leaves a crater. For a given
-        // amount of sand the tables give hw, the height where the sand meets
-        // the wall, so the shape always holds the true volume.
-        const REPOSE = Math.tan(THREE.MathUtils.degToRad(34));
-        const CONE_RN = NECK_R;
-        const CONE_RR = RIM_R * 0.985;
-        // The surface is a cone at the angle of repose: z(r) = A - tan*r in the
-        // bottom bulb (a heap, apex A over the axis, first standing free on
-        // the floor, later leaning on the wall) and z(r) = A + tan*r in the top
-        // bulb (a crater, deepest over the neck). Heights run from the wide
-        // end in the bottom bulb and from the neck in the top one.
-        const WALL_K = CONE_LEN / (CONE_RR - CONE_RN);
-        function heapContact(A: number, top: boolean) {
-          // Radius where the surface meets the glass, and the height there.
-          if (!top) {
-            if (A <= REPOSE * CONE_RR) return { rw: Math.max(0, A / REPOSE), hw: 0 };
-            const r = Math.max(0, (WALL_K * CONE_RR - A) / (WALL_K - REPOSE));
-            return { rw: r, hw: Math.min(CONE_LEN, A - REPOSE * r) };
-          }
-          const r = Math.min(CONE_RR, (A + WALL_K * CONE_RN) / (WALL_K - REPOSE));
-          return { rw: Math.max(0, r), hw: Math.max(0, Math.min(CONE_LEN, A + REPOSE * r)) };
-        }
-        function heapVolume(A: number, top: boolean) {
-          const N = 240;
-          let v = 0;
-          for (let i = 0; i < N; i++) {
-            const r = ((i + 0.5) / N) * CONE_RR;
-            const dr = CONE_RR / N;
-            if (!top) {
-              const yWall = r <= CONE_RN ? CONE_LEN : (CONE_RR - r) * WALL_K;
-              const z = Math.min(CONE_LEN, A - REPOSE * r);
-              v += 2 * Math.PI * r * Math.max(0, Math.min(z, yWall)) * dr;
-            } else {
-              const yWall = r <= CONE_RN ? 0 : (r - CONE_RN) * WALL_K;
-              const z = Math.min(CONE_LEN, A + REPOSE * r);
-              v += 2 * Math.PI * r * Math.max(0, z - yWall) * dr;
-            }
-          }
-          return v;
-        }
-        const CONE_VOL = heapVolume(CONE_LEN + REPOSE * CONE_RR + 0.01, false);
-        function buildHeapTable(top: boolean) {
-          const M = 480;
-          const a0 = top ? -REPOSE * CONE_RR - 0.05 : 0;
-          const a1 = top ? CONE_LEN : CONE_LEN + REPOSE * CONE_RR + 0.01;
-          const as = new Float32Array(M + 1);
-          const vs = new Float32Array(M + 1);
-          for (let i = 0; i <= M; i++) {
-            as[i] = a0 + ((a1 - a0) * i) / M;
-            vs[i] = Math.min(1, heapVolume(as[i], top) / CONE_VOL);
-          }
-          vs[M] = 1;
-          return { as, vs };
-        }
-        const TOP_TABLE = buildHeapTable(true);
-        const BOT_TABLE = buildHeapTable(false);
-        function heapA(tab: { as: Float32Array; vs: Float32Array }, frac: number) {
-          const { as, vs } = tab;
-          let lo = 0;
-          let hi = vs.length - 1;
-          if (frac <= vs[0]) return as[0];
-          if (frac >= vs[hi]) return as[hi];
-          while (hi - lo > 1) {
-            const mid = (lo + hi) >> 1;
-            if (vs[mid] < frac) lo = mid;
-            else hi = mid;
-          }
-          const k = (frac - vs[lo]) / Math.max(1e-6, vs[hi] - vs[lo]);
-          return as[lo] + (as[hi] - as[lo]) * k;
-        }
-        const heapState = {
-          topA: 0,
-          topRw: 0,
-          topHw: 0,
-          botA: 0,
-          botRw: 0,
-          botHw: 0,
-          show: 1,
-          topFrac: 0,
-          botFrac: 0,
-        };
-        // The bulbs are never filled to the brim: all the sand takes 88% of
-        // one bulb, so a full bulb still has a free surface that moves.
-        const SAND_FILL = 0.88;
-        function setTopSand(frac: number) {
-          const A = heapA(TOP_TABLE, frac);
-          const c = heapContact(A, true);
-          heapState.topA = A;
-          heapState.topRw = frac <= 0.0005 ? 0 : c.rw;
-          heapState.topHw = frac <= 0.0005 ? 0 : c.hw;
-        }
-        function setBotSand(frac: number) {
-          const A = heapA(BOT_TABLE, frac);
-          const c = heapContact(A, false);
-          heapState.botA = A;
-          heapState.botRw = c.rw;
-          heapState.botHw = c.hw;
-        }
-
-        // The free surface of the sand: a disc drawn in the shader from hw.
-        function makeHeapSurface(top: boolean) {
-          const RS = 28;
-          const AS = 96;
-          const pos: number[] = [];
-          const idx: number[] = [];
-          for (let i = 0; i <= RS; i++) {
-            for (let j = 0; j <= AS; j++) pos.push(i / RS, (j / AS) * Math.PI * 2, 0);
-          }
-          for (let i = 0; i < RS; i++) {
-            for (let j = 0; j < AS; j++) {
-              const a = i * (AS + 1) + j;
-              const b = a + AS + 1;
-              idx.push(a, b, a + 1, b, b + 1, a + 1);
-            }
-          }
-          const g = new THREE.BufferGeometry();
-          g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-          g.setIndex(idx);
-          const mat = new THREE.ShaderMaterial({
-            uniforms: {
-              uA: { value: 0 },
-              uRw: { value: 0 },
-              uTan: { value: REPOSE },
-              uL: { value: CONE_LEN },
-              uBase: { value: top ? NECK_Y : -RIM_Y },
-              uTop: { value: top ? 1 : 0 },
-              uAlpha: { value: 0 },
-              uTime: { value: 0 },
-            },
-            vertexShader: `
-              uniform float uA, uRw, uTan, uL, uBase, uTop;
-              varying float vS;
-              varying vec3 vN;
-              varying vec3 vW;
-              void main() {
-                float s = position.x;
-                float a = position.y;
-                float r = s * uRw;
-                float h = clamp(uTop > 0.5 ? uA + uTan * r : uA - uTan * r, 0.0, uL);
-                vec3 p = vec3(cos(a) * r, uBase + h, sin(a) * r);
-                float slope = (h > 0.0 && h < uL) ? (uTop > 0.5 ? uTan : -uTan) : 0.0;
-                vN = normalize(mat3(modelMatrix) * normalize(vec3(-slope * cos(a), 1.0, -slope * sin(a))));
-                vS = s;
-                vec4 w = modelMatrix * vec4(p, 1.0);
-                vW = w.xyz;
-                gl_Position = projectionMatrix * viewMatrix * w;
-              }`,
-            fragmentShader: `
-              uniform float uAlpha, uTime, uTop;
-              varying float vS;
-              varying vec3 vN;
-              varying vec3 vW;
-              float h21(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
-              float sunN(vec2 p) {
-                vec2 i = floor(p);
-                vec2 f = fract(p);
-                vec2 u = f * f * (3.0 - 2.0 * f);
-                return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), u.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), u.x), u.y);
-              }
-              float sunF(vec2 p) {
-                float v = 0.0;
-                float a = 0.5;
-                for (int i = 0; i < 4; i++) { v += a * sunN(p); p = p * 2.07 + 7.3; a *= 0.5; }
-                return v;
-              }
-              void main() {
-                vec3 v = normalize(cameraPosition - vW);
-                vec3 n = normalize(vN);
-                float lit = 0.2 + 0.8 * clamp(dot(n, normalize(vec3(-0.55, 0.75, 0.45))), 0.0, 1.0);
-                float fres = pow(1.0 - abs(dot(n, v)), 2.0);
-                float grain = 0.82 + 0.18 * h21(floor(vW.xz * 260.0 + floor(uTime * 2.0)));
-                float rim = exp(-pow((1.0 - vS) / 0.04, 2.0));
-                // Where the thread lands, the sand is lit by it.
-                vec2 q = vW.xz * 9.0;
-                float g = sunF(q + vec2(uTime * 0.05, -uTime * 0.07) + 1.7 * sunF(q * 0.6 - vec2(0.0, uTime * 0.04)));
-                vec3 c = mix(vec3(0.95, 0.42, 0.12), vec3(1.0, 0.86, 0.62), 0.25 + 0.45 * g + 0.25 * fres);
-                vec3 col = c * c * (0.55 + 0.6 * g) * grain * (0.2 + 0.26 * lit) + vec3(1.0, 0.7, 0.4) * rim * 0.06;
-                gl_FragColor = vec4(col * uAlpha, 0.0);
-              }`,
-            transparent: true,
-            depthWrite: false,
-            side: THREE.DoubleSide,
-            ...GLOW_BLEND,
-          });
-          const m = new THREE.Mesh(g, mat);
-          m.frustumCulled = false;
-          m.renderOrder = -1;
-          return { mesh: m, mat };
-        }
-
-        function updateHeaps(fade: number, now: number) {
-          const show = heapState.show * fade;
-          heapTop.mat.uniforms.uA.value = heapState.topA;
-          heapTop.mat.uniforms.uRw.value = heapState.topRw;
-          heapTop.mat.uniforms.uAlpha.value = heapState.topRw > 0.004 && heapState.topHw < CONE_LEN - 0.002 ? show : 0;
-          heapBot.mat.uniforms.uA.value = heapState.botA;
-          heapBot.mat.uniforms.uRw.value = heapState.botRw;
-          heapBot.mat.uniforms.uAlpha.value = heapState.botA > 0.003 && heapState.botHw < CONE_LEN - 0.004 ? show : 0;
-          heapTop.mat.uniforms.uTime.value = now / 1000;
-          heapBot.mat.uniforms.uTime.value = now / 1000;
-          // The thread runs on from the lower neck to the top of the heap.
-          const apex = Math.max(0, Math.min(CONE_LEN, heapState.botA));
-          const len = Math.max(0.001, CONE_LEN - apex);
-          streamLow.scale.y = len;
-          streamLow.position.y = -NECK_Y - len / 2;
-          streamLowMat.opacity = streamOutMat.opacity * 0.85 * heapState.show;
-        }
-
-        // ---- Sand in motion ----
-        // When the glass turns, the sand surface is a plane through the bulb.
-        // Its tilt follows gravity through a damped spring, so it lags a fast
-        // turn, overshoots and settles; its height is solved every frame from
-        // a table so the plane always encloses the true amount of sand.
-        const wallR = (yFromRim: number) => CONE_RR - ((CONE_RR - CONE_RN) * yFromRim) / CONE_LEN;
-        const PG = 61;
-        const PD = 241;
-        const PS = 96;
-        const D_MAX = RIM_Y + RIM_R;
-        const PLANE_TAB = new Float32Array(PG * PD);
-        (() => {
-          const segBelow = (R: number, x0: number) => {
-            if (x0 >= R) return Math.PI * R * R;
-            if (x0 <= -R) return 0;
-            const cap = R * R * Math.acos(x0 / R) - x0 * Math.sqrt(R * R - x0 * x0);
-            return Math.PI * R * R - cap;
-          };
-          let full = 0;
-          for (let si = 0; si < PS; si++) {
-            const R = wallR(((si + 0.5) / PS) * CONE_LEN);
-            full += Math.PI * R * R * (CONE_LEN / PS);
-          }
-          for (let gi = 0; gi < PG; gi++) {
-            const g = (gi / (PG - 1)) * Math.PI;
-            const nx = Math.sin(g);
-            const ny = Math.cos(g);
-            for (let di = 0; di < PD; di++) {
-              const d = -D_MAX + (2 * D_MAX * di) / (PD - 1);
-              let v = 0;
-              for (let si = 0; si < PS; si++) {
-                const h = ((si + 0.5) / PS) * CONE_LEN;
-                const y = -RIM_Y + h;
-                const R = wallR(h);
-                const a = nx < 1e-4 ? (ny * y < d ? Math.PI * R * R : 0) : segBelow(R, (d - ny * y) / nx);
-                v += a * (CONE_LEN / PS);
-              }
-              PLANE_TAB[gi * PD + di] = Math.min(1, v / full);
-            }
-          }
-        })();
-        function planeRowD(gi: number, frac: number) {
-          let lo = 0;
-          let hi = PD - 1;
-          const o = gi * PD;
-          if (frac <= PLANE_TAB[o]) return -D_MAX;
-          if (frac >= PLANE_TAB[o + hi]) return D_MAX;
-          while (hi - lo > 1) {
-            const mid = (lo + hi) >> 1;
-            if (PLANE_TAB[o + mid] < frac) lo = mid;
-            else hi = mid;
-          }
-          const k = (frac - PLANE_TAB[o + lo]) / Math.max(1e-6, PLANE_TAB[o + hi] - PLANE_TAB[o + lo]);
-          return -D_MAX + (2 * D_MAX * (lo + k)) / (PD - 1);
-        }
-        // Offset of the sand plane in the bottom bulb's frame, for a normal at
-        // angle g from straight up (0..pi) and a filled share of the bulb.
-        function planeD(g: number, frac: number) {
-          const f = (Math.max(0, Math.min(Math.PI, g)) / Math.PI) * (PG - 1);
-          const g0 = Math.min(PG - 2, Math.floor(f));
-          const k = f - g0;
-          return planeRowD(g0, frac) * (1 - k) + planeRowD(g0 + 1, frac) * k;
-        }
-
-        const kin = { a: 0, w: 0, blend: 0, flow: 0, speed: 0 };
-        function stepKinetic(dt: number, phi: number) {
-          // Sand is heavy and gritty: a soft spring with strong damping.
-          const K = 22;
-          const C = 2 * Math.sqrt(K) * 0.3;
-          const steps = 4;
-          const h = dt / steps;
-          for (let i = 0; i < steps; i++) {
-            kin.w += (K * (phi - kin.a) - C * kin.w) * h;
-            kin.a += kin.w * h;
-          }
-          const err = Math.abs(phi - kin.a);
-          kin.speed = Math.min(1, err * 3 + Math.abs(kin.w) * 0.35);
-          const moving = err > 0.004 || Math.abs(kin.w) > 0.02 || Math.abs(phi) > 0.002;
-          kin.blend += ((moving ? 1 : 0) - kin.blend) * (1 - Math.exp(-(moving ? 16 : 2.4) * dt));
-          kin.flow += dt * (0.15 + kin.speed * 2.4);
-        }
-
-        function makeSandPlane(top: boolean) {
-          const mat = new THREE.ShaderMaterial({
-            uniforms: {
-              uM: { value: new THREE.Matrix4() },
-              uTop: { value: top ? 1 : 0 },
-              uAlpha: { value: 0 },
-              uFlow: { value: 0 },
-              uSpeed: { value: 0 },
-              uDown: { value: new THREE.Vector3(0, -1, 0) },
-              uRimY: { value: RIM_Y },
-              uNeckY: { value: NECK_Y },
-              uRR: { value: CONE_RR },
-              uRN: { value: CONE_RN },
-            },
-            vertexShader: `
-              uniform mat4 uM;
-              varying vec3 vG;
-              varying vec3 vW;
-              void main() {
-                vG = (uM * vec4(position, 1.0)).xyz;
-                vec4 w = modelMatrix * vec4(position, 1.0);
-                vW = w.xyz;
-                gl_Position = projectionMatrix * viewMatrix * w;
-              }`,
-            fragmentShader: `
-              uniform float uTop, uAlpha, uFlow, uSpeed, uRimY, uNeckY, uRR, uRN;
-              uniform vec3 uDown;
-              varying vec3 vG;
-              varying vec3 vW;
-              float h21(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
-              void main() {
-                // Keep only the part of the plane inside this bulb.
-                float y = uTop > 0.5 ? vG.y : -vG.y;
-                if (y < uNeckY || y > uRimY) discard;
-                float t = (y - uNeckY) / (uRimY - uNeckY);
-                float R = mix(uRN, uRR, t) * 0.992;
-                float r = length(vG.xz);
-                if (r > R) discard;
-                // Grains run downhill across the surface while it moves.
-                vec3 dn = normalize(uDown);
-                vec2 q = vec2(dot(vG, dn) - uFlow * 0.05, dot(vG, normalize(cross(dn, vec3(0.0, 0.0, 1.0)) + vec3(0.0, 0.0, 1e-4))));
-                float grain = h21(floor(q * 230.0));
-                // Soft bands of sand sliding downhill.
-                vec2 sq = q * vec2(18.0, 7.0);
-                vec2 si = floor(sq);
-                vec2 sf = fract(sq);
-                sf = sf * sf * (3.0 - 2.0 * sf);
-                float streak = mix(mix(h21(si), h21(si + vec2(1.0, 0.0)), sf.x), mix(h21(si + vec2(0.0, 1.0)), h21(si + vec2(1.0, 1.0)), sf.x), sf.y);
-                float rim = exp(-pow((R - r) / 0.018, 2.0));
-                vec3 v = normalize(cameraPosition - vW);
-                vec3 c = mix(vec3(0.95, 0.42, 0.12), vec3(1.0, 0.86, 0.62), 0.3 + 0.4 * streak);
-                float body = 0.12 + 0.03 * grain + uSpeed * (0.14 * streak + 0.03 * grain);
-                vec3 col = c * c * body * 1.6 + vec3(1.0, 0.7, 0.4) * rim * 0.06;
-                gl_FragColor = vec4(col * uAlpha, 0.0);
-              }`,
-            transparent: true,
-            depthWrite: false,
-            side: THREE.DoubleSide,
-            ...GLOW_BLEND,
-          });
-          const m = new THREE.Mesh(new THREE.CircleGeometry(1.25, 96), mat);
-          m.frustumCulled = false;
-          m.renderOrder = -1;
-          m.matrixAutoUpdate = true;
-          return { mesh: m, mat };
-        }
-
-        const v3n = new THREE.Vector3();
-        const qz = new THREE.Vector3(0, 0, 1);
-        const downW = new THREE.Vector3();
-        function placeSandPlane(pl: { mesh: import('three').Mesh; mat: import('three').ShaderMaterial }, nx: number, ny: number, d: number, alpha: number) {
-          v3n.set(nx, ny, 0);
-          pl.mesh.quaternion.setFromUnitVectors(qz, v3n);
-          pl.mesh.position.set(nx * d, ny * d, 0);
-          pl.mesh.updateMatrix();
-          pl.mat.uniforms.uM.value.copy(pl.mesh.matrix);
-          pl.mat.uniforms.uAlpha.value = alpha;
-          pl.mat.uniforms.uFlow.value = kin.flow;
-          pl.mat.uniforms.uSpeed.value = kin.speed;
-          pl.mat.uniforms.uDown.value.copy(downW);
-        }
-
-        function updateSand(dt: number, fade: number) {
-          const top = prismUniforms.top;
-          const bottom = prismUniforms.bottom;
-          if (!top || !bottom) return;
-          const phi = sandGroup.rotation.z;
-          stepKinetic(dt, phi);
-          const nx = Math.sin(kin.a);
-          const ny = Math.cos(kin.a);
-          // Gravity in the glass's frame, for the grain direction.
-          downW.set(-Math.sin(phi), -Math.cos(phi), 0);
-          const b = kin.blend;
-          // Bottom bulb: the table's own frame. Top bulb: mirrored in y.
-          const dB = planeD(Math.acos(Math.max(-1, Math.min(1, ny))), heapState.botFrac);
-          const dT = planeD(Math.acos(Math.max(-1, Math.min(1, -ny))), heapState.topFrac);
-          const restB = -RIM_Y + heapState.botHw;
-          const restT = NECK_Y + heapState.topHw;
-          bottom.uSN.value.set(nx * b, ny * b + (1 - b));
-          bottom.uSN.value.normalize();
-          bottom.uSD.value = restB * (1 - b) + dB * b;
-          top.uSN.value.copy(bottom.uSN.value);
-          top.uSD.value = restT * (1 - b) + dT * b;
-          bottom.uHas.value = heapState.botFrac > 0.001 ? 1 : 0;
-          top.uHas.value = heapState.topFrac > 0.001 ? 1 : 0;
-          const showB = heapState.botFrac > 0.001 ? b * fade : 0;
-          const showT = heapState.topFrac > 0.001 ? b * fade : 0;
-          placeSandPlane(planeBot, nx, ny, dB, showB);
-          placeSandPlane(planeTop, nx, ny, dT, showT);
-          planeBot.mesh.visible = showB > 0.002;
-          planeTop.mesh.visible = showT > 0.002;
-          heapState.show = 1 - b;
+          frameParts.push({ mesh: coneBackMesh, u: cu, cone: true, dup: true });
         }
 
         // Light that adds onto the scene. The canvas is see-through, so alpha
@@ -1782,11 +1324,11 @@ const { rings } = Astro.props;
             }`,
           transparent: true,
           depthWrite: false,
-          depthTest: false,
           ...GLOW_BLEND,
         });
         const beadShell = new THREE.Mesh(new THREE.SphereGeometry(BEAD_R, 40, 28), beadShellMat);
-        beadShell.renderOrder = 11;
+        beadShell.renderOrder = RO.bead;
+        beadShell.layers.enable(GLOW_LAYER);
         root.add(beadShell);
 
         const beadSandMat = new THREE.ShaderMaterial({
@@ -1826,46 +1368,349 @@ const { rings } = Astro.props;
             }`,
           transparent: true,
           depthWrite: false,
-          depthTest: false,
           ...GLOW_BLEND,
         });
         const beadSand = new THREE.Mesh(new THREE.SphereGeometry(BEAD_R * 0.84, 32, 24), beadSandMat);
-        beadSand.renderOrder = 12;
+        beadSand.renderOrder = RO.beadSand;
+        beadSand.layers.enable(GLOW_LAYER);
         root.add(beadSand);
 
-        // Thin falling threads of sand: neck to bead while it fills, bead to
-        // the lower neck just after it bursts.
-        const streamMat = new THREE.MeshBasicMaterial({
-          color: new THREE.Color('#ffb070'),
+        // ---- The sand ----
+        // One body of sand per bulb, kept as upright columns (see
+        // hourglass-sand). Each frame the columns go to the GPU as a small
+        // texture of surface heights, and a ray-marched shader draws the
+        // sand as a solid inside the glass: the surface where the ray meets
+        // it from above, the packed sand where it presses on the glass.
+        const SAND_FILL = 1;
+        const sandSim = new SandGlass(
+          { neckY: NECK_Y, neckR: NECK_R, rimY: RIM_Y, rimR: RIM_R * 0.985 },
+          { cell: 0.0192, xMax: 1.15, zMax: 0.787, repose: THREE.MathUtils.degToRad(34) },
+        );
+        sandSim.fill(0, SAND_FILL);
+        const sandBuf = new Float32Array(sandSim.nx * sandSim.nz * 4);
+        const sandHalf = new Uint16Array(sandBuf.length);
+        const sandTex = new THREE.DataTexture(sandHalf, sandSim.nx, sandSim.nz, THREE.RGBAFormat, THREE.HalfFloatType);
+        sandTex.magFilter = THREE.LinearFilter;
+        sandTex.minFilter = THREE.LinearFilter;
+        sandTex.wrapS = THREE.ClampToEdgeWrapping;
+        sandTex.wrapT = THREE.ClampToEdgeWrapping;
+        function uploadSand() {
+          sandSim.writeSurfaces(sandBuf);
+          for (let i = 0; i < sandBuf.length; i++) sandHalf[i] = THREE.DataUtils.toHalfFloat(sandBuf[i]);
+          sandTex.needsUpdate = true;
+        }
+        uploadSand();
+
+        const sandVert = `
+          varying vec3 vW;
+          void main() {
+            vec4 w = modelMatrix * vec4(position, 1.0);
+            vW = w.xyz;
+            gl_Position = projectionMatrix * viewMatrix * w;
+          }`;
+        const sandFrag = `
+          uniform sampler2D uSurf;
+          uniform vec2 uGridMax;
+          uniform mat4 uToGlass;
+          uniform mat3 uGlassRot;
+          uniform mat4 uViewProj;
+          uniform float uSide;
+          uniform float uChan;
+          uniform vec3 uShape;
+          uniform float uSlope;
+          uniform float uTime;
+          uniform float uAlpha;
+          uniform float uSun;
+          uniform vec3 uKeyDir;
+          uniform vec3 uTopDir;
+          varying vec3 vW;
+
+          vec4 cellAt(vec2 xz) { return texture2D(uSurf, (xz + uGridMax) / (2.0 * uGridMax)); }
+          float surfAt(vec2 xz) { vec4 t = cellAt(xz); return uChan < 0.5 ? t.r : t.g; }
+          float motionAt(vec2 xz) { vec4 t = cellAt(xz); return uChan < 0.5 ? t.b : t.a; }
+          vec3 toGlass(vec3 p) { return (uToGlass * vec4(p, 1.0)).xyz; }
+          bool inBulb(vec3 p) {
+            vec3 q = toGlass(p);
+            float y = q.y * uSide;
+            if (y < uShape.x || y > uShape.z) return false;
+            float r = (uShape.y + (y - uShape.x) * uSlope) * 0.992;
+            return dot(q.xz, q.xz) < r * r;
+          }
+          bool inSand(vec3 p) { return inBulb(p) && p.y < surfAt(p.xz); }
+
+          float h31(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+          float n3(vec3 p) {
+            vec3 i = floor(p);
+            vec3 f = fract(p);
+            vec3 u = f * f * (3.0 - 2.0 * f);
+            return mix(
+              mix(mix(h31(i), h31(i + vec3(1, 0, 0)), u.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), u.x), u.y),
+              mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), u.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), u.x), u.y),
+              u.z);
+          }
+          float fbm3(vec3 p) {
+            float v = 0.0;
+            float a = 0.5;
+            for (int i = 0; i < 4; i++) { v += a * n3(p); p = p * 2.03 + 7.1; a *= 0.5; }
+            return v;
+          }
+
+          void main() {
+            vec3 ro = cameraPosition;
+            vec3 rd = normalize(vW - cameraPosition);
+            float t = length(vW - cameraPosition) + 0.0008;
+            vec3 p = ro + rd * t;
+            bool hit = false;
+            bool wall = false;
+            if (inSand(p)) {
+              hit = true;
+              wall = true;
+            } else {
+              // March to the surface. Each step is as long as it can be
+              // without passing over a crest: the height above the sand over
+              // how fast the gap can close (slopes up to 1.5).
+              float closing = max(0.05, -rd.y + 1.5 * length(rd.xz));
+              float jit = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+              float tPrev = t;
+              bool gone = false;
+              for (int i = 0; i < 220; i++) {
+                p = ro + rd * t;
+                if (!inBulb(p)) {
+                  if (i > 2) { gone = true; break; }
+                  tPrev = t;
+                  t += 0.002;
+                  continue;
+                }
+                float above = p.y - surfAt(p.xz);
+                if (above < 0.0) { hit = true; break; }
+                tPrev = t;
+                float st = clamp(above / closing, 0.0025, 0.04);
+                t += i == 3 ? st * jit : st;
+              }
+              if (hit) {
+                float a = tPrev;
+                float b = t;
+                for (int j = 0; j < 8; j++) {
+                  float m = 0.5 * (a + b);
+                  if (inSand(ro + rd * m)) b = m; else a = m;
+                }
+                t = b;
+                p = ro + rd * t;
+              } else if (gone) {
+                // Left the bulb: find the glass and look for a thin layer of
+                // sand lying on it there.
+                float a = tPrev;
+                float b = t;
+                for (int j = 0; j < 8; j++) {
+                  float m = 0.5 * (a + b);
+                  if (inBulb(ro + rd * m)) a = m; else b = m;
+                }
+                vec3 pe = ro + rd * a;
+                if (pe.y < surfAt(pe.xz)) {
+                  hit = true;
+                  wall = true;
+                  p = pe;
+                }
+              }
+            }
+            if (!hit) discard;
+
+            vec3 n;
+            vec3 q = toGlass(p);
+            if (wall) {
+              // Pressed on the glass: the glass's own outward normal, on the
+              // cone or on the flat end at the rim.
+              float y = q.y * uSide;
+              vec2 rxz = normalize(q.xz + 1e-5);
+              if (y > uShape.z - 0.004) n = normalize(uGlassRot * vec3(0.0, uSide, 0.0));
+              else n = normalize(uGlassRot * vec3(rxz.x, -uSlope * uSide, rxz.y));
+            } else {
+              float e = 0.012;
+              float hx = surfAt(p.xz + vec2(e, 0.0)) - surfAt(p.xz - vec2(e, 0.0));
+              float hz = surfAt(p.xz + vec2(0.0, e)) - surfAt(p.xz - vec2(0.0, e));
+              n = normalize(vec3(-hx, 2.0 * e, -hz));
+            }
+
+            // The sun's matter, turned well down: a warm body with slow
+            // granulation, fine grain, and sparks where the sand is running.
+            float g = fbm3(q * 18.0 + vec3(0.0, uTime * 0.03, 0.0));
+            float grain = h31(floor(q * 240.0));
+            vec3 warm = vec3(0.95, 0.42, 0.12);
+            vec3 hot = vec3(1.0, 0.86, 0.62);
+            vec3 base = mix(warm, hot, 0.2 + 0.55 * g) * (0.82 + 0.3 * grain);
+
+            vec3 toSun = -p;
+            float dSun = length(toSun);
+            float sunLit = max(dot(n, toSun / max(dSun, 1e-4)), 0.0) / (1.0 + 26.0 * dSun * dSun);
+            float key = max(dot(n, uKeyDir), 0.0);
+            float topL = max(dot(n, uTopDir), 0.0);
+            float view = max(dot(n, -rd), 0.0);
+            // Its own faint fire: the sun's granulation, turned well down.
+            float fire = fbm3(q * 7.0 + vec3(uTime * 0.05, -uTime * 0.08, 0.0));
+            vec3 ember = mix(warm, hot, fire) * (0.05 + 0.1 * fire * fire);
+            vec3 col = base * base * (0.05 + 0.2 * key + 0.14 * topL)
+                     + base * sunLit * 1.8 * uSun
+                     + base * base * 0.05
+                     + ember;
+            if (wall) {
+              // Deeper under the surface, less light reaches the glass.
+              float depth = surfAt(p.xz) - p.y;
+              col *= mix(1.0, 0.42, smoothstep(0.0, 0.4, depth));
+            }
+            col += hot * pow(1.0 - view, 3.0) * 0.05;
+            // Sparks only where the surface is running.
+            float mo = wall ? 0.0 : motionAt(p.xz);
+            col += hot * step(0.982, h31(floor(q * 190.0) + floor(uTime * 16.0))) * mo * 0.7;
+
+            vec4 clip = uViewProj * vec4(p, 1.0);
+            gl_FragDepth = clamp((clip.z / clip.w) * 0.5 + 0.5, 0.0, 1.0);
+            gl_FragColor = vec4(col, uAlpha);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`;
+        const sandMats: import('three').ShaderMaterial[] = [];
+        const keyDir = keySilver.position.clone().normalize();
+        const topDir = topStrip.position.clone().normalize();
+        for (const side of [1, -1]) {
+          const mat = new THREE.ShaderMaterial({
+            uniforms: {
+              uSurf: { value: sandTex },
+              uGridMax: { value: new THREE.Vector2(sandSim.xMax, sandSim.zMax) },
+              uToGlass: { value: new THREE.Matrix4() },
+              uGlassRot: { value: new THREE.Matrix3() },
+              uViewProj: { value: new THREE.Matrix4() },
+              uSide: { value: side },
+              uChan: { value: side > 0 ? 0 : 1 },
+              uShape: { value: new THREE.Vector3(NECK_Y, NECK_R, RIM_Y) },
+              uSlope: { value: (RIM_R * 0.985 - NECK_R) / CONE_LEN },
+              uTime: { value: 0 },
+              uAlpha: { value: 1 },
+              uSun: { value: 1 },
+              uKeyDir: { value: keyDir },
+              uTopDir: { value: topDir },
+            },
+            vertexShader: sandVert,
+            fragmentShader: sandFrag,
+            transparent: true,
+            depthWrite: true,
+            side: THREE.FrontSide,
+          });
+          const geo = new THREE.CylinderGeometry(NECK_R * 0.992, RIM_R * 0.985 * 0.992, CONE_LEN, 96, 1, false);
+          if (side > 0) geo.rotateX(Math.PI);
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.y = side * (NECK_Y + CONE_LEN / 2);
+          mesh.renderOrder = RO.sand;
+          mesh.frustumCulled = false;
+          sandGroup.add(mesh);
+          sandMats.push(mat);
+        }
+        const glassInv = new THREE.Matrix4();
+        const viewProj = new THREE.Matrix4();
+        function placeSand(now: number, fade: number) {
+          sandGroup.updateMatrixWorld();
+          glassInv.copy(sandGroup.matrixWorld).invert();
+          viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+          for (const m of sandMats) {
+            m.uniforms.uToGlass.value.copy(glassInv);
+            m.uniforms.uGlassRot.value.setFromMatrix4(sandGroup.matrixWorld);
+            m.uniforms.uViewProj.value.copy(viewProj);
+            m.uniforms.uTime.value = now / 1000;
+            m.uniforms.uAlpha.value = fade;
+            m.uniforms.uSun.value = 0.8 + 0.5 * lastBeadFill;
+          }
+        }
+
+        // The falling sand: grains leave the upper neck, drop through the
+        // sun, and fall from its lowest point to the sand below.
+        const GRAIN_MAX = 420;
+        const GRAIN_FALL = 11;
+        const grainPos = new Float32Array(GRAIN_MAX * 3);
+        const grainVel = new Float32Array(GRAIN_MAX);
+        const grainSeed = new Float32Array(GRAIN_MAX);
+        const grainLive = new Uint8Array(GRAIN_MAX);
+        const grainGeo = new THREE.BufferGeometry();
+        grainGeo.setAttribute('position', new THREE.BufferAttribute(grainPos, 3));
+        grainGeo.setAttribute('aSeed', new THREE.BufferAttribute(grainSeed, 1));
+        const grainMat = new THREE.ShaderMaterial({
+          uniforms: { uAlpha: { value: 1 }, uScale: { value: 1 } },
+          vertexShader: `
+            attribute float aSeed;
+            uniform float uScale;
+            varying float vSeed;
+            void main() {
+              vSeed = aSeed;
+              vec4 mv = modelViewMatrix * vec4(position, 1.0);
+              gl_Position = projectionMatrix * mv;
+              // uScale = half the drawing height in pixels; size is in world units.
+              gl_PointSize = max(1.5, 0.0055 * (0.7 + 0.6 * aSeed) * projectionMatrix[1][1] * uScale / max(0.1, -mv.z));
+            }`,
+          fragmentShader: `
+            uniform float uAlpha;
+            varying float vSeed;
+            void main() {
+              vec2 d = gl_PointCoord - 0.5;
+              float r = dot(d, d) * 4.0;
+              if (r > 1.0) discard;
+              vec3 c = mix(vec3(1.0, 0.55, 0.2), vec3(1.0, 0.88, 0.66), vSeed);
+              gl_FragColor = vec4(c * (1.0 - r * 0.5), uAlpha * (1.0 - r));
+            }`,
           transparent: true,
-          opacity: 0,
           depthWrite: false,
-          depthTest: false,
-          ...GLOW_BLEND,
         });
-        const STREAM_LEN = NECK_Y - BEAD_R * 0.6;
-        const streamGeo = new THREE.CylinderGeometry(0.0028, 0.0028, STREAM_LEN, 8, 1, true);
-        const streamIn = new THREE.Mesh(streamGeo, streamMat);
-        streamIn.position.y = BEAD_R * 0.6 + STREAM_LEN / 2;
-        streamIn.renderOrder = 10;
-        root.add(streamIn);
-        const streamOutMat = streamMat.clone();
-        const streamOut = new THREE.Mesh(streamGeo, streamOutMat);
-        streamOut.position.y = -(BEAD_R * 0.6 + STREAM_LEN / 2);
-        streamOut.renderOrder = 10;
-        streamOut.visible = false;
-        root.add(streamOut);
-        const streamLowMat = streamMat.clone();
-        const streamLow = new THREE.Mesh(new THREE.CylinderGeometry(0.0024, 0.0024, 1, 8, 1, true), streamLowMat);
-        streamLow.renderOrder = 10;
-        streamLow.visible = false;
-        sandGroup.add(streamLow);
-        const heapTop = makeHeapSurface(true);
-        const heapBot = makeHeapSurface(false);
-        sandGroup.add(heapTop.mesh, heapBot.mesh);
-        const planeTop = makeSandPlane(true);
-        const planeBot = makeSandPlane(false);
-        sandGroup.add(planeTop.mesh, planeBot.mesh);
+        const grains = new THREE.Points(grainGeo, grainMat);
+        grains.renderOrder = RO.grains;
+        grains.frustumCulled = false;
+        root.add(grains);
+        let grainDebt = 0;
+        let grainCursor = 0;
+        function spawnGrain(x: number, y: number, vy: number) {
+          for (let tries = 0; tries < GRAIN_MAX; tries++) {
+            const i = grainCursor;
+            grainCursor = (grainCursor + 1) % GRAIN_MAX;
+            if (grainLive[i]) continue;
+            grainLive[i] = 1;
+            grainPos[i * 3] = x + (Math.random() - 0.5) * 0.007;
+            grainPos[i * 3 + 1] = y;
+            grainPos[i * 3 + 2] = (Math.random() - 0.5) * 0.007;
+            grainVel[i] = vy;
+            grainSeed[i] = Math.random();
+            return;
+          }
+        }
+        // flow: share of the full pour rate running now (0..1, more in the intro).
+        function updateGrains(dt: number, flow: number, fade: number) {
+          const from = sandSim.upperBulb();
+          const to = from === 0 ? 1 : 0;
+          const neck = sandSim.neckAt(from);
+          const rate = 520 * Math.min(3, flow);
+          grainDebt += rate * dt;
+          while (grainDebt >= 1) {
+            grainDebt -= 1;
+            // Half start at the upper neck, half at the foot of the sun.
+            if (Math.random() < 0.3) spawnGrain(neck.x, neck.y, -0.15);
+            else spawnGrain(0, -BEAD_R * 0.95, -0.35 - Math.random() * 0.1);
+          }
+          for (let i = 0; i < GRAIN_MAX; i++) {
+            if (!grainLive[i]) {
+              grainPos[i * 3 + 1] = 99;
+              continue;
+            }
+            grainVel[i] -= GRAIN_FALL * dt;
+            const x = grainPos[i * 3];
+            const y = grainPos[i * 3 + 1] + grainVel[i] * dt;
+            grainPos[i * 3 + 1] = y;
+            const inSun = x * x + y * y < BEAD_R * BEAD_R * 0.8 && y > -BEAD_R * 0.9;
+            const floorY = sandSim.surfaceAt(to, x);
+            if (inSun || y < (floorY ?? -RIM_Y) || y < -RIM_Y) {
+              grainLive[i] = 0;
+              grainPos[i * 3 + 1] = 99;
+            }
+          }
+          grainGeo.attributes.position.needsUpdate = true;
+          grainGeo.attributes.aSeed.needsUpdate = true;
+          grainMat.uniforms.uAlpha.value = fade;
+          grainMat.uniforms.uScale.value = renderer.getPixelRatio() * viewH * 0.5;
+        }
 
 
         // The burst. One camera-facing sheet in front of everything: a short
@@ -1937,13 +1782,13 @@ const { rings } = Astro.props;
             }`,
           transparent: true,
           depthWrite: false,
-          depthTest: false,
           ...GLOW_BLEND,
         });
         const nova = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), novaMat);
-        nova.renderOrder = 20;
+        nova.renderOrder = RO.nova;
         nova.frustumCulled = false;
         nova.visible = false;
+        nova.layers.enable(GLOW_LAYER);
         scene.add(nova);
 
         const novaAt = new THREE.Vector3();
@@ -2080,8 +1925,9 @@ const { rings } = Astro.props;
           });
           const glow = new THREE.Mesh(planetSheet, glowMat);
           glow.scale.setScalar(ORB_R * PLANET_SPAN);
-          glow.renderOrder = 11;
+          glow.renderOrder = RO.planetFront;
           glow.frustumCulled = false;
+          glow.layers.enable(GLOW_LAYER);
           pivot.add(glow);
           const pts: import('three').Vector3[] = [];
           for (let i = 0; i < 160; i++) {
@@ -2165,12 +2011,12 @@ const { rings } = Astro.props;
             }`,
           transparent: true,
           depthWrite: false,
-          depthTest: false,
           ...GLOW_BLEND,
         });
         const corona = new THREE.Mesh(new THREE.PlaneGeometry(CORONA_HALF * 2, CORONA_HALF * 2), coronaMat);
-        corona.renderOrder = 13;
+        corona.renderOrder = RO.corona;
         corona.frustumCulled = false;
+        corona.layers.enable(GLOW_LAYER);
         root.add(corona);
 
         // Hourglass clock. One pour is 18 pulses of 6.7 s = 120.6 s,
@@ -2193,20 +2039,20 @@ const { rings } = Astro.props;
         // Hand turn of the glass: drag or flick it, a spring brings it upright.
         const spin = {
           active: false,
-          dragging: false,
-          moved: false,
-          pid: -1,
           theta: 0,
           omega: 0,
           target: 0,
           lastA: 0,
           lastT: 0,
-          sx: 0,
-          sy: 0,
-          freezeAt: 0,
-          tFrozen: 0,
           lastFlip: -1e9,
         };
+        // One pointer at a time, in one of four states.
+        //   idle:  nothing pressed; a mouse only hovers.
+        //   press: down on the glass and not yet moved 6 px. Lifting is a tap.
+        //   turn:  the glass follows the pointer; lifting lets it go at its speed.
+        //   tap:   down anywhere else; lifting picks what lies under it.
+        type GestureMode = 'idle' | 'press' | 'turn' | 'tap';
+        const gesture = { mode: 'idle' as GestureMode, pid: -1, sx: 0, sy: 0, turned: false };
         let novaStart = -1;
         let lastBurstIdx = 0;
 
@@ -2222,22 +2068,6 @@ const { rings } = Astro.props;
         } catch {
           /* storage off */
         }
-        // Levels as fractions of cone height. The full top bulb drains from
-        // its wide end down to the apex; the bottom bulb fills from its wide
-        // base. Volume is kept: a cone's volume goes with height cubed.
-        // Sand levels. t is the share of the sand that has run down. Each
-        // level is where the sand meets the glass wall, as a fraction of the
-        // cone; the shape inside comes from the heap tables above.
-        const topLevel = (t: number) => {
-          heapState.topFrac = SAND_FILL * (1 - Math.max(0, Math.min(1, t)));
-          setTopSand(heapState.topFrac);
-          return heapState.topHw / CONE_LEN;
-        };
-        const botLevel = (t: number) => {
-          heapState.botFrac = SAND_FILL * Math.max(0, Math.min(1, t));
-          setBotSand(heapState.botFrac);
-          return heapState.botHw / CONE_LEN;
-        };
         let introStart = !reducedMotion && !seen ? performance.now() : -1;
         let bornAt = introStart >= 0 ? -1 : performance.now() - BORN_MS;
 
@@ -2286,38 +2116,97 @@ const { rings } = Astro.props;
           novaMat.uniforms.uAlpha.value = fade;
         }
 
-        function updateHourglass(now: number, fade: number) {
-          const top = prismUniforms.top;
-          const bottom = prismUniforms.bottom;
-          if (!top || !bottom) return;
-
-          if (reducedMotion) {
-            // Still frame: half poured, the bead half full, no burst, no turn.
-            const t = 0.5;
-            top.uLevel.value = topLevel(t);
-            bottom.uLevel.value = botLevel(t);
-            setBead(0.5, 0.2, fade);
-            streamMat.opacity = 0;
-            streamOutMat.opacity = 0;
-            nova.visible = false;
+        // ---- Running the sand ----
+        // Upright, the pour runs on the clock: the share of the sand that has
+        // gone down is the share of the pour time gone by, so a pour still
+        // ends on a burst. While the glass turns, the sand runs by itself:
+        // only while it covers the upper neck, and slower as the glass leans.
+        const sandTotal = () => sandSim.mass[0] + sandSim.mass[1];
+        let flowNow = 0;
+        function pourByClock(share: number) {
+          const want = sandTotal() * clamp01(share) - sandSim.mass[1];
+          flowNow = sandSim.mass[0] > 0 ? 1 : 0;
+          if (want > 0) sandSim.pour(0, want);
+        }
+        function pourByHand(dt: number) {
+          const from = sandSim.upperBulb();
+          const lean = Math.abs(Math.cos(sandSim.phi));
+          const k = clamp01((lean - 0.5) / 0.4);
+          if (k <= 0 || sandSim.mass[from] <= 0 || !sandSim.neckCovered(from)) {
+            flowNow = 0;
             return;
           }
+          const rate = (sandTotal() / (POUR_MS / 1000)) * k * k * (3 - 2 * k);
+          sandSim.pour(from, rate * dt);
+          flowNow = k;
+        }
+        // After a turn the glass is upright again: carry on the clock from
+        // however much sand is already down.
+        function resumeClock(now: number) {
+          const share = sandTotal() > 0 ? sandSim.mass[1] / sandTotal() : 0;
+          pourStart = now - share * POUR_MS;
+          lastBurstIdx = Math.min(POURS, Math.floor((share * POUR_MS) / PULSE_MS));
+        }
+        // Put the glass at an angle and let the sand follow it.
+        function tipGlass(phi: number) {
+          sandGroup.rotation.z = phi;
+          sandSim.turnTo(phi);
+        }
+        // Upright after a number of half turns: the glass looks the same, so
+        // take the angle back to zero and let the bulbs trade names.
+        function settleUpright(turns: number) {
+          sandSim.turnTo(turns * Math.PI);
+          sandSim.rebase(turns);
+          sandGroup.rotation.z = 0;
+        }
+        if (reducedMotion) {
+          // Still frame: half poured and settled.
+          sandSim.pour(0, sandTotal() * 0.5);
+          for (let i = 0; i < 120; i++) sandSim.slide(6, 1);
+          uploadSand();
+        }
 
+        let slidePasses = 6;
+        let sandFresh = 90;
+        function updateHourglass(now: number, fade: number, dt: number) {
+          if (reducedMotion) {
+            // Still frame: half poured, the bead half full, no burst, no turn.
+            setBead(0.5, 0.2, fade);
+            nova.visible = false;
+            updateGrains(dt, 0, fade);
+            return;
+          }
+          const moving = runHourglass(now, fade, dt);
+          // The slide gets a few milliseconds a frame. A slow device runs
+          // fewer passes and the sand settles a little later.
+          const t0 = performance.now();
+          const slid = sandSim.slide(Math.min(moving ? 6 : 3, slidePasses), 1);
+          const spent = performance.now() - t0;
+          if (spent > 5 && slidePasses > 2) slidePasses--;
+          else if (spent < 2.5 && slidePasses < 6) slidePasses++;
+          // Sand at rest needs no new picture once its shimmer has died away.
+          if (moving || slid || flowNow > 0) sandFresh = 90;
+          if (sandFresh > 0) {
+            sandFresh--;
+            uploadSand();
+          }
+          updateGrains(dt, flowNow, fade);
+        }
+
+        function runHourglass(now: number, fade: number, dt: number) {
           if (introStart >= 0) {
             const f = (now - introStart) / INTRO_MS;
             if (f < 1) {
               // The whole top bulb runs through the bead into the bottom one.
-              const pour = easeInOutCubic(f);
-              top.uLevel.value = topLevel(pour);
-              bottom.uLevel.value = botLevel(easeInOutCubic(Math.max(0, (f - 0.05) / 0.95)));
+              pourByClock(easeInOutCubic(f));
+              flowNow = 2.5;
               setBead(Math.min(1, f * 5), 0.25 + 0.6 * f * f, fade);
               beadSandMat.uniforms.uTime.value = now / 1000;
-              streamMat.opacity = 0.7 * fade;
-              streamOutMat.opacity = 0.6 * fade;
               updateNova(now, fade);
-              return;
+              return false;
             }
             // The big bang, then the glass turns over and the clock starts.
+            pourByClock(1);
             introStart = -1;
             bornAt = now;
             novaStart = now;
@@ -2333,39 +2222,27 @@ const { rings } = Astro.props;
           }
 
           if (spin.active) {
-            // Turned by hand. The glass is the same after a half turn, so show
-            // the angle within a quarter turn of upright and swap the bulbs'
-            // sand each time it passes level.
-            sandGroup.rotation.z = spin.theta;
-            top.uLevel.value = topLevel(spin.tFrozen);
-            bottom.uLevel.value = botLevel(spin.tFrozen);
-            setBead(lastBeadFill, 0.25, fade);
-            streamMat.opacity = 0;
-            streamOutMat.opacity = 0;
+            // Turned by hand: the sand goes where the glass and gravity take it.
+            tipGlass(spin.theta);
+            pourByHand(dt);
+            setBead(lastBeadFill * Math.exp(-dt * 3), 0.25, fade);
             updateNova(now, fade);
-            return;
+            return true;
           }
 
           if (flipStart >= 0) {
             const f = (now - flipStart) / FLIP_MS;
             if (f >= 1) {
-              // Turned over: the full bulb is on top again. Snap the group back;
-              // the cones are symmetric under a half turn, so the
-              // swap is seamless.
-              sandGroup.rotation.z = 0;
-              kin.a -= Math.PI;
+              // Turned over: the full bulb is on top again.
+              settleUpright(1);
               flipStart = -1;
-              pourStart = now;
-              lastBurstIdx = 0;
+              resumeClock(now);
             } else {
-              sandGroup.rotation.z = Math.PI * easeInOutCubic(f);
-              top.uLevel.value = topLevel(1);
-              bottom.uLevel.value = botLevel(1);
+              tipGlass(Math.PI * easeInOutCubic(f));
+              pourByHand(dt);
               setBead(0, 0, fade);
-              streamMat.opacity = 0;
-              streamOutMat.opacity = 0;
               updateNova(now, fade);
-              return;
+              return true;
             }
           }
 
@@ -2381,23 +2258,16 @@ const { rings } = Astro.props;
             novaMat.uniforms.uSeed.value = Math.random() * 40;
           }
 
-          const t = Math.min(1, elapsed / POUR_MS);
-          top.uLevel.value = topLevel(t);
-          // The bottom bulb fills continuously, a little behind the top
-          // bulb's drain: the sand is always on its way down, never in steps.
-          const tb = clamp01((elapsed - 400) / (POUR_MS - 400));
-          bottom.uLevel.value = botLevel(tb);
+          pourByClock(elapsed / POUR_MS);
 
           if (n >= POURS) {
+            flowNow = 0;
             setBead(0, 0, fade);
-            streamMat.opacity = 0;
-            streamOutMat.opacity = 0;
             updateNova(now, fade);
             if (since > (now - spin.lastFlip < 6000 ? 2600 : 900)) flipStart = now;
-            return;
+            return false;
           }
 
-          // Bead: empties in the first moment after a burst, fills, holds.
           // Bead: empties in a blink after each burst, then fills steadily and
           // bursts the instant it is full. No hold. The thread above never stops.
           const emptying = n >= 1 ? 1 - clamp01(since / 120) : 0;
@@ -2405,15 +2275,16 @@ const { rings } = Astro.props;
           const fill = Math.max(emptying, filling);
           setBead(fill, Math.min(1, emptying + filling * filling * 0.6), fade);
           beadSandMat.uniforms.uTime.value = now / 1000;
-          streamMat.opacity = 0.55 * fade;
-          streamOutMat.opacity = (0.4 + (n >= 1 && since < 360 ? 0.3 * (1 - since / 360) : 0)) * fade;
           updateNova(now, fade);
+          return false;
         }
 
         // Full-page framing: dynamically fill ~88% viewport height (and fit cleanly on portrait mobile)
         const BASE_ELEV = THREE.MathUtils.degToRad(9);
         const LENS_ELEV = THREE.MathUtils.degToRad(89.2);
         let baseCamDist = 5.28;
+        let viewW = 1;
+        let viewH = 1;
 
         function resize() {
           if (!stageEl) return;
@@ -2429,8 +2300,12 @@ const { rings } = Astro.props;
           const w = Math.max(stageEl.clientWidth, 1);
           const h = Math.max(stageEl.clientHeight - reserve, 1);
           camera.aspect = w / h;
+          viewW = w;
+          viewH = h;
+          if (camera.view?.enabled) camera.setViewOffset(w, h, camera.view.offsetX, 0, w, h);
           camera.updateProjectionMatrix();
           renderer.setSize(w, h, false);
+          glowPass.setSize(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
 
           const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
           const distForHeight = 1.08 / (0.815 * tanHalfFov);
@@ -2488,7 +2363,7 @@ const { rings } = Astro.props;
         }
 
         canvas.addEventListener('pointermove', (e) => {
-          if (spin.pid === e.pointerId) {
+          if (e.pointerId === gesture.pid && (gesture.mode === 'press' || gesture.mode === 'turn')) {
             dragMove(e);
             return;
           }
@@ -2506,13 +2381,13 @@ const { rings } = Astro.props;
           if (activeRingIdx === -1 && hoveredIdx >= 0) scheduleHoverClear();
         });
 
-        // Unified click / mobile tap handling:
-        // - Mouse click on ring -> immediately animate ring into full-circle lens page
-        // - Touch first tap on ring -> illuminate ring + show the centred caption ("Tap to open")
-        // - Touch second tap on same ring (or tap the caption) -> animate into full-circle lens page
-        // - Touch tap on empty canvas -> dismiss indicator
-        canvas.addEventListener('pointerup', (e) => {
-          if (spin.moved || activeRingIdx !== -1 || isTransitioning) return;
+        // A tap (a press that lifted without turning the glass):
+        // - mouse on an orb: open its page
+        // - finger on an orb: first tap lights it and shows its tag, second opens it
+        // - on empty space: close the menu, or clear the lit orb
+        // - on the sun: nothing here; the click that follows opens the menu
+        function tapAt(e: PointerEvent) {
+          if (activeRingIdx !== -1 || isTransitioning) return;
           const idx = pickRingAt(e.clientX, e.clientY);
 
           // The bead opens the menu on click, below, so the same tap cannot
@@ -2555,10 +2430,10 @@ const { rings } = Astro.props;
               showLensPane(meta.id, true, false);
             }
           }
-        });
+        }
 
         canvas.addEventListener('click', (e) => {
-          if (spin.moved || activeRingIdx !== -1 || isTransitioning) return;
+          if (gesture.turned || activeRingIdx !== -1 || isTransitioning) return;
           if (pickRingAt(e.clientX, e.clientY) !== -2) return;
           setMenu(!menuOpen);
           playKey();
@@ -2583,14 +2458,24 @@ const { rings } = Astro.props;
         }
 
         canvas.addEventListener('pointerdown', (e) => {
-          spin.moved = false;
-          if (activeRingIdx !== -1 || isTransitioning || menuOpen || reducedMotion) return;
-          if (introStart >= 0 || flipStart >= 0) return;
-          if (pickRingAt(e.clientX, e.clientY) !== -1) return;
-          if (!onGlass(e.clientX, e.clientY)) return;
-          spin.pid = e.pointerId;
-          spin.sx = e.clientX;
-          spin.sy = e.clientY;
+          // A second finger while the glass is held is ignored. A tap needs no
+          // capture, so its lift can land off the canvas; a new press simply
+          // starts over.
+          if ((gesture.mode === 'press' || gesture.mode === 'turn') && e.pointerId !== gesture.pid) return;
+          gesture.turned = false;
+          if (activeRingIdx !== -1 || isTransitioning) return;
+          gesture.pid = e.pointerId;
+          gesture.sx = e.clientX;
+          gesture.sy = e.clientY;
+          const canTurn =
+            !menuOpen &&
+            !reducedMotion &&
+            introStart < 0 &&
+            flipStart < 0 &&
+            pickRingAt(e.clientX, e.clientY) === -1 &&
+            onGlass(e.clientX, e.clientY);
+          gesture.mode = canTurn ? 'press' : 'tap';
+          if (!canTurn) return;
           spin.lastA = angleAt(e.clientX, e.clientY);
           spin.lastT = performance.now();
           try {
@@ -2602,16 +2487,13 @@ const { rings } = Astro.props;
 
         function dragMove(e: PointerEvent) {
           const now = performance.now();
-          if (!spin.moved) {
-            if (Math.hypot(e.clientX - spin.sx, e.clientY - spin.sy) < 6) return;
-            spin.moved = true;
+          if (gesture.mode === 'press') {
+            if (Math.hypot(e.clientX - gesture.sx, e.clientY - gesture.sy) < 6) return;
+            gesture.mode = 'turn';
             if (!spin.active) {
               spin.active = true;
               spin.theta = 0;
-              spin.freezeAt = now;
-              spin.tFrozen = clamp01((now - pourStart) / POUR_MS);
             }
-            spin.dragging = true;
             canvas!.style.cursor = 'grabbing';
             hoveredIdx = -1;
             touchSelectedIdx = -1;
@@ -2631,16 +2513,22 @@ const { rings } = Astro.props;
           spin.omega = spin.omega * 0.6 + (da / dts) * 0.4;
         }
 
-        function dragEnd(e: PointerEvent) {
-          if (spin.pid !== e.pointerId) return;
-          spin.pid = -1;
+        function pointerEnd(e: PointerEvent) {
+          if (e.pointerId !== gesture.pid) return;
+          const mode = gesture.mode;
+          gesture.mode = 'idle';
+          gesture.pid = -1;
           try {
             canvas!.releasePointerCapture(e.pointerId);
           } catch {
             /* already released */
           }
-          if (!spin.moved) return;
-          spin.dragging = false;
+          if (mode === 'turn') {
+            gesture.turned = true;
+            letGo();
+          } else if (e.type === 'pointerup') tapAt(e);
+        }
+        function letGo() {
           // A flick carries on: aim at the upright the spin would reach.
           if (performance.now() - spin.lastT > 90) spin.omega = 0;
           const w = Math.max(-14, Math.min(14, spin.omega));
@@ -2648,11 +2536,11 @@ const { rings } = Astro.props;
           spin.target = Math.PI * Math.round((spin.theta + w * 0.3) / Math.PI);
           canvas!.style.cursor = 'grab';
         }
-        canvas.addEventListener('pointerup', dragEnd);
-        canvas.addEventListener('pointercancel', dragEnd);
+        canvas.addEventListener('pointerup', pointerEnd);
+        canvas.addEventListener('pointercancel', pointerEnd);
 
         function stepSpin(dt: number) {
-          if (!spin.active || spin.dragging) return;
+          if (!spin.active || gesture.mode === 'turn') return;
           const K = 34;
           const C = 2 * Math.sqrt(K) * 0.5;
           const steps = 4;
@@ -2664,24 +2552,15 @@ const { rings } = Astro.props;
           if (Math.abs(spin.target - spin.theta) < 0.01 && Math.abs(spin.omega) < 0.12) {
             const now = performance.now();
             const turns = Math.round(spin.target / Math.PI);
-            const odd = turns % 2 !== 0;
-            // The glass is the same after a half turn: carry the sand's tilt
-            // into the reset frame so its motion goes on unbroken.
-            kin.a -= turns * Math.PI;
             spin.active = false;
             spin.theta = 0;
             spin.omega = 0;
-            sandGroup.rotation.z = 0;
-            if (odd) {
-              // Turned over: the sand that had run down is now on top.
-              const t2 = 1 - spin.tFrozen;
-              pourStart = now - t2 * POUR_MS;
-              lastBurstIdx = Math.min(POURS, Math.floor((t2 * POUR_MS) / PULSE_MS));
+            settleUpright(turns);
+            resumeClock(now);
+            if (turns % 2 !== 0) {
               spin.lastFlip = now;
               strike(CHIME_F0 * 3, 0.24, true, 0);
               strike(CHIME_F0 * 4.5, 0.14, true, 0);
-            } else {
-              pourStart += now - spin.freezeAt;
             }
           }
         }
@@ -2804,13 +2683,6 @@ const { rings } = Astro.props;
         const sB = { x: 0, y: 0 };
         const sOrb = { x: 0, y: 0 };
 
-        function menuShiftWorld() {
-          const W = Math.max(canvas!.clientWidth, 1);
-          const d = camera.position.length();
-          const worldW = 2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
-          return worldW * (W < 620 ? 0.2 : 0.1);
-        }
-
         function updateOrbs(now: number, dt: number, p: number, focusIdx: number) {
           const born = bornAt < 0 ? 0 : clamp01((now - bornAt) / BORN_MS);
           const be = 1 - Math.pow(1 - born, 3);
@@ -2883,10 +2755,21 @@ const { rings } = Astro.props;
             o.glowMat.depthTest = me < 0.5;
             (o.core.material as import('three').MeshBasicMaterial).depthTest = me < 0.5;
             (o.core.material as import('three').MeshBasicMaterial).opacity = lensFade;
-            o.trackMat.opacity = visible ? (0.1 * be * (1 - me) + (isFocus ? 0.9 * p : 0)) * (isFocus ? 1 : 1 - p) : 0;
+            // No orbit lines at rest; the focused orbit draws only as the
+            // view drops into its lens.
+            o.trackMat.opacity = visible && isFocus ? 0.9 * p : 0;
+            o.track.visible = o.trackMat.opacity > 0.002;
+
+            // Draw order against the glass: a planet nearer the eye than the
+            // glass's axis goes over the near wall, one beyond it goes under.
+            o.pivot.getWorldPosition(v3);
+            v3b.set(0, v3.y, 0);
+            o.glow.renderOrder =
+              me > 0.5 || v3.distanceToSquared(camera.position) < v3b.distanceToSquared(camera.position)
+                ? RO.planetFront
+                : RO.planetBehind;
 
             // Chimes: crossing a stroke of the X or the centre axis, on screen.
-            o.pivot.getWorldPosition(v3);
             toScreen(v3, sOrb);
             orbScr[i].x = sOrb.x;
             orbScr[i].y = sOrb.y;
@@ -2995,10 +2878,14 @@ const { rings } = Astro.props;
           camera.lookAt(camTarget);
 
           menuE = reducedMotion ? (menuOpen ? 1 : 0) : menuE + ((menuOpen ? 1 : 0) - menuE) * (1 - Math.exp(-5 * dt));
-          root.position.x = -easeInOutCubic(menuE) * menuShiftWorld() * (1 - p);
+          // The menu moves the picture aside, not the scene: the camera keeps
+          // looking straight at the glass and only the frame slides.
+          const shiftPx = easeInOutCubic(menuE) * (1 - p) * viewW * (viewW < 620 ? 0.2 : 0.1);
+          if (shiftPx > 0.25) camera.setViewOffset(viewW, viewH, shiftPx, 0, viewW, viewH);
+          else if (camera.view?.enabled) camera.clearViewOffset();
 
           const focusIdx = getVisualFocusIdx();
-          if (mouse.in && !spin.dragging && ++pickTick % 4 === 0) hoverAt(mouse.x, mouse.y);
+          if (mouse.in && gesture.mode !== 'turn' && ++pickTick % 4 === 0) hoverAt(mouse.x, mouse.y);
           sunHot += ((sunHover ? 1 : 0) - sunHot) * (1 - Math.exp(-8 * dt));
           stepSpin(dt);
 
@@ -3011,21 +2898,21 @@ const { rings } = Astro.props;
           const k = 1 - Math.exp(-8.5 * dt);
           stringGlow *= Math.exp(-dt * 4);
           frameParts.forEach((fp) => {
+            (fp.mesh.material as import('three').MeshPhysicalMaterial).opacity = Math.max(0, 1 - p * 2.2);
+            if (fp.dup) return;
             fp.u.uPhase.value = lightPhase;
-            fp.u.uClock.value = now / 1000;
             const targetHov = fp.cone ? stringGlow * 0.7 : 0;
             const targetDim = Math.max(camMode === 'rest' && focusIdx >= 0 ? 0.22 : 0, menuE * 0.5);
             fp.u.uHover.value += (targetHov - fp.u.uHover.value) * (fp.cone ? 1 - Math.exp(-14 * dt) : k);
             fp.u.uDim.value += (targetDim - fp.u.uDim.value) * k;
-            (fp.mesh.material as import('three').MeshPhysicalMaterial).opacity = Math.max(0, 1 - p * 2.2);
           });
 
           updateOrbs(now, dt, p, focusIdx);
-          updateHourglass(now, Math.max(0, 1 - p * 2.4));
-          updateSand(dt, Math.max(0, 1 - p * 2.4));
-          updateHeaps(Math.max(0, 1 - p * 2.4), now);
+          updateHourglass(now, Math.max(0, 1 - p * 2.4), dt);
+          placeSand(now, Math.max(0, 1 - p * 2.4));
           updateTag();
           renderer.render(scene, camera);
+          glowPass.render(scene, camera, GLOW_LAYER);
         }
 
         stageEl.classList.add('is-live');
