@@ -1901,35 +1901,91 @@ const { rings } = Astro.props;
         orbitGroup.rotation.x = ORBIT_TILT;
         root.add(orbitGroup);
 
-        const glowTex = (() => {
-          const c = document.createElement('canvas');
-          c.width = c.height = 128;
-          const g = c.getContext('2d')!;
-          const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-          grd.addColorStop(0, 'rgba(255,255,255,1)');
-          grd.addColorStop(0.18, 'rgba(255,255,255,0.55)');
-          grd.addColorStop(0.45, 'rgba(255,255,255,0.14)');
-          grd.addColorStop(1, 'rgba(255,255,255,0)');
-          g.fillStyle = grd;
-          g.fillRect(0, 0, 128, 128);
-          const t = new THREE.CanvasTexture(c);
-          t.colorSpace = THREE.SRGBColorSpace;
-          return t;
-        })();
-
         interface Orb {
           meta: RingMeta;
           pivot: import('three').Group;
           core: import('three').Mesh;
-          glow: import('three').Sprite;
-          glowMat: import('three').SpriteMaterial;
+          glow: import('three').Mesh;
+          glowMat: import('three').ShaderMaterial;
           track: import('three').LineLoop;
           trackMat: import('three').LineBasicMaterial;
           hit: import('three').Mesh;
           hot: number;
           prev: [number, number, number] | null;
         }
-        const ORB_R = 0.0075;
+        const ORB_R = 0.011;
+        // Planets get the sun's treatment in their own colour: a lit sphere
+        // with banded weather turning on it, a thin atmosphere at the limb
+        // and a soft corona of slow rays. The side facing the sun is lit, so
+        // each planet shows its phase as it goes round.
+        const PLANET_SPAN = 14; // sheet width in planet radii
+        const planetVert = `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }`;
+        const planetFrag = `
+          uniform float uTime;
+          uniform float uAlpha;
+          uniform float uHot;
+          uniform float uSeed;
+          uniform float uDisc;
+          uniform vec3 uColor;
+          uniform vec3 uSun;
+          varying vec2 vUv;
+          float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float noise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            vec2 u = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+                       mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+          }
+          float fbm(vec2 p) {
+            float v = 0.0;
+            float a = 0.5;
+            for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.07 + 7.3; a *= 0.5; }
+            return v;
+          }
+          void main() {
+            vec2 p = (vUv - 0.5) * 2.0;
+            float r = length(p);
+            vec3 L = normalize(uSun);
+            vec3 col = vec3(0.0);
+            float a = 0.0;
+            // Body.
+            if (r < uDisc) {
+              vec2 q = p / uDisc;
+              vec3 n = vec3(q, sqrt(max(0.0, 1.0 - dot(q, q))));
+              float lon = atan(n.x, n.z) + uTime * 0.35 + uSeed;
+              float bands = fbm(vec2(lon * 1.3, n.y * 5.5 + uSeed) + vec2(0.0, fbm(vec2(n.y * 9.0, lon) * 1.5) * 0.8));
+              vec3 surf = mix(uColor * 0.55, mix(uColor, vec3(1.0), 0.45), bands);
+              float lit = max(dot(n, L), 0.0);
+              float limb = pow(n.z, 0.45);
+              vec3 body = surf * (0.18 + 1.05 * lit) * limb;
+              body += vec3(1.0) * pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 24.0) * 0.35;
+              float edge = smoothstep(uDisc, uDisc * 0.9, r);
+              col = body * edge;
+              a = edge;
+            }
+            // Atmosphere and corona.
+            float d = max(r - uDisc, 0.0);
+            vec2 ring = p / max(r, 1e-4);
+            float rays = 0.55 + 0.45 * fbm(ring * 2.4 + vec2(uSeed, d * 7.0 - uTime * 0.3));
+            float rim = exp(-d / 0.035) * (0.5 + 0.5 * max(dot(vec3(ring, 0.0), L), 0.0));
+            float halo = exp(-d / (0.11 + 0.08 * uHot)) * rays;
+            float outer = exp(-d / (0.3 + 0.15 * uHot)) * 0.18;
+            vec3 glow = mix(uColor, vec3(1.0), 0.35) * (rim * 0.9 + halo * 0.6 + outer) * (0.8 + 0.3 * uHot);
+            col += glow * (1.0 - smoothstep(0.7, 1.0, r));
+            col *= uAlpha;
+            a = max(a, clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0)) * uAlpha;
+            gl_FragColor = vec4(col, a);
+          }`;
+        const planetSheet = new THREE.PlaneGeometry(1, 1);
+        const camQ = new THREE.Quaternion();
+        const sunCam = new THREE.Vector3();
+        const orbCam = new THREE.Vector3();
         const orbs: Orb[] = ringMetas.map((meta) => {
           const col = new THREE.Color(meta.color);
           const pivot = new THREE.Group();
@@ -1939,16 +1995,27 @@ const { rings } = Astro.props;
             new THREE.MeshBasicMaterial({ color: col.clone().lerp(new THREE.Color('#ffffff'), 0.3), transparent: true, toneMapped: false }),
           );
           pivot.add(core);
-          const glowMat = new THREE.SpriteMaterial({
-            map: glowTex,
-            color: col.clone().multiplyScalar(0.8),
+          core.visible = false;
+          const glowMat = new THREE.ShaderMaterial({
+            uniforms: {
+              uTime: { value: 0 },
+              uAlpha: { value: 1 },
+              uHot: { value: 0 },
+              uSeed: { value: meta.idx * 3.7 },
+              uDisc: { value: 2 / PLANET_SPAN },
+              uColor: { value: col.clone() },
+              uSun: { value: new THREE.Vector3(0, 0, 1) },
+            },
+            vertexShader: planetVert,
+            fragmentShader: planetFrag,
             transparent: true,
             depthWrite: false,
-            toneMapped: false,
             ...GLOW_BLEND,
           });
-          const glow = new THREE.Sprite(glowMat);
-          glow.scale.setScalar(ORB_R * 6);
+          const glow = new THREE.Mesh(planetSheet, glowMat);
+          glow.scale.setScalar(ORB_R * PLANET_SPAN);
+          glow.renderOrder = 11;
+          glow.frustumCulled = false;
           pivot.add(glow);
           const pts: import('three').Vector3[] = [];
           for (let i = 0; i < 160; i++) {
@@ -2733,9 +2800,18 @@ const { rings } = Astro.props;
             o.hot += ((isFocus ? 1 : 0) - o.hot) * (1 - Math.exp(-10 * dt));
             const sc = Math.max(0.001, be);
             o.core.scale.setScalar(sc * (1 + 0.35 * o.hot));
-            o.glow.scale.setScalar(ORB_R * 6 * sc * (1 + 0.9 * o.hot) * breath);
+            o.glow.scale.setScalar(ORB_R * PLANET_SPAN * sc * (1 + 0.35 * o.hot) * (0.97 + 0.03 * breath));
             const lensFade = isFocus ? 1 : Math.max(0, 1 - p * 2.2);
-            o.glowMat.opacity = lensFade;
+            // Face the camera; light from the sun, in the camera's frame.
+            o.pivot.updateMatrixWorld();
+            o.pivot.getWorldQuaternion(camQ);
+            o.glow.quaternion.copy(camQ.invert().multiply(camera.quaternion));
+            o.glow.getWorldPosition(orbCam).applyMatrix4(camera.matrixWorldInverse);
+            sunCam.copy(waistW).applyMatrix4(camera.matrixWorldInverse);
+            o.glowMat.uniforms.uSun.value.copy(sunCam.sub(orbCam));
+            o.glowMat.uniforms.uTime.value = now / 1000;
+            o.glowMat.uniforms.uHot.value = o.hot;
+            o.glowMat.uniforms.uAlpha.value = lensFade;
             // In the menu the orbs sit on a plane through the waist; keep them
             // in front of the glass there.
             o.glowMat.depthTest = me < 0.5;
