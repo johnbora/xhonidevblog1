@@ -35,7 +35,7 @@ export const SOCIAL_PROFILES: { label: string; handle: string; href: string }[] 
  */
 export const NEWSLETTER = {
   provider: 'Substack',
-  url: '',
+  url: 'https://johnbora.substack.com',
   get action() {
     return this.url ? `${this.url.replace(/\/$/, '')}/subscribe` : '';
   },
