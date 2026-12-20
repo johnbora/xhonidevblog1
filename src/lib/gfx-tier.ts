@@ -97,6 +97,15 @@ const TIERS: Record<GfxTier, Omit<GfxSettings, 'tier'>> = {
   },
 };
 
+/**
+ * Filming the scene (capture mode): the high tier at whatever pixel density
+ * the browser is set to, so a 2x or 4x window is drawn at full size and
+ * scaled down afterwards. Finer sand steps; time is not an issue there.
+ */
+export function captureSettings(): GfxSettings {
+  return { ...TIERS.high, tier: 'high', dpr: 8, maxMegapixels: 80, sandSteps: 320, sandMinStep: 0.0018 };
+}
+
 const ORDER: GfxTier[] = ['high', 'mid', 'low', 'min'];
 const STORE_KEY = 'xb-gfx';
 

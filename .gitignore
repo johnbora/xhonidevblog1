@@ -32,3 +32,4 @@ public/_dithered/
 # astro and vercel
 .astro/
 .vercel/
+promo-out/

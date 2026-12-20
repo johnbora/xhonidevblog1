@@ -10,6 +10,7 @@
     "build": "astro check && astro build",
     "preview": "astro preview",
     "note:create": "node scripts/run-ts.mjs scripts/create-note.ts",
+    "promo:render": "node scripts/promo/render.mjs",
     "vault:publish": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/vault-publish.ts",
     "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test scripts/lib/obsidian.test.ts scripts/agent.test.ts scripts/hourglass-sand.test.ts scripts/gfx-tier.test.ts"
   },
@@ -38,6 +39,7 @@
     "@types/node": "^22.15.0",
     "@types/three": "^0.187.0",
     "@types/turndown": "5.0.6",
+    "playwright-core": "^1.66.1",
     "typescript": "^6.0.3"
   }
 }

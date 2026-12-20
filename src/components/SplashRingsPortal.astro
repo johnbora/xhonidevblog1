@@ -181,6 +181,34 @@ const { rings } = Astro.props;
   </div>
 </section>
 
+<style is:global>
+  /* Capture mode (/?capture=1, see lib/capture.ts): only the scene is filmed. */
+  html.xb-capture,
+  html.xb-capture * {
+    cursor: none !important;
+  }
+  html.xb-capture .top-rail,
+  html.xb-capture .xb-foot,
+  html.xb-capture .sp-controls,
+  html.xb-capture .sp-brands,
+  html.xb-capture .sp-focus,
+  html.xb-capture .sp-boot,
+  html.xb-capture .sp-menu,
+  html.xb-capture .sp-fallback,
+  html.xb-capture .skip-link,
+  html.xb-capture .telemetry-bar,
+  html.xb-capture astro-dev-toolbar {
+    display: none !important;
+  }
+  html.xb-capture {
+    --rail-h: 0px !important;
+    --status-h: 0px !important;
+  }
+  html.xb-capture body {
+    overflow: hidden !important;
+  }
+</style>
+
 <style>
   .splash-portal {
     position: relative;
@@ -826,10 +854,12 @@ const { rings } = Astro.props;
 
 <script>
   import { playKey, playLatch, setTelemetryStatus } from '@/lib/kinetic';
-  import { strike, toggleSound } from '@/lib/spheres-audio';
+  import { renderStrikes, strike, toggleSound } from '@/lib/spheres-audio';
+  import { capturing, logBurst, markCapture, shouldDraw } from '@/lib/capture';
   import { SandGlass } from '@/lib/hourglass-sand';
   import { createGlowPass } from '@/lib/glow-pass';
   import {
+    captureSettings,
     FrameGovernor,
     lowerTier,
     markDocument,
@@ -908,6 +938,8 @@ const { rings } = Astro.props;
   });
 
   if (portal && stageEl && canvas) {
+    markCapture();
+    if (capturing) (window as unknown as { __xbCapture: Record<string, unknown> }).__xbCapture.renderStrikes = renderStrikes;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let hoveredIdx = -1;
     let touchSelectedIdx = -1;
@@ -1091,7 +1123,8 @@ const { rings } = Astro.props;
     const PREFS_KEY = 'xb-scene-prefs';
     const prefs: ScenePrefs = { burst: !reducedMotion, glow: true, autoTurn: !reducedMotion, movement: !reducedMotion };
     try {
-      const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') as Partial<ScenePrefs>;
+      // Filming: always the full scene, whatever this browser has kept.
+      const saved = capturing ? {} : (JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') as Partial<ScenePrefs>);
       for (const k of Object.keys(prefs) as (keyof ScenePrefs)[]) {
         if (typeof saved[k] === 'boolean') prefs[k] = saved[k] as boolean;
       }
@@ -1221,6 +1254,10 @@ const { rings } = Astro.props;
     // scene loads, so the still and the live scene sit in the same place.
     function setReserve() {
       const brandsEl = stageEl!.querySelector<HTMLElement>('.sp-brands');
+      if (capturing) {
+        stageEl!.style.setProperty('--sp-reserve', '0px');
+        return 0;
+      }
       const cramped = stageEl!.clientWidth < stageEl!.clientHeight * 1.1 || stageEl!.clientHeight < 600;
       const reserve =
         cramped && brandsEl
@@ -1240,7 +1277,7 @@ const { rings } = Astro.props;
       .then(async ([THREE, { RoomEnvironment }]) => {
         // How much this machine can draw: see gfx-tier. The scene steps
         // down by itself if its frames run long.
-        let gfx = settingsFor(startTier());
+        let gfx = capturing ? captureSettings() : settingsFor(startTier());
         markDocument(gfx.tier);
 
         let renderer: import('three').WebGLRenderer;
@@ -2498,6 +2535,7 @@ const { rings } = Astro.props;
             bornAt = now;
             if (prefs.burst) novaStart = now;
             novaMat.uniforms.uSeed.value = Math.random() * 40;
+            logBurst();
             flipStart = now;
             pourStart = now;
             lastBurstIdx = 0;
@@ -2543,6 +2581,7 @@ const { rings } = Astro.props;
             lastBurstIdx = n;
             if (prefs.burst) novaStart = now - Math.min(since, 200);
             novaMat.uniforms.uSeed.value = Math.random() * 40;
+            logBurst();
           }
 
           pourByClock(elapsed / POUR_MS);
@@ -3165,7 +3204,7 @@ const { rings } = Astro.props;
 
         let lastWork = 0;
         function judgeFrame(now: number, frameMs: number) {
-          if (!live) return;
+          if (!live || capturing) return;
           if (!governor.push(now, frameMs, lastWork)) return;
           const next = lowerTier(gfx.tier);
           if (next) {
@@ -3269,8 +3308,10 @@ const { rings } = Astro.props;
           updateHourglass(now, Math.max(0, 1 - p * 2.4), dt);
           placeSand(Math.max(0, 1 - p * 2.4));
           updateTag();
-          renderer.render(scene, camera);
-          if (prefs.glow) glowPass.render(scene, camera, GLOW_LAYER, ++glowTick % gfx.glowEvery !== 0);
+          if (shouldDraw()) {
+            renderer.render(scene, camera);
+            if (prefs.glow) glowPass.render(scene, camera, GLOW_LAYER, ++glowTick % gfx.glowEvery !== 0);
+          }
           lastWork = performance.now() - workStart;
         }
 
