@@ -5,7 +5,7 @@
  *   out to the rings on the X line.
  * - First visit: the sand pours in under two seconds, the bead bursts, and six
  *   orbs, one per section, come out of the burst and orbit the waist for the
- *   rest of the visit. Turns per 127 s cycle 24, 15, 9, 6, 4, 3 (a resonant
+ *   rest of the visit. Turns per 120.6 s cycle 24, 15, 9, 6, 4, 3 (a resonant
  *   chain), radii by Kepler's third law.
  * - Hover or first tap on an orb: rack focus, the destination shows as large
  *   centred text. Click or second tap: the orbit opens into the lens page.
@@ -723,7 +723,7 @@ const { rings } = Astro.props;
     freq: number;
   }
 
-  // Orbits. One cycle is one pour of the hourglass, 127 s. In a cycle the
+  // Orbits. One cycle is one pour of the hourglass, 120.6 s. In a cycle the
   // orbs make 24, 15, 9, 6, 4 and 3 turns: the resonant chain of the
   // TRAPPIST-1 planets (neighbours at 8:5, 5:3, 3:2, 3:2, 4:3). Radii follow
   // Kepler's third law, r ~ T^(2/3). Pitch follows speed: each orb sounds the
@@ -1633,13 +1633,18 @@ const { rings } = Astro.props;
         corona.frustumCulled = false;
         root.add(corona);
 
-        // Hourglass clock. One pour is 19 pulses of 6.7 s = 127 s,
+        // Hourglass clock. One pour is 18 pulses of 6.7 s = 120.6 s,
         // then the glass turns over in 1.8 s and pours again. Within each
         // pulse the bead fills, holds full, then bursts at the next mark.
         // The top bulb drains evenly; the bottom bulb takes each bead whole.
-        // One pulse every 6.7 s; 19 pulses make a 127 s pour.
+        // Golden timing. The sun bursts every 6.7 s. A pour is 18 bursts:
+        // 18 is the Lucas number L6, the whole number nearest phi^6 (17.944),
+        // so pour / burst = 18 is phi^6 to within 0.3% and a pour still ends
+        // exactly on a burst. Pour = 120.6 s. The opening pour is the burst
+        // divided by phi^2: 6.7 / 2.618 = 2.56 s.
+        const PHI = (1 + Math.sqrt(5)) / 2;
         const PULSE_MS = 6700;
-        const POURS = 19;
+        const POURS = 18;
         const POUR_MS = PULSE_MS * POURS;
         const FLIP_MS = 1800;
         const FILL_FROM = 0.04;
@@ -1651,7 +1656,7 @@ const { rings } = Astro.props;
         // First visit in a session: the sand runs fast, fills the bead in
         // under two seconds, and the bead bursts. The orbs come out of that
         // burst. Later visits start with the orbs already turning.
-        const INTRO_MS = 2600;
+        const INTRO_MS = Math.round(PULSE_MS / (PHI * PHI));
         const BORN_MS = 1500;
         const BANG_KEY = 'xb-bang-seen';
         let seen = false;
