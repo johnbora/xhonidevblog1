@@ -1,0 +1,227 @@
+---
+/**
+ * Newsletter signup plus the social channels.
+ * `full` is the page section (contact page, end of each essay);
+ * `compact` is the single row above the site footer.
+ * The form posts straight to the mailing service; with no service set it
+ * falls back to an email link.
+ */
+import { CONTACT_EMAIL, NEWSLETTER, SOCIAL_PROFILES } from '@/consts';
+
+export interface Props {
+  variant?: 'full' | 'compact';
+  id?: string;
+  /** Show the social channel links. Off where the page already lists them. */
+  socials?: boolean;
+}
+
+const { variant = 'full', socials = true, id = variant === 'full' ? 'keep-in-touch' : undefined } = Astro.props;
+const action = NEWSLETTER.action;
+const mailto = CONTACT_EMAIL
+  ? `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Add me to the newsletter')}`
+  : '';
+const inputId = `kit-email-${variant}`;
+---
+
+<section class:list={['kit', `kit-${variant}`]} id={id} aria-labelledby={`${inputId}-title`}>
+  <div class="kit-copy">
+    <div class="kicker" id={`${inputId}-title`}>Keep in touch</div>
+    {variant === 'full' ? (
+      <p class="kit-lede">
+        New essays, field notes and system write-ups, sent when they are published. No schedule, no filler.
+        Unsubscribe from any issue.
+      </p>
+    ) : (
+      <p class="kit-lede">New essays and field notes by email, when they are published.</p>
+    )}
+  </div>
+
+  {action ? (
+    <form class="kit-form" action={action} method="post" target="_blank">
+      <label class="kit-label mono" for={inputId}>Email address</label>
+      <div class="kit-row">
+        <input
+          id={inputId}
+          class="kit-input mono"
+          type="email"
+          name="email"
+          required
+          autocomplete="email"
+          inputmode="email"
+          placeholder="you@company.com"
+        />
+        <input type="hidden" name="embed" value="1" />
+        <input type="hidden" name="tag" value="xhonibora.com" />
+        <button class="btn btn-primary kit-submit mono" type="submit">Subscribe</button>
+      </div>
+      {variant === 'full' && (
+        <p class="kit-note mono">
+          Sent with {NEWSLETTER.provider}. Past issues: <a href={NEWSLETTER.archive}>archive</a>.
+        </p>
+      )}
+    </form>
+  ) : (
+    mailto && (
+      <div class="kit-form">
+        <a class="btn btn-primary kit-submit mono" href={mailto}>Email to subscribe</a>
+        {variant === 'full' && (
+          <p class="kit-note mono">
+            Or write directly: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          </p>
+        )}
+      </div>
+    )
+  )}
+
+  {socials && (
+  <ul class="kit-socials mono" aria-label="Social channels">
+    {SOCIAL_PROFILES.filter((s) => s.href).map((s) => (
+      <li>
+        <a class="btn" href={s.href} target="_blank" rel="noopener noreferrer me">
+          <span>{s.label}</span>
+          {variant === 'full' && <span class="kit-handle">{s.handle}</span>}
+        </a>
+      </li>
+    ))}
+    {variant === 'full' && CONTACT_EMAIL && (
+      <li>
+        <a class="btn" href={`mailto:${CONTACT_EMAIL}`}>
+          <span>Email</span>
+          <span class="kit-handle">{CONTACT_EMAIL}</span>
+        </a>
+      </li>
+    )}
+  </ul>
+  )}
+</section>
+
+<style>
+  .kit {
+    display: grid;
+    gap: 14px 40px;
+    align-items: center;
+  }
+
+  .kit-full {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 36px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-strong);
+    max-width: 76ch;
+  }
+
+  .kit-compact {
+    grid-template-columns: minmax(220px, 1fr) minmax(280px, 440px);
+    padding: 16px clamp(24px, 3vw, 44px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .kit-lede {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+    max-width: 62ch;
+  }
+
+  .kit-compact .kit-lede {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .kit-form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-start;
+  }
+
+  .kit-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .kit-row {
+    display: flex;
+    align-items: stretch;
+    gap: 16px;
+    width: 100%;
+  }
+
+  .kit-input {
+    flex: 1 1 220px;
+    min-width: 0;
+    padding: 7px 2px;
+    font-size: 12.5px;
+    color: var(--ink);
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--border-strong);
+    border-radius: 0;
+    outline: none;
+    transition: border-color 0.2s var(--snap);
+  }
+
+  .kit-input::placeholder {
+    color: var(--muted);
+  }
+
+  .kit-input:focus-visible {
+    border-bottom-color: var(--accent-spectral, var(--accent));
+  }
+
+  .kit-submit {
+    font-size: 11.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .kit-note {
+    margin: 0;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+
+  .kit-socials {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    font-size: 11.5px;
+  }
+
+  .kit-full .kit-socials {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .kit-socials a {
+    display: inline-flex;
+    gap: 12px;
+    align-items: baseline;
+    text-decoration: none;
+    color: var(--ink-secondary);
+  }
+
+  .kit-handle {
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: none;
+  }
+
+  @media (max-width: 900px) {
+    .kit-compact {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

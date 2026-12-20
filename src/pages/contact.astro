@@ -1,6 +1,7 @@
 ---
 import InfoPage from '@/components/InfoPage.astro';
-import { CONTACT_EMAIL, GITHUB_URL, SITE_BRAND, SITE_REPO_URL } from '@/consts';
+import KeepInTouch from '@/components/KeepInTouch.astro';
+import { CONTACT_EMAIL, GITHUB_URL, SITE_BRAND, SITE_REPO_URL, SOCIAL_PROFILES } from '@/consts';
 import { getCompanies } from '@/lib/companies';
 
 const companies = (await getCompanies()).filter((c) => c.data.liveUrl);
@@ -21,6 +22,11 @@ const companies = (await getCompanies()).filter((c) => c.data.liveUrl);
         <strong>Email:</strong> <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
       </li>
     )}
+    {SOCIAL_PROFILES.filter((s) => s.href).map((s) => (
+      <li>
+        <strong>{s.label}:</strong> <a href={s.href} rel="me">{s.handle}</a>
+      </li>
+    ))}
     <li>
       <strong>GitHub:</strong> <a href={GITHUB_URL}>github.com/johnbora</a>. Profile, public repositories and contact details.
     </li>
@@ -47,9 +53,11 @@ const companies = (await getCompanies()).filter((c) => c.data.liveUrl);
     ))}
   </ul>
 
+  <KeepInTouch socials={false} />
+
   <h2>Agents and tools</h2>
   <p>
-    Software agents can read every page of this site as Markdown and query it through the read-only
+    Software agents can read every page of this site as Markdown and query it through the read-only{" "}
     <a href="/mcp/">MCP server</a>. The index of pages is at <a href="/llms.txt">/llms.txt</a>.
   </p>
 </InfoPage>

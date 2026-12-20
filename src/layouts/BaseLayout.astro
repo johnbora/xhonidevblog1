@@ -2,6 +2,7 @@
 import Head, { type Props as HeadProps } from '@/components/Head.astro';
 import CommandPalette from '@/components/CommandPalette.astro';
 import FooterMark3D from '@/components/FooterMark3D.astro';
+import KeepInTouch from '@/components/KeepInTouch.astro';
 import PreviewDrawer from '@/components/PreviewDrawer.astro';
 import TerminalBg from '@/components/TerminalBg.astro';
 import { COMMANDS, SITE_BRAND, SOCIALS, SOCIAL_PROFILES, SYSTEM_ID } from '@/consts';
@@ -81,6 +82,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     {!splashMode && (
       <footer class="xb-foot" aria-label="Site footer">
         <div class="xb-foot-stripe" aria-hidden="true"></div>
+        <KeepInTouch variant="compact" socials={false} />
         <div class="xb-foot-inner">
           <div class="xb-foot-brand-zone">
             <FooterMark3D />
@@ -111,7 +113,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
                     {s.href ? (
                       <a href={s.href} target="_blank" rel="noopener noreferrer">
                         <span>{s.label}</span>
-                        <span class="xb-foot-ext" aria-hidden="true">↗</span>
+                        <span class="xb-foot-meta">{s.handle}</span>
                       </a>
                     ) : (
                       <span class="xb-foot-pending">

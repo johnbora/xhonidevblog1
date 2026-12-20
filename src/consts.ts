@@ -16,15 +16,31 @@ export const SOCIALS = [
 ] as const;
 
 /**
- * External social profiles rendered in the site footer.
- * Fill in your exact profile URLs below to activate each link.
+ * External social profiles rendered in the site footer, on /contact/ and in the
+ * homepage Person JSON-LD (sameAs).
  */
 export const SOCIAL_PROFILES: { label: string; handle: string; href: string }[] = [
-  { label: 'X / Twitter', handle: '', href: '' },
-  { label: 'YouTube', handle: '', href: '' },
-  { label: 'LinkedIn', handle: '', href: '' },
-  { label: 'Instagram', handle: '', href: '' },
+  { label: 'LinkedIn', handle: 'in/xhonibora', href: 'https://www.linkedin.com/in/xhonibora/' },
+  { label: 'X', handle: '@friendlypianox', href: 'https://x.com/friendlypianox' },
+  { label: 'YouTube', handle: '@XBH3', href: 'https://www.youtube.com/@XBH3' },
 ];
+
+/**
+ * Newsletter signup. The form posts straight to the mailing service, so the
+ * site stores no addresses and needs no keys.
+ * Set `username` to the Buttondown newsletter username to switch the form on;
+ * while it is empty the signup falls back to an email link.
+ */
+export const NEWSLETTER = {
+  provider: 'Buttondown',
+  username: '',
+  get action() {
+    return this.username ? `https://buttondown.com/api/emails/embed-subscribe/${this.username}` : '';
+  },
+  get archive() {
+    return this.username ? `https://buttondown.com/${this.username}` : '';
+  },
+};
 
 export const SPECIMENS = [
   {

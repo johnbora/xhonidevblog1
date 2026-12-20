@@ -1,8 +1,8 @@
 ---
 import InfoPage from '@/components/InfoPage.astro';
-import { SITE_BRAND, SITE_REPO_URL } from '@/consts';
+import { NEWSLETTER, SITE_BRAND, SITE_REPO_URL } from '@/consts';
 
-const EFFECTIVE = '2026-12-19';
+const EFFECTIVE = '2026-12-20';
 ---
 
 <InfoPage
@@ -15,9 +15,26 @@ const EFFECTIVE = '2026-12-19';
 >
   <h2>Summary</h2>
   <p>
-    This site is a static website. It has no user accounts, no sign-up forms, no comment system, no advertising and no
-    analytics or tracking scripts. It sets no cookies of its own and does not sell or share personal data.
+    This site is a static website. It has no user accounts, no comment system, no advertising and no analytics or
+    tracking scripts. It sets no cookies of its own and does not sell or share personal data. The only form is the
+    optional newsletter signup described below.
   </p>
+
+  <h2>Newsletter</h2>
+  {NEWSLETTER.action ? (
+    <p>
+      The newsletter signup sends the email address you type, and nothing else, directly to {NEWSLETTER.provider}, the
+      service that stores the list and sends each issue. This site does not receive or keep the address.
+      {NEWSLETTER.provider} handles it under its own privacy policy at
+      <a href="https://buttondown.com/legal/privacy">buttondown.com/legal/privacy</a>. Every issue carries an unsubscribe
+      link, and a request to remove an address can also go through the <a href="/contact/">contact page</a>.
+    </p>
+  ) : (
+    <p>
+      Newsletter signup is by email. The address you write from is kept only to send new issues and is removed on
+      request through the <a href="/contact/">contact page</a>.
+    </p>
+  )}
 
   <h2>Hosting logs</h2>
   <p>
