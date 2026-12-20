@@ -1082,6 +1082,7 @@ const { rings } = Astro.props;
           uSD: { value: number };
           uOffY: { value: number };
           uHas: { value: number };
+          uClock: { value: number };
         }
 
         const ringUniforms: RingUniforms[] = [];
@@ -1125,6 +1126,7 @@ const { rings } = Astro.props;
             uSD: { value: 0 },
             uOffY: { value: 0 },
             uHas: { value: 0 },
+            uClock: { value: 0 },
           };
           ringUniforms.push(uniforms);
 
@@ -1165,9 +1167,38 @@ const { rings } = Astro.props;
                 uniform float uSD;
                 uniform float uOffY;
                 uniform float uHas;
+                uniform float uClock;
                 varying vec3 vLocalPos;
                 varying vec3 vWorldNormal;
                 varying vec3 vWorldPos;
+
+                float xbH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+                float xbN(vec2 p) {
+                  vec2 i = floor(p);
+                  vec2 f = fract(p);
+                  vec2 u = f * f * (3.0 - 2.0 * f);
+                  return mix(mix(xbH(i), xbH(i + vec2(1.0, 0.0)), u.x), mix(xbH(i + vec2(0.0, 1.0)), xbH(i + vec2(1.0, 1.0)), u.x), u.y);
+                }
+                float xbF(vec2 p) {
+                  float v = 0.0;
+                  float a = 0.5;
+                  for (int i = 0; i < 4; i++) { v += a * xbN(p); p = p * 2.07 + 7.3; a *= 0.5; }
+                  return v;
+                }
+                // The sand is the sun's own matter, turned well down: a warm
+                // body, hotter where it faces the viewer, with slow turbulent
+                // granulation drifting through it.
+                vec3 xbSunSand(float ndv) {
+                  float ang = atan(vLocalPos.z, vLocalPos.x);
+                  vec2 q = vec2(ang * 3.0, vLocalPos.y * 14.0);
+                  float t = uClock;
+                  float g = xbF(q + vec2(t * 0.05, -t * 0.08) + 1.7 * xbF(q * 0.6 - vec2(0.0, t * 0.04)));
+                  float cells = 0.9 + 0.1 * xbH(floor(q * 9.0 + floor(t * 2.0)));
+                  vec3 warm = vec3(0.95, 0.42, 0.12);
+                  vec3 hot = vec3(1.0, 0.86, 0.62);
+                  vec3 c = mix(warm, hot, pow(ndv, 0.55) * 0.7 + 0.3 * g);
+                  return c * (0.55 + 0.6 * g) * cells;
+                }
 
                 // The sand fills the glass below a plane: normal uSN and offset
                 // uSD in the frame of the turning glass. Upright it is level;
@@ -1217,8 +1248,10 @@ const { rings } = Astro.props;
                     float edge = exp(-pow(xbSandSide() / 0.016, 2.0)) * uHas;
                     vec3 glass = mix(uCore, uGlint, 0.08 + 0.5 * fres);
                     vec3 glassEm = mix(uCyan, uGlint, 0.5) * (0.06 + 0.32 * fres);
-                    base = mix(glass, base, inSand);
-                    em = mix(glassEm, em, inSand) + uGlint * edge * 0.9;
+                    float ndv = 1.0 - pow(fres, 1.0 / 2.4);
+                    vec3 sun = xbSunSand(ndv);
+                    base = mix(glass, sun * 0.02, inSand);
+                    em = mix(glassEm, sun * sun * 0.42, inSand) + vec3(1.0, 0.7, 0.4) * edge * 0.12;
                   }
 
                   XbSpec res;
@@ -1233,6 +1266,23 @@ const { rings } = Astro.props;
                 XbSpec _sp = xbSpectralCascade();
                 diffuseColor.rgb = _sp.albedo;
                 if (uSand > 0.5) diffuseColor.a *= mix(0.16, 1.0, xbInSand());`,
+              )
+              .replace(
+                '#include <lights_physical_fragment>',
+                `#include <lights_physical_fragment>
+                if (uSand > 0.5) {
+                  float _ins = xbInSand();
+                  material.diffuseColor = mix(material.diffuseColor, diffuseColor.rgb, _ins);
+                  material.specularColor *= 1.0 - _ins;
+                  material.specularF90 *= 1.0 - _ins;
+                  material.roughness = mix(material.roughness, 0.85, _ins);
+                  #ifdef USE_CLEARCOAT
+                  material.clearcoat *= 1.0 - _ins;
+                  #endif
+                  #ifdef USE_IRIDESCENCE
+                  material.iridescence *= 1.0 - _ins;
+                  #endif
+                }`,
               )
               .replace(
                 '#include <emissivemap_fragment>',
@@ -1440,6 +1490,18 @@ const { rings } = Astro.props;
               varying vec3 vN;
               varying vec3 vW;
               float h21(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+              float sunN(vec2 p) {
+                vec2 i = floor(p);
+                vec2 f = fract(p);
+                vec2 u = f * f * (3.0 - 2.0 * f);
+                return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), u.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), u.x), u.y);
+              }
+              float sunF(vec2 p) {
+                float v = 0.0;
+                float a = 0.5;
+                for (int i = 0; i < 4; i++) { v += a * sunN(p); p = p * 2.07 + 7.3; a *= 0.5; }
+                return v;
+              }
               void main() {
                 vec3 v = normalize(cameraPosition - vW);
                 vec3 n = normalize(vN);
@@ -1448,9 +1510,10 @@ const { rings } = Astro.props;
                 float grain = 0.82 + 0.18 * h21(floor(vW.xz * 260.0 + floor(uTime * 2.0)));
                 float rim = exp(-pow((1.0 - vS) / 0.04, 2.0));
                 // Where the thread lands, the sand is lit by it.
-                float tip = exp(-vS / 0.07) * (1.0 - uTop);
-                vec3 c = mix(vec3(0.18, 0.62, 0.80), vec3(0.78, 0.96, 1.0), 0.2 + 0.55 * fres + 0.4 * tip);
-                vec3 col = c * (0.24 * lit * grain + 0.24 * fres + 0.5 * tip) + vec3(0.85, 1.0, 1.0) * rim * 0.45;
+                vec2 q = vW.xz * 9.0;
+                float g = sunF(q + vec2(uTime * 0.05, -uTime * 0.07) + 1.7 * sunF(q * 0.6 - vec2(0.0, uTime * 0.04)));
+                vec3 c = mix(vec3(0.95, 0.42, 0.12), vec3(1.0, 0.86, 0.62), 0.25 + 0.45 * g + 0.25 * fres);
+                vec3 col = c * c * (0.55 + 0.6 * g) * grain * (0.2 + 0.26 * lit) + vec3(1.0, 0.7, 0.4) * rim * 0.06;
                 gl_FragColor = vec4(col * uAlpha, 0.0);
               }`,
             transparent: true,
@@ -1473,6 +1536,7 @@ const { rings } = Astro.props;
           heapBot.mat.uniforms.uRw.value = heapState.botRw;
           heapBot.mat.uniforms.uAlpha.value = heapState.botA > 0.003 && heapState.botHw < CONE_LEN - 0.004 ? show : 0;
           heapTop.mat.uniforms.uTime.value = now / 1000;
+          heapBot.mat.uniforms.uTime.value = now / 1000;
           // The thread runs on from the lower neck to the top of the heap.
           const apex = Math.max(0, Math.min(CONE_LEN, heapState.botA));
           const len = Math.max(0.001, CONE_LEN - apex);
@@ -1613,9 +1677,9 @@ const { rings } = Astro.props;
                 float streak = mix(mix(h21(si), h21(si + vec2(1.0, 0.0)), sf.x), mix(h21(si + vec2(0.0, 1.0)), h21(si + vec2(1.0, 1.0)), sf.x), sf.y);
                 float rim = exp(-pow((R - r) / 0.018, 2.0));
                 vec3 v = normalize(cameraPosition - vW);
-                vec3 c = mix(vec3(0.20, 0.64, 0.82), vec3(0.80, 0.97, 1.0), 0.35);
-                float body = 0.26 + 0.05 * grain + uSpeed * (0.26 * streak + 0.06 * grain);
-                vec3 col = c * body + vec3(0.85, 1.0, 1.0) * rim * 0.5;
+                vec3 c = mix(vec3(0.95, 0.42, 0.12), vec3(1.0, 0.86, 0.62), 0.3 + 0.4 * streak);
+                float body = 0.12 + 0.03 * grain + uSpeed * (0.14 * streak + 0.03 * grain);
+                vec3 col = c * c * body * 1.6 + vec3(1.0, 0.7, 0.4) * rim * 0.06;
                 gl_FragColor = vec4(col * uAlpha, 0.0);
               }`,
             transparent: true,
@@ -1772,7 +1836,7 @@ const { rings } = Astro.props;
         // Thin falling threads of sand: neck to bead while it fills, bead to
         // the lower neck just after it bursts.
         const streamMat = new THREE.MeshBasicMaterial({
-          color: new THREE.Color('#9fe6fa'),
+          color: new THREE.Color('#ffb070'),
           transparent: true,
           opacity: 0,
           depthWrite: false,
@@ -1789,10 +1853,12 @@ const { rings } = Astro.props;
         const streamOut = new THREE.Mesh(streamGeo, streamOutMat);
         streamOut.position.y = -(BEAD_R * 0.6 + STREAM_LEN / 2);
         streamOut.renderOrder = 10;
+        streamOut.visible = false;
         root.add(streamOut);
         const streamLowMat = streamMat.clone();
         const streamLow = new THREE.Mesh(new THREE.CylinderGeometry(0.0024, 0.0024, 1, 8, 1, true), streamLowMat);
         streamLow.renderOrder = 10;
+        streamLow.visible = false;
         sandGroup.add(streamLow);
         const heapTop = makeHeapSurface(true);
         const heapBot = makeHeapSurface(false);
@@ -2946,6 +3012,7 @@ const { rings } = Astro.props;
           stringGlow *= Math.exp(-dt * 4);
           frameParts.forEach((fp) => {
             fp.u.uPhase.value = lightPhase;
+            fp.u.uClock.value = now / 1000;
             const targetHov = fp.cone ? stringGlow * 0.7 : 0;
             const targetDim = Math.max(camMode === 'rest' && focusIdx >= 0 ? 0.22 : 0, menuE * 0.5);
             fp.u.uHover.value += (targetHov - fp.u.uHover.value) * (fp.cone ? 1 - Math.exp(-14 * dt) : k);
