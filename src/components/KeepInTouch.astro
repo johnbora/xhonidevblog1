@@ -3,7 +3,7 @@
  * Newsletter signup plus the social channels.
  * `full` is the page section (contact page, end of each essay);
  * `compact` is the single row above the site footer.
- * The form posts straight to the mailing service; with no service set it
+ * The form opens the publication's subscribe page with the address filled in; with no service set it
  * falls back to an email link.
  */
 import { CONTACT_EMAIL, NEWSLETTER, SOCIAL_PROFILES } from '@/consts';
@@ -37,7 +37,7 @@ const inputId = `kit-email-${variant}`;
   </div>
 
   {action ? (
-    <form class="kit-form" action={action} method="post" target="_blank">
+    <form class="kit-form" action={action} method="get" target="_blank">
       <label class="kit-label mono" for={inputId}>Email address</label>
       <div class="kit-row">
         <input
@@ -50,13 +50,11 @@ const inputId = `kit-email-${variant}`;
           inputmode="email"
           placeholder="you@company.com"
         />
-        <input type="hidden" name="embed" value="1" />
-        <input type="hidden" name="tag" value="xhonibora.com" />
         <button class="btn btn-primary kit-submit mono" type="submit">Subscribe</button>
       </div>
       {variant === 'full' && (
         <p class="kit-note mono">
-          Sent with {NEWSLETTER.provider}. Past issues: <a href={NEWSLETTER.archive}>archive</a>.
+          Published on {NEWSLETTER.provider}. Past issues: <a href={NEWSLETTER.archive}>archive</a>.
         </p>
       )}
     </form>

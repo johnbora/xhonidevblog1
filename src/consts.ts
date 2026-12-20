@@ -26,19 +26,21 @@ export const SOCIAL_PROFILES: { label: string; handle: string; href: string }[] 
 ];
 
 /**
- * Newsletter signup. The form posts straight to the mailing service, so the
- * site stores no addresses and needs no keys.
- * Set `username` to the Buttondown newsletter username to switch the form on;
- * while it is empty the signup falls back to an email link.
+ * Newsletter signup (one list, on Substack). The form sends the visitor to the
+ * publication's subscribe page with the address filled in, so the site stores
+ * no addresses, loads no Substack script and needs no keys.
+ * Set `url` to the publication address (planned: https://letters.xhonibora.com,
+ * fallback https://xhonibora.substack.com) to switch the form on; while it is
+ * empty the signup falls back to an email link.
  */
 export const NEWSLETTER = {
-  provider: 'Buttondown',
-  username: '',
+  provider: 'Substack',
+  url: '',
   get action() {
-    return this.username ? `https://buttondown.com/api/emails/embed-subscribe/${this.username}` : '';
+    return this.url ? `${this.url.replace(/\/$/, '')}/subscribe` : '';
   },
   get archive() {
-    return this.username ? `https://buttondown.com/${this.username}` : '';
+    return this.url ? `${this.url.replace(/\/$/, '')}/archive` : '';
   },
 };
 

@@ -23,10 +23,10 @@ const EFFECTIVE = '2026-12-20';
   <h2>Newsletter</h2>
   {NEWSLETTER.action ? (
     <p>
-      The newsletter signup sends the email address you type, and nothing else, directly to {NEWSLETTER.provider}, the
-      service that stores the list and sends each issue. This site does not receive or keep the address.
+      The newsletter signup opens the {NEWSLETTER.provider} subscribe page with the email address you typed filled in.
+      {NEWSLETTER.provider} stores the list and sends each issue; this site does not receive or keep the address.
       {NEWSLETTER.provider} handles it under its own privacy policy at
-      <a href="https://buttondown.com/legal/privacy">buttondown.com/legal/privacy</a>. Every issue carries an unsubscribe
+      <a href="https://substack.com/privacy">substack.com/privacy</a>. Every issue carries an unsubscribe
       link, and a request to remove an address can also go through the <a href="/contact/">contact page</a>.
     </p>
   ) : (
