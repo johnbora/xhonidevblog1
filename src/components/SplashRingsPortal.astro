@@ -32,14 +32,19 @@ const { rings } = Astro.props;
 <section class="splash-portal" id="xb-splash-portal" aria-label="xhonibora.com 6-ring portal">
   <!-- Full-viewport 3D 6-Ring WebGL stage + SVG fallback + dynamic dashed leader -->
   <div class="sp-stage" id="xb-splash-stage">
+    <!-- A still of the scene, framed like the live one: it shows at once and
+         the live scene fades in over it once every shader is built. -->
     <img
-      src="/brands/xhonibora/xb-mark-detail.svg"
+      src="/brands/xhonibora/hourglass-poster.webp"
       alt=""
-      width="560"
-      height="560"
+      width="1000"
+      height="1000"
       class="sp-fallback"
       decoding="async"
+      fetchpriority="high"
     />
+    <!-- Loader: a running line along the top while the scene is built -->
+    <span class="sp-boot" aria-hidden="true"></span>
     <canvas class="sp-canvas" id="xb-splash-canvas" aria-hidden="true"></canvas>
     <div class="sp-focus-veil" aria-hidden="true"></div>
 
@@ -189,6 +194,7 @@ const { rings } = Astro.props;
   .sp-stage {
     /* Bottom band kept clear of the rings for the wordmark strip (set from the script on portrait screens) */
     --sp-reserve: 0px;
+    container-type: size;
     position: absolute;
     inset: 0;
     z-index: 1;
@@ -198,15 +204,65 @@ const { rings } = Astro.props;
   }
 
   .sp-fallback {
-    width: min(76vh, 80vw);
-    max-width: 680px;
-    height: auto;
+    /* Same framing as the live camera: the glass fills 92.5% of the canvas
+       height, or its width on screens narrower than 0.78 to 1. */
+    position: absolute;
+    left: 50%;
+    top: calc((100% - var(--sp-reserve)) / 2);
+    width: auto;
+    max-width: none;
+    height: min(calc((100cqh - var(--sp-reserve)) * 0.925), calc(100cqw * 1.183));
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
     pointer-events: none;
+    mask-image: radial-gradient(closest-side, #000 78%, transparent 100%);
+    -webkit-mask-image: radial-gradient(closest-side, #000 78%, transparent 100%);
     transition: opacity 0.55s var(--snap);
   }
 
   .sp-stage.is-live .sp-fallback {
     opacity: 0;
+  }
+
+  /* While the scene is built: a short light runs along the top edge. */
+  .sp-boot {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 1px;
+    overflow: hidden;
+    pointer-events: none;
+    transition: opacity 0.4s var(--snap);
+  }
+
+  .sp-boot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, #5fd3f3, #8b7cf6, transparent);
+    width: 22%;
+    animation: sp-boot-run 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+
+  .sp-stage.is-live .sp-boot,
+  .sp-stage.is-static .sp-boot {
+    opacity: 0;
+  }
+
+  @keyframes sp-boot-run {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(460%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sp-boot::after {
+      animation: none;
+    }
   }
 
   .sp-canvas {
@@ -773,6 +829,15 @@ const { rings } = Astro.props;
   import { strike, toggleSound } from '@/lib/spheres-audio';
   import { SandGlass } from '@/lib/hourglass-sand';
   import { createGlowPass } from '@/lib/glow-pass';
+  import {
+    FrameGovernor,
+    lowerTier,
+    markDocument,
+    pixelRatioFor,
+    rememberTier,
+    settingsFor,
+    startTier,
+  } from '@/lib/gfx-tier';
 
   const portal = document.getElementById('xb-splash-portal');
   const stageEl = document.getElementById('xb-splash-stage');
@@ -1151,32 +1216,54 @@ const { rings } = Astro.props;
       showLensPane('specimens', false, true);
     }
 
+    // Portrait and short landscape screens: the wordmark strip would sit on
+    // the bottom ring. Frame the rings in the band above it. Set before the
+    // scene loads, so the still and the live scene sit in the same place.
+    function setReserve() {
+      const brandsEl = stageEl!.querySelector<HTMLElement>('.sp-brands');
+      const cramped = stageEl!.clientWidth < stageEl!.clientHeight * 1.1 || stageEl!.clientHeight < 600;
+      const reserve =
+        cramped && brandsEl
+          ? Math.ceil(brandsEl.offsetHeight + parseFloat(getComputedStyle(brandsEl).bottom || '0') + 8)
+          : 0;
+      stageEl!.style.setProperty('--sp-reserve', `${reserve}px`);
+      return reserve;
+    }
+    setReserve();
+    window.addEventListener('resize', setReserve, { passive: true });
+
     // ---------------- THREE.JS FULL-VIEWPORT 6-RING ENGINE ----------------
     Promise.all([
       import('three'),
       import('three/examples/jsm/environments/RoomEnvironment.js'),
     ])
-      .then(([THREE, { RoomEnvironment }]) => {
+      .then(async ([THREE, { RoomEnvironment }]) => {
+        // How much this machine can draw: see gfx-tier. The scene steps
+        // down by itself if its frames run long.
+        let gfx = settingsFor(startTier());
+        markDocument(gfx.tier);
+
         let renderer: import('three').WebGLRenderer;
         try {
           renderer = new THREE.WebGLRenderer({
             canvas,
-            antialias: true,
+            antialias: gfx.antialias,
             alpha: true,
             powerPreference: 'high-performance',
           });
         } catch {
+          stageEl.classList.add('is-static');
           return;
         }
 
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setPixelRatio(pixelRatioFor(gfx, stageEl.clientWidth, stageEl.clientHeight));
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.22;
 
         const scene = new THREE.Scene();
         // Things that give off light are also drawn on this layer, for the glow.
         const GLOW_LAYER = 1;
-        const glowPass = createGlowPass(THREE, renderer);
+        let glowPass = createGlowPass(THREE, renderer, gfx.glowLevels, gfx.glowScale);
         glowPass.strength = 0.9;
 
         const pmrem = new THREE.PMREMGenerator(renderer);
@@ -1234,14 +1321,17 @@ const { rings } = Astro.props;
           return THREE.MathUtils.degToRad(-155.0 + 130.0 * t);
         }
 
+        const ringMats: import('three').MeshPhysicalMaterial[] = [];
         function makeRingMaterial(baseAngleRad: number, shared?: RingUniforms) {
+          // Clearcoat and iridescence are the costliest parts of the glass;
+          // slower machines get the same chrome without them.
           const mat = new THREE.MeshPhysicalMaterial({
             color: new THREE.Color('#162b36'),
             metalness: 0.92,
-            roughness: 0.075,
-            clearcoat: 1.0,
+            roughness: gfx.richMaterials ? 0.075 : 0.06,
+            clearcoat: gfx.richMaterials ? 1.0 : 0,
             clearcoatRoughness: 0.035,
-            iridescence: 0.5,
+            iridescence: gfx.richMaterials ? 0.5 : 0,
             iridescenceIOR: 1.38,
             reflectivity: 1.0,
             transparent: true,
@@ -1262,6 +1352,7 @@ const { rings } = Astro.props;
             uSand: { value: 0 },
           };
           if (!shared) ringUniforms.push(uniforms);
+          ringMats.push(mat);
 
           mat.onBeforeCompile = (shader) => {
             Object.assign(shader.uniforms, uniforms);
@@ -1535,8 +1626,19 @@ const { rings } = Astro.props;
         sandTex.minFilter = THREE.LinearFilter;
         sandTex.wrapS = THREE.ClampToEdgeWrapping;
         sandTex.wrapT = THREE.ClampToEdgeWrapping;
+        // Highest sand in each bulb: above it a ray has nothing to find,
+        // so the march skips straight down to it.
+        const sandTop = [-10, -10];
         function uploadSand() {
           sandSim.writeSurfaces(sandBuf);
+          let top0 = -10;
+          let top1 = -10;
+          for (let i = 0; i < sandBuf.length; i += 4) {
+            if (sandBuf[i] > top0) top0 = sandBuf[i];
+            if (sandBuf[i + 1] > top1) top1 = sandBuf[i + 1];
+          }
+          sandTop[0] = top0;
+          sandTop[1] = top1;
           for (let i = 0; i < sandBuf.length; i++) sandHalf[i] = THREE.DataUtils.toHalfFloat(sandBuf[i]);
           sandTex.needsUpdate = true;
         }
@@ -1564,6 +1666,11 @@ const { rings } = Astro.props;
           uniform float uSun;
           uniform vec3 uKeyDir;
           uniform vec3 uTopDir;
+          uniform float uSteps;
+          uniform float uMinStep;
+          uniform float uMaxStep;
+          uniform float uOct;
+          uniform float uTop;
           varying vec3 vW;
 
           vec4 cellAt(vec2 xz) { return texture2D(uSurf, (xz + uGridMax) / (2.0 * uGridMax)); }
@@ -1579,7 +1686,12 @@ const { rings } = Astro.props;
           }
           bool inSand(vec3 p) { return inBulb(p) && p.y < surfAt(p.xz); }
 
-          float h31(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+          // Hash without sin(): cheaper, and steady on chips with low-precision sin.
+          float h31(vec3 p) {
+            p = fract(p * 0.1031);
+            p += dot(p, p.zyx + 31.32);
+            return fract((p.x + p.y) * p.z);
+          }
           float n3(vec3 p) {
             vec3 i = floor(p);
             vec3 f = fract(p);
@@ -1592,7 +1704,10 @@ const { rings } = Astro.props;
           float fbm3(vec3 p) {
             float v = 0.0;
             float a = 0.5;
-            for (int i = 0; i < 4; i++) { v += a * n3(p); p = p * 2.03 + 7.1; a *= 0.5; }
+            for (int i = 0; i < 4; i++) {
+              if (float(i) >= uOct) break;
+              v += a * n3(p); p = p * 2.03 + 7.1; a *= 0.5;
+            }
             return v;
           }
 
@@ -1615,6 +1730,7 @@ const { rings } = Astro.props;
               float tPrev = t;
               bool gone = false;
               for (int i = 0; i < 220; i++) {
+                if (float(i) >= uSteps) break;
                 p = ro + rd * t;
                 if (!inBulb(p)) {
                   if (i > 2) { gone = true; break; }
@@ -1622,10 +1738,18 @@ const { rings } = Astro.props;
                   t += 0.002;
                   continue;
                 }
+                if (p.y > uTop) {
+                  // Over the highest sand: rising, there is nothing to meet;
+                  // falling, drop straight to that height.
+                  if (rd.y >= -1e-4) break;
+                  tPrev = t;
+                  t += (p.y - uTop) / -rd.y;
+                  continue;
+                }
                 float above = p.y - surfAt(p.xz);
                 if (above < 0.0) { hit = true; break; }
                 tPrev = t;
-                float st = clamp(above / closing, 0.0025, 0.04);
+                float st = clamp(above / closing, uMinStep, uMaxStep);
                 t += i == 3 ? st * jit : st;
               }
               if (hit) {
@@ -1687,7 +1811,8 @@ const { rings } = Astro.props;
             float topL = max(dot(n, uTopDir), 0.0);
             float view = max(dot(n, -rd), 0.0);
             // Its own faint fire: the sun's granulation, turned well down.
-            float fire = fbm3(q * 7.0 + vec3(uTime * 0.05, -uTime * 0.08, 0.0));
+            // One noise field does both jobs on slower machines.
+            float fire = uOct < 2.5 ? g : fbm3(q * 7.0 + vec3(uTime * 0.05, -uTime * 0.08, 0.0));
             vec3 ember = mix(warm, hot, fire) * (0.05 + 0.1 * fire * fire);
             vec3 col = base * base * (0.05 + 0.2 * key + 0.14 * topL)
                      + base * sunLit * 1.8 * uSun
@@ -1729,6 +1854,11 @@ const { rings } = Astro.props;
               uSun: { value: 1 },
               uKeyDir: { value: keyDir },
               uTopDir: { value: topDir },
+              uSteps: { value: gfx.sandSteps },
+              uMinStep: { value: gfx.sandMinStep },
+              uMaxStep: { value: gfx.sandMaxStep },
+              uOct: { value: gfx.sandOctaves },
+              uTop: { value: 10 },
             },
             vertexShader: sandVert,
             fragmentShader: sandFrag,
@@ -1752,6 +1882,7 @@ const { rings } = Astro.props;
           glassInv.copy(sandGroup.matrixWorld).invert();
           viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
           for (const m of sandMats) {
+            m.uniforms.uTop.value = sandTop[m.uniforms.uChan.value < 0.5 ? 0 : 1] + 0.003;
             m.uniforms.uToGlass.value.copy(glassInv);
             m.uniforms.uGlassRot.value.setFromMatrix4(sandGroup.matrixWorld);
             m.uniforms.uViewProj.value.copy(viewProj);
@@ -2445,15 +2576,7 @@ const { rings } = Astro.props;
 
         function resize() {
           if (!stageEl) return;
-          // Portrait and short landscape screens: the wordmark strip would sit on
-          // the bottom ring. Frame the rings in the band above it.
-          const brandsEl = stageEl.querySelector<HTMLElement>('.sp-brands');
-          const cramped = stageEl.clientWidth < stageEl.clientHeight * 1.1 || stageEl.clientHeight < 600;
-          const reserve =
-            cramped && brandsEl
-              ? Math.ceil(brandsEl.offsetHeight + parseFloat(getComputedStyle(brandsEl).bottom || '0') + 8)
-              : 0;
-          stageEl.style.setProperty('--sp-reserve', `${reserve}px`);
+          const reserve = setReserve();
           const w = Math.max(stageEl.clientWidth, 1);
           const h = Math.max(stageEl.clientHeight - reserve, 1);
           camera.aspect = w / h;
@@ -2461,6 +2584,7 @@ const { rings } = Astro.props;
           viewH = h;
           if (camera.view?.enabled) camera.setViewOffset(w, h, camera.view.offsetX, 0, w, h);
           camera.updateProjectionMatrix();
+          renderer.setPixelRatio(pixelRatioFor(gfx, w, h));
           renderer.setSize(w, h, false);
           glowPass.setSize(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
 
@@ -2999,13 +3123,87 @@ const { rings } = Astro.props;
         let lightPhase = 0;
         let prevTime = performance.now();
 
+        // ---- Fitting the scene to the machine ----
+        // Step down one tier: lower pixel density, a smaller glow, fewer
+        // sand steps, plain chrome. If the lowest tier still runs long, draw
+        // every other screen refresh: an even 30 frames a second reads as
+        // smooth, an uneven 20 to 45 reads as jitter.
+        const governor = new FrameGovernor();
+        let halfRate = false;
+        let skipFrame = false;
+        let live = false;
+        let openSince = -1;
+        let glowTick = 0;
+
+        function applyTier(next: typeof gfx) {
+          const richChanged = next.richMaterials !== gfx.richMaterials;
+          const glowChanged = next.glowLevels !== gfx.glowLevels || next.glowScale !== gfx.glowScale;
+          gfx = next;
+          markDocument(gfx.tier);
+          for (const m of sandMats) {
+            m.uniforms.uSteps.value = gfx.sandSteps;
+            m.uniforms.uMinStep.value = gfx.sandMinStep;
+            m.uniforms.uMaxStep.value = gfx.sandMaxStep;
+            m.uniforms.uOct.value = gfx.sandOctaves;
+          }
+          if (richChanged) {
+            for (const m of ringMats) {
+              m.clearcoat = gfx.richMaterials ? 1 : 0;
+              m.iridescence = gfx.richMaterials ? 0.5 : 0;
+              m.roughness = gfx.richMaterials ? 0.075 : 0.06;
+              m.needsUpdate = true;
+            }
+          }
+          if (glowChanged) {
+            const strength = glowPass.strength;
+            glowPass.dispose();
+            glowPass = createGlowPass(THREE, renderer, gfx.glowLevels, gfx.glowScale);
+            glowPass.strength = strength;
+          }
+          resize();
+        }
+
+        let lastWork = 0;
+        function judgeFrame(now: number, frameMs: number) {
+          if (!live) return;
+          if (!governor.push(now, frameMs, lastWork)) return;
+          const next = lowerTier(gfx.tier);
+          if (next) {
+            applyTier(settingsFor(next));
+            rememberTier(next);
+          } else if (!halfRate) {
+            halfRate = true;
+          }
+          governor.reset(now);
+        }
+
+        let looping = false;
         function animate(now: number) {
-          requestAnimationFrame(animate);
+          if (looping) requestAnimationFrame(animate);
           if (document.hidden) {
             prevTime = now;
+            governor.reset(now);
             return;
           }
+          // A section page covers the whole scene once it is open: stop
+          // drawing under it, so the page itself scrolls smoothly.
+          if (camMode === 'open') {
+            if (openSince < 0) openSince = now;
+            if (now - openSince > 900) {
+              prevTime = now;
+              governor.reset(now);
+              return;
+            }
+          } else {
+            openSince = -1;
+          }
+          if (halfRate) {
+            skipFrame = !skipFrame;
+            if (skipFrame) return;
+          }
 
+          const workStart = performance.now();
+          judgeFrame(now, (now - prevTime) / (halfRate ? 2 : 1));
           const dt = Math.min((now - prevTime) / 1000, 0.05);
           prevTime = now;
           // Shader time: the churn of the sun, the planets and the sand. It
@@ -3072,14 +3270,42 @@ const { rings } = Astro.props;
           placeSand(Math.max(0, 1 - p * 2.4));
           updateTag();
           renderer.render(scene, camera);
-          if (prefs.glow) glowPass.render(scene, camera, GLOW_LAYER);
+          if (prefs.glow) glowPass.render(scene, camera, GLOW_LAYER, ++glowTick % gfx.glowEvery !== 0);
+          lastWork = performance.now() - workStart;
         }
 
+        // ---- Warm-up behind the loader ----
+        // Every shader is built before the scene shows, so the first frames
+        // a visitor sees are smooth ones and not a stall while the graphics
+        // driver compiles. The burst is drawn only later, so it is shown for
+        // this step alone.
+        const novaWas = nova.visible;
+        nova.visible = true;
+        try {
+          await renderer.compileAsync(scene, camera);
+        } catch {
+          /* compiled on first draw instead */
+        }
+        nova.visible = novaWas;
+        // Two frames off screen: the glow buffers and the sand texture are
+        // made here, not in front of the visitor.
+        animate(performance.now());
+        animate(performance.now());
+
+        // The clocks start now, so the opening pour plays in full.
+        const t0 = performance.now();
+        if (introStart >= 0) introStart = t0;
+        else bornAt = t0 - BORN_MS;
+        prevTime = t0;
+        live = true;
+        governor.reset(t0);
         stageEl.classList.add('is-live');
+        looping = true;
         requestAnimationFrame(animate);
       })
       .catch(() => {
-        // Fallback SVG stays cleanly centered
+        // Fallback mark stays cleanly centred.
+        stageEl.classList.add('is-static');
       });
   }
 </script>
