@@ -177,20 +177,17 @@ export const DOORS = [
     gives: 'I work inside your business, find the constraint and ship the system that removes it.',
     needs: 'Tell me the business, the tools in use today and what has to change.',
     cta: 'Send a brief',
-    subject: 'Contract brief',
   },
   {
     name: 'Hire',
     gives: 'A forward deployed engineer who has also run the operation on the other side of the table.',
     needs: 'Tell me the role, the team and the customer it serves.',
     cta: 'Send a role',
-    subject: 'Role',
   },
   {
     name: 'Co-found',
     gives: 'An operator and builder for a venture in AI, real estate, architecture, waste or the environment.',
     needs: 'Tell me the venture, its stage and the part you hold.',
     cta: 'Send a venture',
-    subject: 'Venture',
   },
 ] as const;

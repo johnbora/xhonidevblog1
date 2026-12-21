@@ -121,5 +121,7 @@ export const COMMANDS: { code: string; href: string; label: string; group: 'Expe
  * Leave empty to list GitHub only.
  */
 export const CONTACT_EMAIL = 'Xhoni@XhoniBora.com';
+/** Public phone number for leads. It belongs to Xhoni, not to one company. */
+export const CONTACT_PHONE = { display: '703-851-1317', href: 'tel:+17038511317' };
 export const GITHUB_URL = 'https://github.com/johnbora';
 export const SITE_REPO_URL = 'https://github.com/johnbora/xhonidevblog1';
