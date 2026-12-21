@@ -14,6 +14,7 @@ import { getCompanies } from '@/lib/companies';
 import { getProjects } from '@/lib/projects';
 import { getNotes } from '@/lib/notes';
 import { getJournalEntries } from '@/lib/journal';
+import { COMPANY_WORLD } from '@/lib/planets/worlds';
 
 const [companies, projects, notes, rawJournal] = await Promise.all([
   getCompanies(),
@@ -121,8 +122,9 @@ const rings: RingDef[] = [
               name={p.data.title}
               meta={comp?.data.name}
               note={p.data.subtitle}
-              detail={p.data.impact}
+              facts={p.data.impact}
               tint={COMPANY_TINT[p.data.company ?? '']}
+              world={COMPANY_WORLD[p.data.company ?? '']}
               sheets={papers((p.data.impact ?? '').split(' · '))}
               data-lpillar={p.data.pillar}
             >
@@ -156,6 +158,7 @@ const rings: RingDef[] = [
             detail={c.data.industry}
             note={c.data.summary.split(/[:;]|\. /)[0]}
             tint={COMPANY_TINT[c.id]}
+            world={COMPANY_WORLD[c.id]}
             sheets={trades(c.id, c.data.industry)}
           />
         ))}
@@ -268,8 +271,9 @@ const rings: RingDef[] = [
             href={`/tracks/${t.id}/`}
             name={t.label}
             meta={`Volume ${t.volume}`}
-            detail={t.blurb}
+            facts={t.blurb}
             tint={t.color}
+            world="bands"
             sheets={papers(t.blurb.replace(/\.$/, '').split(/, | and | across /))}
           />
         ))}
@@ -303,12 +307,15 @@ const rings: RingDef[] = [
 
 <script>
   import { slideTabs } from '@/lib/glass-tabs';
+  import { startFolderPlanets } from '@/lib/planets/folder-planets';
   import { loadMemory, playKey, playLatch, saveMemory } from '@/lib/kinetic';
 
   // My Work: filter the folders
   const lBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-lfilter]')];
   const lItems = [...document.querySelectorAll<HTMLElement>('#xb-work-grid > [data-lpillar]')];
   const workFilter = document.getElementById('xb-work-filter');
+  startFolderPlanets();
+
   const placeWorkLine = workFilter ? slideTabs(workFilter) : () => {};
   lBtns.forEach((btn) => {
     btn.addEventListener('click', () => {

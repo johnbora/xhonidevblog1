@@ -27,8 +27,12 @@ The dense tabular index of all shipped **System** records, cross-referenced to t
 _Avoid_: Portfolio grid, showcase
 
 **Folder**:
-One **System**, **Company** or track on the home screen: a tinted folder whose papers carry three facts from the record and whose glass pocket carries its one-line summary. The whole folder opens the record.
+One **System**, **Company** or track on the home screen: a glass folder with a turning **Planet** inside and a frosted pocket that carries its one-line summary. Facts from the record stand under the name. The whole folder opens the record.
 _Avoid_: Card, tile
+
+**Planet**:
+The ball that turns inside a **Folder**. One world stands for one **Company** and is shared by all its **Systems**, seen from different sides. Tracks share one banded planet in the track's own colour.
+_Avoid_: Orb, globe
 
 **Endpoint**:
 A verified web address belonging to a **Company** or **System**. Planned custom domains are shown as plain text alongside working preview links when DNS is still rolling out.

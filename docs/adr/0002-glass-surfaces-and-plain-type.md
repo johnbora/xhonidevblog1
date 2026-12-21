@@ -18,6 +18,8 @@ The site was styled as a terminal: a condensed monospaced face, uppercase codes,
 - Glass blurs what is behind it on `mid` and `high` graphics. On `low` and `min`, and where the browser or the visitor asks for less transparency, the pane is denser and has no blur.
 - The glass pocket leans with a flat scale. On a dense screen Chrome cuts a backdrop blur short when its pane is turned in 3D.
 
+- A turning planet stands inside each folder (2026-12-21). All planets in view are drawn by one hidden WebGL canvas from surfaces painted once, so a frame has no noise to compute. The frosted half behind the pocket is part of that drawing: a live blur over a moving picture would be redrawn every frame. With Movement off or reduced motion the planets hold still.
+
 ## Consequences
 
 - The command field, the status bar and the breadcrumb are gone. Search keeps every code they accepted.

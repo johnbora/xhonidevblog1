@@ -5,27 +5,32 @@
  * its own.
  */
 import FolderArt, { type Sheet } from './FolderArt.astro';
+import type { World } from '@/lib/planets/worlds';
 
 export interface Props {
   href: string;
   name: string;
   meta?: string;
-  /** Read out with the name; use it for facts shown only on the papers. */
+  /** Read out with the name; use it for words shown only on the papers. */
   detail?: string;
   tint?: string;
+  /** Facts shown under the name. */
+  facts?: string;
   sheets?: Sheet[];
+  world?: World;
   note?: string;
   [data: `data-${string}`]: string | undefined;
 }
 
-const { href, name, meta, detail, tint, sheets, note, ...rest } = Astro.props;
+const { href, name, meta, detail, facts, tint, sheets, world, note, ...rest } = Astro.props;
 ---
 
 <article class="gf" style={tint ? `--tint: ${tint}` : undefined} {...rest}>
-  <FolderArt sheets={sheets} note={note} />
+  <FolderArt sheets={sheets} world={world} tint={tint} note={note} />
   <div class="gf-caption">
     <h3 class="gf-name"><a href={href}>{name}</a></h3>
     {meta && <p class="gf-meta">{meta}</p>}
+    {facts && <p class="gf-facts">{facts}</p>}
     {(detail || note) && <p class="visually-hidden">{[note, detail].filter(Boolean).join('. ')}</p>}
     {Astro.slots.has('default') && <div class="gf-more"><slot /></div>}
   </div>
