@@ -1671,6 +1671,7 @@ const { rings } = Astro.props;
           uniform float uMaxStep;
           uniform float uOct;
           uniform float uTop;
+          uniform float uPix;
           varying vec3 vW;
 
           vec4 cellAt(vec2 xz) { return texture2D(uSurf, (xz + uGridMax) / (2.0 * uGridMax)); }
@@ -1709,6 +1710,45 @@ const { rings } = Astro.props;
               v += a * n3(p); p = p * 2.03 + 7.1; a *= 0.5;
             }
             return v;
+          }
+
+          // Sand grain, centred on 0, fixed to the glass. A grain finer than
+          // the pixels cannot be drawn, only shimmer, so the grain is drawn at
+          // 240 to the unit up close and in coarser halvings of that from
+          // further off, blended so no change of size shows.
+          float grainAt(vec3 q, float px) {
+            float l = max(0.0, log2(px * 240.0 / 0.75));
+            float f = 240.0 * exp2(-floor(l));
+            float k = fract(l);
+            if (uOct < 2.5) return n3(q * 240.0 * exp2(-floor(l + 0.5))) - 0.5;
+            // Two unlike patterns mixed are paler than either; put that back.
+            float even = 1.0 / sqrt(k * k + (1.0 - k) * (1.0 - k));
+            return mix(n3(q * f), n3(q * f * 0.5 + 3.7), k) * even - 0.5 * even;
+          }
+          // Glints. Each grain has a flat face on a fixed axis of its own and
+          // tumbles slowly while the sand runs. It lights up only as the face
+          // passes the line halfway between the light and the eye, for
+          // about a tenth of a second; one grain in 400 or so is lit at once.
+          float glintAt(vec3 q, vec3 h, float px) {
+            vec3 c = q * 190.0;
+            vec3 id = floor(c);
+            float z = 2.0 * h31(id + 11.3) - 1.0;
+            float a = 6.2832 * h31(id + 47.9);
+            vec3 axis = vec3(sqrt(1.0 - z * z) * vec2(cos(a), sin(a)), z);
+            float across = dot(axis, h);
+            // Most axes never bring the face into line.
+            if (abs(across) > 0.1) return 0.0;
+            vec3 u = normalize(cross(axis, abs(axis.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+            vec3 v = cross(axis, u);
+            float seed = h31(id + 83.1);
+            float turn = 6.2832 * seed + uTime * (1.0 + 0.6 * fract(seed * 17.0));
+            vec3 face = u * cos(turn) + v * sin(turn);
+            float lit = smoothstep(0.995, 0.999, dot(face, h));
+            // A soft round dot, never smaller than a pixel: past that it
+            // gets dimmer, not finer.
+            vec3 d = fract(c) - 0.5;
+            float size = max(0.32, px * 190.0 * 0.6);
+            return lit * exp(-dot(d, d) / (size * size)) * min(1.0, 0.1024 / (size * size) + 0.25);
           }
 
           void main() {
@@ -1799,17 +1839,19 @@ const { rings } = Astro.props;
             // The sun's matter, turned well down: a warm body with slow
             // granulation, fine grain, and sparks where the sand is running.
             float g = fbm3(q * 18.0 + vec3(0.0, uTime * 0.03, 0.0));
-            float grain = h31(floor(q * 240.0));
+            float view = max(dot(n, -rd), 0.0);
+            // Width of one pixel on the sand; wider where it is seen edge-on.
+            float px = uPix * length(p - ro) / sqrt(max(view, 0.3));
+            float grain = grainAt(q, px);
             vec3 warm = vec3(0.95, 0.42, 0.12);
             vec3 hot = vec3(1.0, 0.86, 0.62);
-            vec3 base = mix(warm, hot, 0.2 + 0.55 * g) * (0.82 + 0.3 * grain);
+            vec3 base = mix(warm, hot, 0.2 + 0.55 * g) * (0.97 + 0.42 * grain);
 
             vec3 toSun = -p;
             float dSun = length(toSun);
             float sunLit = max(dot(n, toSun / max(dSun, 1e-4)), 0.0) / (1.0 + 26.0 * dSun * dSun);
             float key = max(dot(n, uKeyDir), 0.0);
             float topL = max(dot(n, uTopDir), 0.0);
-            float view = max(dot(n, -rd), 0.0);
             // Its own faint fire: the sun's granulation, turned well down.
             // One noise field does both jobs on slower machines.
             float fire = uOct < 2.5 ? g : fbm3(q * 7.0 + vec3(uTime * 0.05, -uTime * 0.08, 0.0));
@@ -1824,9 +1866,14 @@ const { rings } = Astro.props;
               col *= mix(1.0, 0.42, smoothstep(0.0, 0.4, depth));
             }
             col += hot * pow(1.0 - view, 3.0) * 0.05;
-            // Sparks only where the surface is running.
+            // Glints only where the surface is running, from the sun where the
+            // sand faces it and from the key light where it does not.
             float mo = wall ? 0.0 : motionAt(p.xz);
-            col += hot * step(0.982, h31(floor(q * 190.0) + floor(uTime * 16.0))) * mo * 0.7;
+            if (mo > 0.02) {
+              vec3 from = dot(n, toSun) > 0.0 ? toSun / max(dSun, 1e-4) : uKeyDir;
+              vec3 h = normalize(mat3(uToGlass) * normalize(from - rd));
+              col += hot * glintAt(q, h, px) * mo * 1.4;
+            }
 
             vec4 clip = uViewProj * vec4(p, 1.0);
             gl_FragDepth = clamp((clip.z / clip.w) * 0.5 + 0.5, 0.0, 1.0);
@@ -1859,6 +1906,7 @@ const { rings } = Astro.props;
               uMaxStep: { value: gfx.sandMaxStep },
               uOct: { value: gfx.sandOctaves },
               uTop: { value: 10 },
+              uPix: { value: 0.001 },
             },
             vertexShader: sandVert,
             fragmentShader: sandFrag,
@@ -1881,7 +1929,10 @@ const { rings } = Astro.props;
           sandGroup.updateMatrixWorld();
           glassInv.copy(sandGroup.matrixWorld).invert();
           viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+          // One pixel's width at one unit from the eye.
+          const pix = 2 / (camera.projectionMatrix.elements[5] * renderer.getPixelRatio() * viewH);
           for (const m of sandMats) {
+            m.uniforms.uPix.value = pix;
             m.uniforms.uTop.value = sandTop[m.uniforms.uChan.value < 0.5 ? 0 : 1] + 0.003;
             m.uniforms.uToGlass.value.copy(glassInv);
             m.uniforms.uGlassRot.value.setFromMatrix4(sandGroup.matrixWorld);
@@ -2090,8 +2141,6 @@ const { rings } = Astro.props;
           core: import('three').Mesh;
           glow: import('three').Mesh;
           glowMat: import('three').ShaderMaterial;
-          track: import('three').LineLoop;
-          trackMat: import('three').LineBasicMaterial;
           hit: import('three').Mesh;
           hot: number;
           prev: [number, number, number] | null;
@@ -2201,19 +2250,11 @@ const { rings } = Astro.props;
           glow.frustumCulled = false;
           glow.layers.enable(GLOW_LAYER);
           pivot.add(glow);
-          const pts: import('three').Vector3[] = [];
-          for (let i = 0; i < 160; i++) {
-            const a = (i / 160) * Math.PI * 2;
-            pts.push(new THREE.Vector3(Math.cos(a) * meta.r, 0, Math.sin(a) * meta.r));
-          }
-          const trackMat = new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.1, depthWrite: false, ...GLOW_BLEND });
-          const track = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), trackMat);
-          orbitGroup.add(track);
           const hit = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), hitMat);
           hit.userData.ringIdx = meta.idx;
           pivot.add(hit);
           hitMeshes.push(hit);
-          return { meta, pivot, core, glow, glowMat, track, trackMat, hit, hot: 0, prev: null };
+          return { meta, pivot, core, glow, glowMat, hit, hot: 0, prev: null };
         });
         // The bead is the sun: tapping it opens the menu.
         const beadHit = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), hitMat);
@@ -3036,10 +3077,6 @@ const { rings } = Astro.props;
             o.glowMat.depthTest = me < 0.5;
             (o.core.material as import('three').MeshBasicMaterial).depthTest = me < 0.5;
             (o.core.material as import('three').MeshBasicMaterial).opacity = lensFade;
-            // No orbit lines at rest; the focused orbit draws only as the
-            // view drops into its lens.
-            o.trackMat.opacity = visible && isFocus ? 0.9 * p : 0;
-            o.track.visible = o.trackMat.opacity > 0.002;
 
             // Draw order against the glass: a planet nearer the eye than the
             // glass's axis goes over the near wall, one beyond it goes under.
