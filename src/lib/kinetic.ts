@@ -3,7 +3,6 @@
  * 1. Zero-asset Web Audio API mechanical acoustics (opt-in via [SFX: ON])
  *    - floppy cartridge mount latch, slider detent tick, switchgear breaker snap, key click
  * 2. Stateful Workbench Memory (URL params + sessionStorage)
- * 3. Telemetry status line dispatch
  */
 
 const SFX_KEY = 'xb-sfx';
@@ -164,8 +163,4 @@ export function saveMemory(patch: Partial<WorkbenchMemory>): WorkbenchMemory {
     sessionStorage.setItem(STATE_KEY, JSON.stringify(merged));
   } catch {}
   return merged;
-}
-
-export function setTelemetryStatus(msg: string): void {
-  window.dispatchEvent(new CustomEvent('xb-status', { detail: { msg } }));
 }

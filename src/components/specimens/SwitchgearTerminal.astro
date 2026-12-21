@@ -6,14 +6,10 @@
  */
 ---
 
-<section class="term-shell" id="xb-term-root">
-  <div class="spec-bar mono">
-    <div class="spec-id">
-      <span class="tag tag-amber">CC-OPS-005</span>
-      <strong>SWITCHGEAR INTERLOCK BUS &amp; REDUCED QUOTE ENGINE</strong>
-      <span class="spec-sub">REDUCED FIELD PRICING</span>
-    </div>
-    <div class="spec-bar-actions">
+<section class="tool" id="xb-term-root">
+  <div class="tool-bar">
+    <h3>Safety switches and hauling quote</h3>
+    <div class="tool-actions">
       <a class="btn" href="https://chubbycherry-workbench.vercel.app" data-preview-url="https://chubbycherry-workbench.vercel.app" data-preview-title="ChubbyCherry Workbench">ChubbyCherry ↗</a>
       <a class="btn" href="https://reduced-site-one.vercel.app" data-preview-url="https://reduced-site-one.vercel.app" data-preview-title="Reduced Operations">Reduced ↗</a>
     </div>
@@ -21,366 +17,222 @@
 
   <div class="term-grid">
     <!-- LEFT: SWITCHGEAR INTERLOCK MIMIC BUS -->
-    <div class="bus-pane mono">
-      <div class="pane-head">
-        <span>EE SWITCHGEAR INTERLOCK PANEL</span>
-        <span id="bus-state-label" class="tag tag-ok">BUS ENERGIZED</span>
+    <div class="tool-pane">
+      <div class="tool-row tool-head">
+        <h4>Switches</h4>
+        <span id="bus-state-label" class="tag tag-ok">All on</span>
       </div>
 
       <div class="breaker-list" id="breaker-list">
         <button type="button" class="breaker" data-bk="bk1" aria-pressed="true">
-          <span class="bk-sym">[■]</span>
-          <span class="bk-info"><strong>BK-01 INTAKE</strong><small>Photo quote requests</small></span>
-          <span class="bk-state">CLOSED</span>
+          <span class="bk-sym" aria-hidden="true"></span>
+          <span class="bk-info"><strong>Intake</strong><small>Photo quote requests</small></span>
+          <span class="bk-state">Closed</span>
         </button>
         <button type="button" class="breaker" data-bk="bk2" aria-pressed="true">
-          <span class="bk-sym">[■]</span>
-          <span class="bk-info"><strong>BK-02 JOB LEDGER</strong><small>Job queue</small></span>
-          <span class="bk-state">CLOSED</span>
+          <span class="bk-sym" aria-hidden="true"></span>
+          <span class="bk-info"><strong>Job ledger</strong><small>Job queue</small></span>
+          <span class="bk-state">Closed</span>
         </button>
         <button type="button" class="breaker" data-bk="bk3" aria-pressed="true">
-          <span class="bk-sym">[■]</span>
-          <span class="bk-info"><strong>BK-03 QUOTE ENGINE</strong><small>Load / Stair / Haul Pricing</small></span>
-          <span class="bk-state">CLOSED</span>
+          <span class="bk-sym" aria-hidden="true"></span>
+          <span class="bk-info"><strong>Quote engine</strong><small>Load, stair and distance pricing</small></span>
+          <span class="bk-state">Closed</span>
         </button>
         <button type="button" class="breaker" data-bk="bk4" aria-pressed="false">
-          <span class="bk-sym">[□]</span>
-          <span class="bk-info"><strong>BK-04 SAFETY LOCKOUT</strong><small>Trips Quote Dispatch When Active</small></span>
-          <span class="bk-state">OPEN</span>
+          <span class="bk-sym" aria-hidden="true"></span>
+          <span class="bk-info"><strong>Safety lockout</strong><small>Stops quotes from going out</small></span>
+          <span class="bk-state">Clear</span>
         </button>
       </div>
 
       <!-- LIVE OPERATOR LOG + CLI -->
       <div class="cli-box">
         <div class="cli-log" id="cc-cli-log">
-          <div>[INIT] CC-OPS-005 SWITCHGEAR MIMIC BUS READY.</div>
-          <div>[INFO] TYPE HELP, TRIP ALL, CLOSE ALL, RCD3, 3D, OR WORK.</div>
+          <div>Type help to see the commands.</div>
         </div>
         <form class="cli-form" id="cc-cli-form" autocomplete="off">
-          <span class="cli-p">&gt;</span>
-          <input id="cc-cli-in" type="text" placeholder="enter command (help / trip all / close all)..." spellcheck="false" />
-          <button type="submit" class="cli-run">EXEC</button>
+          <input id="cc-cli-in" class="g-field" type="text" aria-label="Command" placeholder="trip all, close all, status" spellcheck="false" />
+          <button type="submit" class="g-btn">Run</button>
         </form>
       </div>
     </div>
 
     <!-- RIGHT: REDUCED FIELD-OPS QUOTE ENGINE -->
-    <div class="quote-pane mono">
-      <div class="pane-head">
-        <span>REDUCED FIELD-OPS QUOTE CALCULATOR</span>
-        <span id="quot-gate" class="tag tag-ok">DISPATCH ENABLED</span>
+    <div class="tool-pane">
+      <div class="tool-row tool-head">
+        <h4>Hauling quote</h4>
+        <span id="quot-gate" class="tag tag-ok">Ready to send</span>
       </div>
 
       <div class="q-controls">
-        <div class="q-row">
-          <div class="q-label"><span>TRUCK LOAD FRACTION (16 CU YD BOX)</span><strong id="q-frac-val">1/2 LOAD</strong></div>
+        <div class="tool-group">
+          <div class="tool-row"><span>Truck load, 16 cubic yards</span><strong class="val" id="q-frac-val">1/2 load</strong></div>
           <input id="q-frac" type="range" min="1" max="8" step="1" value="4" />
         </div>
 
-        <div class="q-row">
-          <div class="q-label"><span>STAIR FLIGHTS (CARRY SURCHARGE)</span><strong id="q-stairs-val">1 FLIGHT</strong></div>
+        <div class="tool-group">
+          <div class="tool-row"><span>Stairs to carry</span><strong class="val" id="q-stairs-val">1 flight</strong></div>
           <input id="q-stairs" type="range" min="0" max="4" step="1" value="1" />
         </div>
 
-        <div class="q-row">
-          <div class="q-label"><span>HAUL DISTANCE TO TRANSFER STATION</span><strong id="q-miles-val">14 MI</strong></div>
+        <div class="tool-group">
+          <div class="tool-row"><span>Distance to the transfer station</span><strong class="val" id="q-miles-val">14 mi</strong></div>
           <input id="q-miles" type="range" min="2" max="45" step="1" value="14" />
         </div>
 
-        <div class="q-toggle-row">
-          <span>HEAVY / APPLIANCE / FREON HANDLING</span>
-          <button type="button" class="btn" id="q-heavy" aria-pressed="false">OFF</button>
+        <div class="tool-row">
+          <span>Heavy items or appliances</span>
+          <button type="button" class="btn" id="q-heavy" aria-pressed="false">Off</button>
         </div>
       </div>
 
-      <dl class="q-ledger">
-        <div><dt>BASE VOLUME RATE</dt><dd id="ql-base">$340</dd></div>
-        <div><dt>STAIR / LABOR CARRY</dt><dd id="ql-stairs">$45</dd></div>
-        <div><dt>DISTANCE / FUEL FACTOR</dt><dd id="ql-miles">$28</dd></div>
-        <div><dt>HEAVY / DISPOSAL ALLOCATION</dt><dd id="ql-heavy">$0</dd></div>
-        <div class="q-total"><dt>ESTIMATED FIELD QUOTE</dt><dd id="ql-total">$413</dd></div>
+      <dl class="tool-table">
+        <div><dt>Load</dt><dd id="ql-base">$340</dd></div>
+        <div><dt>Stairs</dt><dd id="ql-stairs">$45</dd></div>
+        <div><dt>Distance</dt><dd id="ql-miles">$28</dd></div>
+        <div><dt>Heavy items</dt><dd id="ql-heavy">$0</dd></div>
+        <div class="q-total"><dt>Estimate</dt><dd id="ql-total">$413</dd></div>
       </dl>
 
       <div class="q-foot" id="q-lock-note">
-        INTERLOCK VERIFIED: BK-01..03 CLOSED · BK-04 LOCKOUT CLEAR.
+        The quote can go out. The lockout is clear, and intake and the quote engine are closed.
       </div>
     </div>
   </div>
 </section>
 
 <style>
-  .term-shell {
-    border: 1px solid var(--border-strong);
-    background: var(--bg-elevated);
-  }
-
-  .spec-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 8px 12px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border-strong);
-    font-size: 11.5px;
-  }
-
-  .spec-id {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .spec-sub {
-    color: var(--muted);
-    font-size: 10.5px;
-  }
-
-  .spec-bar-actions {
-    display: flex;
-    gap: 6px;
-  }
-
   .term-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .bus-pane {
-    padding: 12px;
-    border-right: 1px solid var(--border-strong);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    font-size: 11px;
-  }
-
-  .quote-pane {
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    font-size: 11px;
-  }
-
-  .pane-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--border);
-    color: var(--muted);
-    letter-spacing: 0.08em;
-  }
-
   .breaker-list {
     display: grid;
-    gap: 6px;
+    gap: 8px;
   }
 
   .breaker {
+    --state: var(--accent);
     width: 100%;
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-columns: 14px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
-    text-align: left;
-    font-family: var(--font-mono);
-    font-size: 11px;
+    gap: 14px;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: rgb(255 255 255 / 0.04);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
     color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--border);
+    font: 500 14px/20px var(--font-sans);
+    text-align: left;
     cursor: pointer;
-    transition: transform 0.06s var(--snap), border-color 0.08s var(--snap);
+    transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-hover) var(--ease-out);
+  }
+
+  .breaker[data-bk='bk4'] {
+    --state: var(--err);
+  }
+
+  .breaker:hover {
+    background: rgb(255 255 255 / 0.08);
   }
 
   .breaker:active {
-    transform: translateY(1px);
+    transform: scale(0.98);
   }
 
-  .breaker[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
+  .breaker:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
-  .breaker[data-bk='bk4'][aria-pressed='true'] {
-    border-color: var(--err);
-    background: var(--err-soft);
-  }
-
+  /* Filled square = closed, hollow square = open. */
   .bk-sym {
-    color: var(--accent);
-    font-weight: 600;
+    width: 12px;
+    height: 12px;
+    border: 1.5px solid var(--muted);
+    border-radius: 3px;
   }
 
-  .breaker[data-bk='bk4'][aria-pressed='true'] .bk-sym {
-    color: var(--err);
+  .breaker[aria-pressed='true'] .bk-sym {
+    border-color: var(--state);
+    background: var(--state);
   }
 
   .bk-info {
     display: grid;
-    gap: 1px;
+  }
+
+  .bk-info strong {
+    font-weight: 500;
   }
 
   .bk-info small {
     color: var(--muted);
-    font-size: 10px;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 18px;
   }
 
   .bk-state {
-    font-size: 10px;
-    padding: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .breaker[aria-pressed='true'] .bk-state {
+    color: var(--state);
   }
 
   .cli-box {
     margin-top: auto;
-    border: 1px solid var(--border-strong);
-    background: var(--bg);
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    gap: 12px;
   }
 
   .cli-log {
-    height: 116px;
+    height: 84px;
     overflow-y: auto;
-    padding: 8px;
-    font-size: 10.5px;
-    line-height: 1.5;
+    font-size: 14px;
+    line-height: 21px;
     color: var(--ink-secondary);
   }
 
   .cli-form {
     display: flex;
-    border-top: 1px solid var(--border);
-  }
-
-  .cli-p {
-    padding: 6px 8px;
-    color: var(--accent);
-    font-weight: 600;
-  }
-
-  .cli-form input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: var(--ink);
-    font-family: var(--font-mono);
-    font-size: 11px;
-  }
-
-  .cli-run {
-    border: 0;
-    border-left: 1px solid var(--border);
-    padding: 0 10px;
-    background: var(--surface);
-    color: var(--ink);
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    cursor: pointer;
-  }
-
-  .cli-run:hover {
-    background: var(--accent);
-    color: var(--bg);
+    gap: 8px;
   }
 
   .q-controls {
     display: grid;
-    gap: 12px;
+    gap: 18px;
   }
 
-  .q-row {
-    display: grid;
-    gap: 5px;
-  }
-
-  .q-label {
-    display: flex;
-    justify-content: space-between;
-    color: var(--muted);
-  }
-
-  .q-label strong {
-    color: var(--accent);
-  }
-
-  .q-toggle-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    color: var(--muted);
-    padding-top: 4px;
-  }
-
-  .q-ledger {
-    border: 1px solid var(--border);
-    background: var(--bg);
-  }
-
-  .q-ledger > div {
-    display: flex;
-    justify-content: space-between;
-    padding: 7px 10px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .q-ledger > div:last-child {
-    border-bottom: 0;
-  }
-
-  .q-ledger dt {
-    color: var(--muted);
-  }
-
-  .q-ledger dd {
-    color: var(--ink);
-    font-weight: 600;
-  }
-
-  .q-ledger .q-total {
-    background: var(--surface);
-    font-size: 13px;
-  }
-
-  .q-ledger .q-total dd {
-    color: var(--accent);
+  .q-total dd {
+    font-size: 22px;
+    line-height: 28px;
   }
 
   .q-foot {
     margin-top: auto;
-    padding: 8px 10px;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    font-size: 10.5px;
-    color: var(--accent-2);
+    color: var(--ink-secondary);
   }
 
   .q-foot.locked {
     color: var(--err);
-    border-color: var(--err);
   }
 
   @media (width <= 860px) {
     .term-grid {
       grid-template-columns: 1fr;
     }
-
-    .bus-pane {
-      border-right: 0;
-      border-bottom: 1px solid var(--border-strong);
-    }
   }
 </style>
 
 <script>
-  import { loadMemory, playBreaker, playDetent, playKey, saveMemory, setTelemetryStatus } from '@/lib/kinetic';
+  import { loadMemory, playBreaker, playDetent, playKey, saveMemory } from '@/lib/kinetic';
 
   const root = document.getElementById('xb-term-root');
   if (root) {
@@ -393,7 +245,7 @@
       heavy: mem?.heavy ?? false,
     };
 
-    const fracLabels = ['1/8', '1/4', '3/8', '1/2', '5/8', '3/4', '7/8', 'FULL'];
+    const fracLabels = ['1/8', '1/4', '3/8', '1/2', '5/8', '3/4', '7/8', 'Full'];
     const baseRates = [135, 215, 280, 340, 405, 470, 535, 595];
 
     const logEl = document.getElementById('cc-cli-log')!;
@@ -403,8 +255,7 @@
 
     function log(line: string) {
       const div = document.createElement('div');
-      const ts = new Date().toTimeString().slice(0, 8);
-      div.textContent = `[${ts}] ${line}`;
+      div.textContent = line;
       logEl.appendChild(div);
       logEl.scrollTop = logEl.scrollHeight;
     }
@@ -414,20 +265,19 @@
         const id = btn.dataset.bk!;
         const closed = breakers[id];
         btn.setAttribute('aria-pressed', String(closed));
-        btn.querySelector('.bk-sym')!.textContent = closed ? '[■]' : '[□]';
-        btn.querySelector('.bk-state')!.textContent = id === 'bk4' ? (closed ? 'LOCKED' : 'CLEAR') : (closed ? 'CLOSED' : 'OPEN');
+        btn.querySelector('.bk-state')!.textContent = id === 'bk4' ? (closed ? 'Locked' : 'Clear') : (closed ? 'Closed' : 'Open');
       });
 
       const locked = breakers.bk4 || !breakers.bk3 || !breakers.bk1;
-      busLabel.textContent = breakers.bk4 ? 'LOCKOUT ACTIVE' : (breakers.bk1 && breakers.bk2 && breakers.bk3 ? 'BUS ENERGIZED' : 'PARTIAL ISOLATION');
+      busLabel.textContent = breakers.bk4 ? 'Locked out' : (breakers.bk1 && breakers.bk2 && breakers.bk3 ? 'All on' : 'Partly off');
       busLabel.className = `tag ${breakers.bk4 ? 'tag-err' : (breakers.bk1 && breakers.bk2 && breakers.bk3 ? 'tag-ok' : 'tag-amber')}`;
 
-      quotGate.textContent = locked ? 'DISPATCH TRIPPED' : 'DISPATCH ENABLED';
+      quotGate.textContent = locked ? 'Blocked' : 'Ready to send';
       quotGate.className = `tag ${locked ? 'tag-err' : 'tag-ok'}`;
 
       lockNote.textContent = locked
-        ? 'INTERLOCK TRIP: CLEAR BK-04 LOCKOUT AND CLOSE BK-01 + BK-03 TO DISPATCH QUOTE.'
-        : 'INTERLOCK VERIFIED: BK-01..03 CLOSED · BK-04 LOCKOUT CLEAR.';
+        ? 'The quote is blocked. Clear the lockout, then close intake and the quote engine.'
+        : 'The quote can go out. The lockout is clear, and intake and the quote engine are closed.';
       lockNote.classList.toggle('locked', locked);
     }
 
@@ -438,11 +288,11 @@
       const heavyFee = q.heavy ? 85 : 0;
       const total = Math.round(base + stairFee + mileFee + heavyFee);
 
-      document.getElementById('q-frac-val')!.textContent = `${fracLabels[q.frac - 1]} LOAD`;
-      document.getElementById('q-stairs-val')!.textContent = `${q.stairs} ${q.stairs === 1 ? 'FLIGHT' : 'FLIGHTS'}`;
-      document.getElementById('q-miles-val')!.textContent = `${q.miles} MI`;
+      document.getElementById('q-frac-val')!.textContent = `${fracLabels[q.frac - 1]} load`;
+      document.getElementById('q-stairs-val')!.textContent = `${q.stairs} ${q.stairs === 1 ? 'flight' : 'flights'}`;
+      document.getElementById('q-miles-val')!.textContent = `${q.miles} mi`;
       const hBtn = document.getElementById('q-heavy')!;
-      hBtn.textContent = q.heavy ? 'ON (+$85)' : 'OFF';
+      hBtn.textContent = q.heavy ? 'On, $85' : 'Off';
       hBtn.setAttribute('aria-pressed', String(q.heavy));
 
       document.getElementById('ql-base')!.textContent = `$${base}`;
@@ -458,9 +308,8 @@
         const id = btn.dataset.bk!;
         breakers[id] = !breakers[id];
         playBreaker(breakers[id]);
-        log(`${id.toUpperCase()} -> ${breakers[id] ? 'CLOSED' : 'OPEN'}`);
         syncBreakers();
-        setTelemetryStatus(`SWITCHGEAR ${id.toUpperCase()} ${breakers[id] ? 'CLOSED' : 'OPEN'}`);
+        log(`${btn.querySelector('strong')!.textContent}: ${btn.querySelector('.bk-state')!.textContent!.toLowerCase()}`);
       });
     });
 
@@ -487,25 +336,24 @@
       input.value = '';
       if (!raw) return;
       playKey();
-      log(`> ${raw}`);
-      if (raw === 'HELP') {
-        log('CMDS: HELP | STATUS | TRIP ALL | CLOSE ALL | RCD3 | 3D | WORK | CLEAR');
+            if (raw === 'HELP') {
+        log('trip all, close all, status, clear, rcd3, 3d, work');
       } else if (raw === 'CLEAR') {
         logEl.innerHTML = '';
       } else if (raw === 'TRIP ALL') {
         breakers.bk1 = false; breakers.bk2 = false; breakers.bk3 = false; breakers.bk4 = true;
-        playBreaker(false); syncBreakers(); log('ALL LOAD BREAKERS TRIPPED · LOCKOUT ENGAGED.');
+        playBreaker(false); syncBreakers(); log('All switches open, lockout on.');
       } else if (raw === 'CLOSE ALL') {
         breakers.bk1 = true; breakers.bk2 = true; breakers.bk3 = true; breakers.bk4 = false;
-        playBreaker(true); syncBreakers(); log('LOCKOUT CLEARED · ALL LOAD BREAKERS CLOSED.');
+        playBreaker(true); syncBreakers(); log('Lockout clear, all switches closed.');
       } else if (raw === 'STATUS') {
-        log(`BUS: ${busLabel.textContent} · QUOTE: ${document.getElementById('ql-total')!.textContent}`);
+        log(`Switches: ${busLabel.textContent!.toLowerCase()}. Estimate: ${document.getElementById('ql-total')!.textContent}.`);
       } else if (raw === 'RCD3' || raw === '3D') {
         window.dispatchEvent(new CustomEvent('xb-mount-spec', { detail: { spec: raw.toLowerCase() } }));
       } else if (raw === 'WORK') {
         location.href = '/portfolio/';
       } else {
-        log(`ERR: UNKNOWN COMMAND "${raw}"`);
+        log(`No command called ${raw.toLowerCase()}. Type help.`);
       }
     });
 

@@ -1,55 +1,328 @@
 ---
-import InfoPage from '@/components/InfoPage.astro';
-import { CONTACT_EMAIL, GITHUB_URL, SITE_BRAND, SITE_REPO_URL } from '@/consts';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { CONTACT_EMAIL, CONTACT_PHONE, GITHUB_URL, SITE_BRAND, SITE_REPO_URL } from '@/consts';
 import { getCompanies } from '@/lib/companies';
+import { LEAD_KINDS, LEAD_PATH } from '@/lib/lead';
 
 const companies = (await getCompanies()).filter((c) => c.data.liveUrl);
+const description = `Call, email or write to ${SITE_BRAND} about contract engineering, a full-time role or a co-founding partnership.`;
 ---
 
-<InfoPage
-  title="Contact"
-  heading={`Contact ${SITE_BRAND}`}
-  kicker="00_CONTACT // CHANNELS"
-  breadcrumb="/00_CONTACT"
-  description={`How to reach ${SITE_BRAND} about contract engineering, a full-time role, a co-founding partnership, or one of the operating companies.`}
-  lede="Contract engineering, a full-time role, a co-founding partnership, or a question about one of the operating companies."
->
-  <h2>Direct</h2>
-  <ul>
-    {CONTACT_EMAIL && (
-      <li>
-        <strong>Email:</strong> <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-      </li>
-    )}
-    <li>
-      <strong>GitHub:</strong> <a href={GITHUB_URL}>github.com/johnbora</a>. Profile, public repositories and contact details.
-    </li>
-    <li>
-      <strong>About this site:</strong> report a broken link, an error or an accessibility problem by opening an issue at{' '}
-      <a href={`${SITE_REPO_URL}/issues`}>github.com/johnbora/xhonidevblog1/issues</a>.
-    </li>
-  </ul>
+<BaseLayout title="Contact" headProps={{ title: 'Contact', description }}>
+  <div class="contact">
+    <header class="c-head">
+      <h1>Tell me what has to change.</h1>
+      <p class="c-lead">
+        Contract engineering, a full-time role or a co-founding partnership. State the business, the problem and the
+        timeline. A few lines are enough.
+      </p>
+      <dl class="c-direct">
+        <div>
+          <dt>Call or text</dt>
+          <dd><a href={CONTACT_PHONE.href}>{CONTACT_PHONE.display}</a></dd>
+        </div>
+        <div>
+          <dt>Email</dt>
+          <dd><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></dd>
+        </div>
+      </dl>
+    </header>
 
-  <h2>What to include</h2>
-  <p>
-    State the business, the problem and the timeline in a few lines. For contract work, say which systems are in place
-    today (for example OneNote, spreadsheets, a field-service app or a CRM) and what has to change. For a role or a
-    partnership, include a link to the company and the position.
-  </p>
+    <!-- With scripts off, the browser opens the same answers as an email. -->
+    <form
+      class="lead glass"
+      id="lead-form"
+      method="post"
+      action={`mailto:${CONTACT_EMAIL}`}
+      enctype="text/plain"
+      data-endpoint={LEAD_PATH}
+      data-email={CONTACT_EMAIL}
+    >
+      <fieldset class="lead-kinds">
+        <legend>What is it about?</legend>
+        {LEAD_KINDS.map((k, i) => (
+          <label><input type="radio" name="kind" value={k} checked={i === 0} /><span>{k}</span></label>
+        ))}
+      </fieldset>
+      <label class="g-label">
+        <span>Your name</span>
+        <input class="g-field" name="name" type="text" autocomplete="name" required maxlength="120" />
+      </label>
+      <label class="g-label">
+        <span>Your email or phone number</span>
+        <input class="g-field" name="reach" type="text" autocomplete="email" autocapitalize="off" spellcheck="false" required maxlength="200" aria-describedby="lead-status" />
+      </label>
+      <label class="g-label">
+        <span>What you need</span>
+        <textarea class="g-field" name="message" rows="6" required maxlength="5000"></textarea>
+      </label>
+      <div class="lead-trap" aria-hidden="true">
+        <label>Leave this empty <input name="website" type="text" tabindex="-1" autocomplete="off" /></label>
+      </div>
+      <div class="lead-end">
+        <button class="g-btn is-solid" type="submit">Send</button>
+        <p class="lead-status" id="lead-status" role="status"></p>
+      </div>
+    </form>
 
-  <h2>Operating companies</h2>
-  <p>Customer questions about a company go to that company's own site:</p>
-  <ul>
-    {companies.map((c) => (
-      <li>
-        <strong>{c.data.name}</strong>: <a href={c.data.liveUrl}>{c.data.liveUrl!.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a>
-      </li>
-    ))}
-  </ul>
+    <section class="c-more">
+      <h2>Customer of one of the companies?</h2>
+      <p>Go to that company's own site for quotes, service and orders.</p>
+      <ul>
+        {companies.map((c) => (
+          <li>
+            <a href={c.data.liveUrl}>{c.data.name}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
 
-  <h2>Agents and tools</h2>
-  <p>
-    Software agents can read every page of this site as Markdown and query it through the read-only
-    <a href="/mcp/">MCP server</a>. The index of pages is at <a href="/llms.txt">/llms.txt</a>.
-  </p>
-</InfoPage>
+    <section class="c-more">
+      <h2>Elsewhere</h2>
+      <p>
+        Public code is on <a href={GITHUB_URL}>GitHub</a>. Report a broken link or an accessibility problem in{' '}
+        <a href={`${SITE_REPO_URL}/issues`}>the site's issue list</a>. Software agents can read this site through the{' '}
+        <a href="/mcp/">MCP server</a>. The <a href="/privacy/">privacy notice</a> says how the form is handled.
+      </p>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import { leadEmail, type Lead } from '@/lib/lead';
+
+  const form = document.getElementById('lead-form') as HTMLFormElement | null;
+  const status = document.getElementById('lead-status');
+
+  if (form && status) {
+    const wanted = new URLSearchParams(location.search).get('for');
+    form.querySelectorAll<HTMLInputElement>('input[name="kind"]').forEach((r) => {
+      if (r.value === wanted) r.checked = true;
+    });
+
+    const button = form.querySelector('button')!;
+    const HELP: Record<string, string> = {
+      name: 'Add your name.',
+      reach: 'Add an email address or a phone number I can reach you at.',
+      message: 'Say what you need, in up to 5,000 characters.',
+    };
+
+    /** The message did not go out: keep every word and offer it as an email. */
+    const offerEmail = (lead: Lead) => {
+      const { subject, text } = leadEmail(lead);
+      const link = document.createElement('a');
+      link.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+      link.textContent = 'Send it from your own email';
+      status.replaceChildren('This did not go through. ', link, '. Your message is already in it.');
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (button.disabled) return;
+      const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+      button.disabled = true;
+      form.removeAttribute('data-state');
+      form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+      status.textContent = 'Sending';
+      try {
+        const res = await fetch(form.dataset.endpoint!, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+          signal: AbortSignal.timeout(12000),
+        });
+        const out = (await res.json().catch(() => ({}))) as { ok?: boolean; field?: string };
+        if (res.ok && out.ok === true) {
+          form.reset();
+          form.dataset.state = 'sent';
+          status.textContent = 'Sent. I will reply to the address or number you gave.';
+        } else if (res.status === 422 && out.field) {
+          form.dataset.state = 'error';
+          status.textContent = HELP[out.field] ?? 'Check the form and send it again.';
+          const field = form.querySelector<HTMLElement>(`[name="${out.field}"]`);
+          field?.setAttribute('aria-invalid', 'true');
+          field?.focus();
+        } else {
+          throw new Error(String(res.status));
+        }
+      } catch {
+        form.dataset.state = 'error';
+        offerEmail(data as unknown as Lead);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+</script>
+
+<style>
+  .contact {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 56px clamp(32px, 7vw, 104px);
+    max-width: 1080px;
+    margin-inline: auto;
+    padding-block: clamp(28px, 7vh, 72px) 32px;
+  }
+
+  h1 {
+    font-size: clamp(32px, 4.4vw, 54px);
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+  }
+
+  .c-lead {
+    max-width: 44ch;
+    margin-top: 18px;
+    font-size: 16.5px;
+    line-height: 1.6;
+    color: var(--ink-secondary);
+  }
+
+  .c-direct {
+    display: grid;
+    gap: 20px;
+    margin-top: 36px;
+  }
+
+  .c-direct dt {
+    font-size: 14px;
+    color: var(--ink-secondary);
+  }
+
+  .c-direct dd {
+    font-size: clamp(19px, 2vw, 23px);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    overflow-wrap: anywhere;
+  }
+
+  .c-direct a {
+    text-decoration: none;
+  }
+
+  .lead {
+    display: grid;
+    gap: 22px;
+    align-self: start;
+    padding: clamp(20px, 3vw, 32px);
+  }
+
+  .lead-kinds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    padding: 0;
+    border: 0;
+  }
+
+  .lead-kinds legend {
+    padding: 0;
+    margin-bottom: 4px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .lead-kinds label {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .lead-kinds input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .lead-kinds span {
+    position: relative;
+    display: block;
+    padding-block: 9px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    transition: color 0.24s var(--snap);
+  }
+
+  .lead-kinds span::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 3px;
+    height: 2px;
+    background: var(--grad-run);
+    background-size: 200% 100%;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.32s var(--snap);
+  }
+
+  .lead-kinds label:hover span,
+  .lead-kinds input:checked + span {
+    color: var(--ink);
+  }
+
+  .lead-kinds input:checked + span::after {
+    transform: scaleX(1);
+  }
+
+  .lead-kinds input:focus-visible + span {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .lead-trap {
+    position: absolute;
+    left: -9999px;
+  }
+
+  .lead-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 24px;
+  }
+
+  .lead-status {
+    flex: 1 1 240px;
+    font-size: 14.5px;
+  }
+
+  .lead[data-state='sent'] .lead-status {
+    color: #5fd0c5;
+  }
+
+  .c-more {
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+    color: var(--ink-secondary);
+  }
+
+  .c-more h2 {
+    margin-bottom: 8px;
+    font-size: 17px;
+  }
+
+  .c-more ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    margin-top: 12px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .c-more a {
+    color: var(--ink);
+  }
+
+  @media (width <= 800px) {
+    .contact {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 44px;
+    }
+  }
+</style>

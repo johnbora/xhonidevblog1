@@ -10,14 +10,13 @@ const latest = new Map(
 );
 const doneCount = TRACKS.filter((t) => t.done).length;
 const volumes = [
-  { num: 1 as const, title: 'VOL. 1 // CLOUD & OS FOUNDATIONS', tracks: TRACKS.filter((t) => t.volume === 1) },
-  { num: 2 as const, title: 'VOL. 2 // PRODUCTION DELIVERY & OPERATIONS', tracks: TRACKS.filter((t) => t.volume === 2) },
+  { num: 1 as const, title: 'Volume 1: cloud and OS foundations', tracks: TRACKS.filter((t) => t.volume === 1) },
+  { num: 2 as const, title: 'Volume 2: production delivery and operations', tracks: TRACKS.filter((t) => t.volume === 2) },
 ];
 ---
 
 <BaseLayout
   title="DevOps Vol. 1 & 2"
-  breadcrumb="/06_DEVOPS/INDEX"
   headProps={{
     title: 'DevOps Vol. 1 & 2',
     description: 'Ten DevOps tracks across AWS, Azure, GCP, Kubernetes, Linux, Containers, Terraform, CI/CD, Observability, and Security.',
@@ -25,7 +24,6 @@ const volumes = [
 >
   <header class="head-bar">
     <div>
-      <div class="kicker">06_DEVOPS // CURRICULUM</div>
       <h1>DevOps Vol. 1 &amp; Vol. 2 ({doneCount}/{TRACKS.length} Complete)</h1>
     </div>
   </header>
@@ -73,7 +71,7 @@ const volumes = [
   }
 
   h1 {
-    font-size: 20px;
+    font-size: clamp(26px, 2.6vw, 34px);
     margin-top: 4px;
   }
 
