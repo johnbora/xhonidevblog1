@@ -189,6 +189,45 @@ html[data-gfx='min'] {
   transition: transform var(--dur-spring) var(--ease-spring);
 }
 
+/* A planet in the folder. The back is clear glass with a lit outline, so the
+   planet reads against the dark. folder-planets.ts draws the canvas, sets
+   --open from 0 to 1 with a spring, and paints the frosted half itself. */
+.gf-art.has-planet {
+  .gf-back {
+    color: color-mix(in oklab, var(--tint) 15%, rgb(13 15 19 / 0.72));
+    filter: none;
+  }
+  .gf-back > path:last-child {
+    stroke: color-mix(in oklab, var(--tint) 72%, #fff);
+    stroke-opacity: 0.62;
+  }
+  .gf-pocket::before {
+    background:
+      linear-gradient(transparent 26%, rgb(10 11 14 / 0.6) 78%),
+      linear-gradient(color-mix(in oklab, var(--tint) 20%, transparent), color-mix(in oklab, var(--tint) 9%, transparent));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    transform: scale(calc(1 + 0.035 * var(--open, 0)), calc(1 - 0.07 * var(--open, 0)));
+    transition: none;
+  }
+}
+
+.gf-planet {
+  position: absolute;
+  left: 50%;
+  top: -5cqw;
+  width: 70cqw;
+  height: 70cqw;
+  transform: translate(-50%, calc(-10cqw * var(--open, 0)));
+}
+
+/* Until the first frame, or without WebGL: a plain lit ball. */
+.gf:not(.is-turning) .gf-planet {
+  background: radial-gradient(circle at 30% 24%, color-mix(in oklab, var(--tint) 65%, #fff), var(--tint) 32%, color-mix(in oklab, var(--tint) 14%, #0b0c0e) 88%) center / 72% 72% no-repeat;
+  -webkit-mask: radial-gradient(circle closest-side, #000 70%, transparent 72%);
+  mask: radial-gradient(circle closest-side, #000 70%, transparent 72%);
+}
+
 .gf-caption {
   display: grid;
   gap: 2px;
@@ -223,6 +262,14 @@ html[data-gfx='min'] {
   color: var(--muted);
 }
 
+.gf-facts {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-secondary);
+  text-wrap: pretty;
+}
+
 .gf-more {
   position: relative;
   z-index: 2;
@@ -250,7 +297,7 @@ html[data-gfx='min'] {
   .gf-sheet:nth-child(1) { --x: -31cqw; --y: -8cqw; --r: -13deg; }
   .gf-sheet:nth-child(2) { --y: -11.5cqw; }
   .gf-sheet:nth-child(3) { --x: 31cqw; --y: -7cqw; --r: 12deg; }
-  .gf-pocket::before { transform: scale(1.035, 0.93); }
+  .gf-art:not(.has-planet) .gf-pocket::before { transform: scale(1.035, 0.93); }
 }
 
 @media (hover: hover) {
@@ -258,7 +305,7 @@ html[data-gfx='min'] {
     .gf-sheet:nth-child(1) { --x: -31cqw; --y: -8cqw; --r: -13deg; }
     .gf-sheet:nth-child(2) { --y: -11.5cqw; }
     .gf-sheet:nth-child(3) { --x: 31cqw; --y: -7cqw; --r: 12deg; }
-    .gf-pocket::before { transform: scale(1.035, 0.93); }
+    .gf-art:not(.has-planet) .gf-pocket::before { transform: scale(1.035, 0.93); }
   }
 }
 
