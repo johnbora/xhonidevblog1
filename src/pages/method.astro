@@ -1,0 +1,11 @@
+---
+import Story from '@/components/story/Story.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const description =
+  'How Xhoni Bora works: embed in an operating business, find the binding constraint, ship the system that removes it. Six companies, one method, four case files and a roadmap.';
+---
+
+<BaseLayout title="My Method" headProps={{ title: 'My Method', description, image: '/og/index.png' }}>
+  <Story />
+</BaseLayout>

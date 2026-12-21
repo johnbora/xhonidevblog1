@@ -50,7 +50,7 @@
   --red-violet: #969cd0;
   --red-gold: #dab464;
   --red-nacre-stripe: linear-gradient(90deg, #b897c4 0%, #969cd0 33%, #75ccbc 66%, #dab464 100%);
-  --red-font-display: 'Unbounded', 'Inter Variable', system-ui, sans-serif;
+  --red-font-display: 'Unbounded', 'Geist Variable', system-ui, sans-serif;
 
   /* RoseCloud Design — Sticky Studios identity + Option C drafting */
   --rcd-charcoal: #1b1a19;
@@ -84,7 +84,7 @@
   --ath-loch-dark: #375a5e;
   --ath-brass: #ad8352;
   --ath-font-display: 'Marcellus', Georgia, serif;
-  --ath-font-sc: 'Alegreya Sans SC', 'Inter Variable', system-ui, sans-serif;
+  --ath-font-sc: 'Alegreya Sans SC', 'Geist Variable', system-ui, sans-serif;
 }
 
 /* Reusable display-name utilities */

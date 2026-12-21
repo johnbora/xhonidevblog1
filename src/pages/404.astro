@@ -2,40 +2,36 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="404 — Not Found" breadcrumb="/ERR/404" headProps={{ title: '404 — Not Found' }}>
-  <div class="err-box mono">
-    <div class="kicker">HTTP 404 // ROUTE NOT MOUNTED</div>
-    <h1>ADDRESS NOT FOUND</h1>
-    <p>Use the specialist folder tree, type a transaction code (<code>RCD3</code>, <code>3D</code>, <code>TERM</code>, <code>WORK</code>), or press <kbd>⌘K</kbd>.</p>
+<BaseLayout title="Page not found" headProps={{ title: 'Page not found' }}>
+  <div class="err-box">
+    <h1>Page not found</h1>
+    <p>The address does not match a page on this site. Search looks through every page, company and system.</p>
     <div class="actions">
-      <a class="btn btn-primary" href="/">Mount Workbench</a>
-      <a class="btn" href="/portfolio/">Project Ledger</a>
+      <button type="button" class="g-btn is-solid" data-open-cmd>Search</button>
+      <a class="g-btn" href="/">Go to the home page</a>
     </div>
   </div>
 </BaseLayout>
 
 <style>
   .err-box {
-    max-width: 60ch;
-    padding: 20px;
-    border: 1px solid var(--border-strong);
-    background: var(--bg-elevated);
-  }
-
-  h1 {
-    font-size: 22px;
-    margin: 8px 0 10px;
+    max-width: 52ch;
+    margin: 14vh auto 0;
+    text-align: center;
   }
 
   p {
-    font-family: var(--font-sans);
-    font-size: 13.5px;
+    margin: 12px 0 28px;
+    font-size: 16px;
+    line-height: 1.55;
     color: var(--ink-secondary);
-    margin-bottom: 18px;
+    text-wrap: pretty;
   }
 
   .actions {
     display: flex;
-    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
   }
 </style>

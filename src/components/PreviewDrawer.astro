@@ -2,23 +2,22 @@
 /**
  * In-Workbench Preview Drawer:
  * Opens external Vercel / GitHub Pages deployments inside a full-height overlay
- * right inside XhoniBora.com so visitors never lose their workbench state.
- * Includes instant "[<- RETURN TO WORKBENCH]" and "[OPEN NEW TAB]" escape.
+ * inside this site, with a way back and a link to open it in a new tab.
  */
 ---
 
 <dialog id="xb-preview-drawer" class="preview-drawer" aria-label="Live deployment preview">
   <div class="drawer-shell">
-    <div class="drawer-bar mono">
-      <button type="button" class="btn btn-primary" id="xb-preview-close">&larr; Return to Workbench</button>
+    <div class="drawer-bar">
+      <button type="button" class="btn btn-primary" id="xb-preview-close">← Back</button>
       <div class="drawer-meta">
-        <span class="drawer-title" id="xb-preview-title">DEPLOYMENT</span>
+        <span class="drawer-title" id="xb-preview-title"></span>
         <span class="drawer-url" id="xb-preview-url"></span>
       </div>
-      <a class="btn" id="xb-preview-ext" href="#" target="_blank" rel="noopener noreferrer">Open New Tab ↗</a>
+      <a class="btn" id="xb-preview-ext" href="#" target="_blank" rel="noopener noreferrer">New tab ↗</a>
     </div>
     <div class="drawer-frame-wrap">
-      <div class="drawer-loading mono" id="xb-preview-loading">CONNECTING TO DEPLOYMENT ENDPOINT...</div>
+      <div class="drawer-loading" id="xb-preview-loading">Loading</div>
       <iframe id="xb-preview-iframe" title="Live deployment preview" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
     </div>
   </div>
@@ -45,33 +44,31 @@
     height: 100%;
     display: flex;
     flex-direction: column;
-    padding: 10px;
     gap: 8px;
+    padding: 8px;
   }
 
   .drawer-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    background: var(--bg-elevated);
-    border: 1px solid var(--border-strong);
-    font-size: 11.5px;
+    gap: 8px 24px;
+    padding: 4px 16px;
+    font-size: 14px;
   }
 
   .drawer-meta {
     flex: 1;
     min-width: 0;
     display: flex;
-    align-items: center;
+    align-items: baseline;
+    justify-content: center;
     gap: 10px;
     overflow: hidden;
   }
 
   .drawer-title {
-    color: var(--accent);
-    font-weight: 600;
+    font-weight: 500;
     white-space: nowrap;
   }
 
@@ -85,8 +82,9 @@
   .drawer-frame-wrap {
     position: relative;
     flex: 1;
-    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
     background: #0b0c0e;
+    box-shadow: 0 0 0 1px var(--border-strong);
     overflow: hidden;
   }
 
@@ -95,8 +93,7 @@
     inset: 0;
     display: grid;
     place-items: center;
-    font-size: 12px;
-    letter-spacing: 0.1em;
+    font-size: 14px;
     color: var(--muted);
     pointer-events: none;
   }
@@ -112,7 +109,7 @@
 </style>
 
 <script>
-  import { loadMemory, playLatch, saveMemory, setTelemetryStatus } from '@/lib/kinetic';
+  import { loadMemory, playLatch, saveMemory } from '@/lib/kinetic';
 
   const drawer = document.getElementById('xb-preview-drawer') as HTMLDialogElement | null;
   const closeBtn = document.getElementById('xb-preview-close');
@@ -125,10 +122,10 @@
   function openPreview(url: string, title: string) {
     if (!drawer || !iframe) return;
     playLatch();
-    if (titleEl) titleEl.textContent = title.toUpperCase();
+    if (titleEl) titleEl.textContent = title;
     if (urlEl) urlEl.textContent = url.replace(/^https?:\/\//, '');
     if (extEl) extEl.href = url;
-    if (loading) loading.textContent = `MOUNTING ${url.replace(/^https?:\/\//, '')}...`;
+    if (loading) loading.textContent = `Loading ${url.replace(/^https?:\/\//, '')}`;
     iframe.src = url;
     drawer.showModal();
 
@@ -136,7 +133,6 @@
     const visited = new Set(mem.visitedUrls ?? []);
     visited.add(url);
     saveMemory({ visitedUrls: [...visited] });
-    setTelemetryStatus(`PREVIEW MOUNTED: ${title.toUpperCase()}`);
   }
 
   function closePreview() {
@@ -144,7 +140,6 @@
     playLatch();
     drawer.close();
     iframe.src = 'about:blank';
-    setTelemetryStatus('RETURNED TO WORKBENCH');
   }
 
   closeBtn?.addEventListener('click', closePreview);
@@ -158,7 +153,7 @@
     // Allow ctrl/cmd/middle click to open natively in new tab
     if ((e as MouseEvent).metaKey || (e as MouseEvent).ctrlKey || (e as MouseEvent).shiftKey) return;
     const url = target.dataset.previewUrl;
-    const title = target.dataset.previewTitle || 'LIVE DEPLOYMENT';
+    const title = target.dataset.previewTitle || 'Live site';
     if (url) {
       e.preventDefault();
       openPreview(url, title);

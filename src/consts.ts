@@ -96,7 +96,8 @@ export const COMMANDS: { code: string; href: string; label: string; group: 'Expe
   { code: 'RCD3', href: '/?spec=rcd3', label: 'Loudoun Deck Planner', group: 'Specimens' },
   { code: '3D', href: '/?spec=3d', label: '3D Model Viewer', group: 'Specimens' },
   { code: 'TERM', href: '/?spec=term', label: 'Switchgear & Reduced Quote Terminal', group: 'Specimens' },
-  { code: 'HOME', href: '/', label: 'Specialist Workbench', group: 'Navigation' },
+  { code: 'HOME', href: '/', label: 'Home', group: 'Navigation' },
+  { code: 'METHOD', href: '/method/', label: 'My Method', group: 'Navigation' },
   { code: 'WORK', href: '/portfolio/', label: 'System Ledger', group: 'Navigation' },
   { code: 'NOTES', href: '/notes/', label: 'Journal — Essays & Notes', group: 'Navigation' },
   { code: 'JRNL', href: '/journal/', label: 'Visual Media Archive', group: 'Navigation' },
@@ -115,12 +116,12 @@ export const COMMANDS: { code: string; href: string; label: string; group: 'Expe
   })),
 ];
 
-export const SYSTEM_ID = 'XB-01';
-
 /**
  * Public contact address shown on /contact/ and in the homepage JSON-LD.
  * Leave empty to list GitHub only.
  */
 export const CONTACT_EMAIL = 'Xhoni@XhoniBora.com';
+/** Public phone number for leads. It belongs to Xhoni, not to one company. */
+export const CONTACT_PHONE = { display: '703-851-1317', href: 'tel:+17038511317' };
 export const GITHUB_URL = 'https://github.com/johnbora';
 export const SITE_REPO_URL = 'https://github.com/johnbora/xhonidevblog1';

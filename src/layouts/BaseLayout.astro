@@ -4,18 +4,23 @@ import CommandPalette from '@/components/CommandPalette.astro';
 import FooterMark3D from '@/components/FooterMark3D.astro';
 import PreviewDrawer from '@/components/PreviewDrawer.astro';
 import TerminalBg from '@/components/TerminalBg.astro';
-import { COMMANDS, SITE_BRAND, SOCIALS, SOCIAL_PROFILES, SYSTEM_ID } from '@/consts';
+import { SITE_BRAND, SOCIALS, SOCIAL_PROFILES } from '@/consts';
 
 export interface Props {
   title?: string;
-  breadcrumb?: string;
   headProps?: HeadProps;
   splashMode?: boolean;
 }
 
-const { title = SITE_BRAND, breadcrumb, headProps, splashMode = false } = Astro.props;
+const { title = SITE_BRAND, headProps, splashMode = false } = Astro.props;
 const path = Astro.url.pathname;
-const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECIMENS' : path.toUpperCase());
+/** Sections in the top bar. The one being read stays lit. */
+const RAIL_LINKS = [
+  { href: '/experience/', label: 'My Companies' },
+  { href: '/portfolio/', label: 'My Work' },
+  { href: '/method/', label: 'My Method' },
+  { href: '/contact/', label: 'Contact' },
+];
 ---
 
 <!doctype html>
@@ -26,39 +31,34 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     <TerminalBg />
     <a class="skip-link" href="#main">Skip to content</a>
 
-    <!-- TOP TRANSACTION COMMAND RAIL (CHUBBYCHERRY × TELEMETRY) -->
+    <!-- Top bar: name, sections, search, sound -->
     <header class="top-rail">
       <div class="rail-left">
         <a class="brand" href="/" data-xb-home-reset>
           <img src="/brand-mark.svg" alt="" width="22" height="22" class="brand-mark" />
           <span class="brand-name">{SITE_BRAND}</span>
         </a>
-        {!splashMode && <span class="rail-sep mono">/</span>}
-        {!splashMode && <span class="rail-crumb mono" id="xb-crumb">{activePathLabel}</span>}
-        {splashMode && <span class="rail-sep mono">·</span>}
-        {splashMode && <span class="rail-crumb mono" id="xb-crumb">FOUNDER &amp; OPERATIONS ENGINEER</span>}
       </div>
 
-      <form class="tcode-form" id="xb-tcode-form" autocomplete="off">
-        <label class="visually-hidden" for="xb-tcode-input">Transaction code</label>
-        <span class="tcode-prefix mono">/n</span>
-        <input
-          id="xb-tcode-input"
-          class="tcode-input mono"
-          type="text"
-          placeholder="EXP · MCH · RCD3 · 3D · TERM · WORK"
-          spellcheck="false"
-          maxlength="24"
-        />
-        <button type="submit" class="tcode-go mono">RUN</button>
-      </form>
+      <nav class="rail-nav" aria-label="Main">
+        {RAIL_LINKS.map((l) => (
+          <a href={l.href} aria-current={path.startsWith(l.href) ? 'page' : undefined}>{l.label}</a>
+        ))}
+      </nav>
 
       <div class="rail-right">
-        <button type="button" class="rail-btn mono" id="xb-sfx-btn" aria-pressed="false" title="Toggle mechanical audio feedback">
-          SFX: OFF
+        <button type="button" class="rail-btn" data-open-cmd title="Search (Ctrl K)">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.6" /><path d="m10.6 10.6 3 3" />
+          </svg>
+          <span class="rail-btn-word">Search</span>
         </button>
-        <button type="button" class="rail-btn mono" data-open-cmd title="Command palette (Ctrl+K / Cmd+K)">
-          ⌘K
+        <button type="button" class="rail-btn" id="xb-sfx-btn" aria-pressed="false" aria-label="Click sounds" title="Click sounds">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2.2 6.2v3.6h2.3L7.8 12.6V3.4L4.5 6.2z" />
+            <path class="sfx-on" d="M10.4 5.8a3.2 3.2 0 0 1 0 4.4M12.3 4a5.7 5.7 0 0 1 0 8" />
+            <path class="sfx-off" d="m10.7 6.4 3.2 3.2m0-3.2-3.2 3.2" />
+          </svg>
         </button>
       </div>
     </header>
@@ -80,7 +80,6 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
 
     {!splashMode && (
       <footer class="xb-foot" aria-label="Site footer">
-        <div class="xb-foot-stripe" aria-hidden="true"></div>
         <div class="xb-foot-inner">
           <div class="xb-foot-brand-zone">
             <FooterMark3D />
@@ -92,8 +91,9 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
 
           <div class="xb-foot-links-zone">
             <div class="xb-foot-col">
-              <div class="xb-foot-kicker mono">INDEX</div>
-              <ul class="xb-foot-list mono">
+              <div class="xb-foot-kicker">Pages</div>
+              <ul class="xb-foot-list">
+                <li><a href="/method/">My Method</a></li>
                 <li><a href="/experience/">Where I've Been</a></li>
                 <li><a href="/?spec=rcd3">Specimens</a></li>
                 <li><a href="/portfolio/">System Ledger</a></li>
@@ -104,8 +104,8 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
             </div>
 
             <div class="xb-foot-col">
-              <div class="xb-foot-kicker mono">CHANNELS</div>
-              <ul class="xb-foot-list mono">
+              <div class="xb-foot-kicker">Elsewhere</div>
+              <ul class="xb-foot-list">
                 {SOCIAL_PROFILES.map((s) => (
                   <li>
                     {s.href ? (
@@ -125,8 +125,8 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
             </div>
 
             <div class="xb-foot-col">
-              <div class="xb-foot-kicker mono">DIRECT</div>
-              <ul class="xb-foot-list mono">
+              <div class="xb-foot-kicker">Direct</div>
+              <ul class="xb-foot-list">
                 {SOCIALS.map((s) => (
                   <li>
                     <a
@@ -149,110 +149,26 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
           </div>
         </div>
 
-        <div class="xb-foot-base mono">
-          <span>{SITE_BRAND}</span>
-          <nav class="xb-foot-brands" aria-label="Ventures">
-            <a href="/experience/#reduced" aria-label="Reduced">
-              <img src="/brands/reduced/wordmark-pearl.svg" alt="Reduced" class="xb-fb-logo xb-fb-red" />
-            </a>
-            <a href="/experience/#rosecloud-design" aria-label="RoseCloud Design">
-              <img src="/brands/rosecloud/rcd-wordmark-line-vermilion.png" alt="RoseCloud Design" class="xb-fb-logo xb-fb-rcd" />
-            </a>
-            <a href="/experience/#antlerthorne" aria-label="Antlerthorne">
-              <img src="/brands/antlerthorne/wordmark-gilt.png" alt="Antlerthorne" class="xb-fb-logo xb-fb-ath" />
-            </a>
-          </nav>
-        </div>
       </footer>
     )}
-
-    <!-- BOTTOM TELEMETRY STATUS BAR (ZERO FAKE LED DOTS) -->
-    <div class="telemetry-bar mono" role="status" aria-live="polite">
-      <span class="t-cell t-sys">{SYSTEM_ID}</span>
-      <span class="t-cell t-msg" id="xb-status-msg">READY</span>
-      <span class="t-cell t-route">{path}</span>
-      <span class="t-cell t-coord" id="xb-t-coord">X 0000 Y 0000</span>
-      <span class="t-cell t-scroll" id="xb-t-scroll">0%</span>
-    </div>
 
     <CommandPalette />
     <PreviewDrawer />
 
-    <script define:vars={{ commandMap: Object.fromEntries(COMMANDS.map((c) => [c.code.toUpperCase(), c.href])) }}>
-      window.__XB_COMMANDS = commandMap;
-    </script>
-
     <script>
-      import { isSfxEnabled, playKey, playLatch, setSfxEnabled, setTelemetryStatus } from '@/lib/kinetic';
+      import { isSfxEnabled, setSfxEnabled } from '@/lib/kinetic';
 
-      // 1. SFX Toggle
+      // A tapped link in the top bar stays lit until its page arrives.
+      const railLinks = document.querySelectorAll<HTMLAnchorElement>('.rail-nav a');
+      railLinks.forEach((a) => a.addEventListener('click', () => a.classList.add('is-lit')));
+      window.addEventListener('pageshow', () => railLinks.forEach((a) => a.classList.remove('is-lit')));
+
+      // Click sounds, off until asked for.
       const sfxBtn = document.getElementById('xb-sfx-btn');
-      const syncSfx = () => {
-        const on = isSfxEnabled();
-        if (sfxBtn) {
-          sfxBtn.textContent = on ? 'SFX: ON' : 'SFX: OFF';
-          sfxBtn.setAttribute('aria-pressed', String(on));
-        }
-      };
+      const syncSfx = () => sfxBtn?.setAttribute('aria-pressed', String(isSfxEnabled()));
       syncSfx();
       sfxBtn?.addEventListener('click', () => setSfxEnabled(!isSfxEnabled()));
       window.addEventListener('xb-sfx-change', syncSfx);
-
-      // 2. Transaction code bar (/nRCD3, WORK, AWS, etc.)
-      const tcodeForm = document.getElementById('xb-tcode-form');
-      const tcodeInput = document.getElementById('xb-tcode-input') as HTMLInputElement | null;
-      const cmds = ((window as unknown as { __XB_COMMANDS?: Record<string, string> }).__XB_COMMANDS) ?? {};
-
-      tcodeForm?.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const raw = (tcodeInput?.value || '').trim().replace(/^\/n/i, '').toUpperCase();
-        if (!raw) return;
-        const target = cmds[raw];
-        if (target) {
-          playLatch();
-          setTelemetryStatus(`EXEC /N${raw} -> ${target}`);
-          // If already on / and target is a specimen, switch in-place without full reload
-          const specMatch = target.match(/^\/\?spec=([a-z0-9]+)$/i);
-          if (specMatch && location.pathname === '/') {
-            window.dispatchEvent(new CustomEvent('xb-mount-spec', { detail: { spec: specMatch[1] } }));
-            if (tcodeInput) tcodeInput.value = '';
-            return;
-          }
-          location.href = target;
-        } else {
-          playKey();
-          setTelemetryStatus(`UNKNOWN TCODE: ${raw} (PRESS CTRL+K FOR INDEX)`);
-        }
-      });
-
-      // 5. Telemetry Status Bar (live msg + pointer coords + scroll %)
-      const statusMsg = document.getElementById('xb-status-msg');
-      const coordEl = document.getElementById('xb-t-coord');
-      const scrollEl = document.getElementById('xb-t-scroll');
-
-      window.addEventListener('xb-status', (e) => {
-        const msg = (e as CustomEvent<{ msg: string }>).detail?.msg;
-        if (statusMsg && msg) statusMsg.textContent = msg;
-      });
-
-      let raf = 0;
-      window.addEventListener('pointermove', (e) => {
-        if (!coordEl || raf) return;
-        raf = requestAnimationFrame(() => {
-          const pad = (n: number) => String(Math.max(0, Math.round(n))).padStart(4, '0');
-          coordEl.textContent = `X ${pad(e.clientX)} Y ${pad(e.clientY)}`;
-          raf = 0;
-        });
-      }, { passive: true });
-
-      const updateScroll = () => {
-        if (!scrollEl) return;
-        const max = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
-        const pct = Math.min(100, Math.max(0, Math.round((window.scrollY / max) * 100)));
-        scrollEl.textContent = `${pct}%`;
-      };
-      updateScroll();
-      window.addEventListener('scroll', updateScroll, { passive: true });
     </script>
   </body>
 </html>
@@ -266,30 +182,30 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     padding: 6px 10px;
     background: var(--accent);
     color: var(--bg);
-    font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 14px;
   }
 
   .skip-link:focus {
     left: 6px;
   }
 
-  /* TOP TRANSACTION RAIL */
+  /* TOP BAR */
   .top-rail {
     position: sticky;
     top: 0;
     z-index: 70;
     height: var(--rail-h);
+    /* The glow of the last link stops at the screen edge */
+    overflow-x: clip;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(180px, 340px) auto;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    gap: 10px;
-    padding-inline: 16px;
-    background: rgba(11, 12, 14, 0.88);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    gap: 10px 28px;
+    padding-inline: clamp(16px, 2vw, 28px);
+    background: rgb(11 12 14 / 0.72);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
     border-bottom: 1px solid var(--border);
-    box-shadow: 0 1px 0 rgba(95, 211, 243, 0.08);
   }
 
   .rail-left {
@@ -305,10 +221,9 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     align-items: center;
     gap: 8px;
     text-decoration: none;
-    font-family: var(--font-sans);
-    font-size: 13.5px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
     color: var(--ink);
     flex-shrink: 0;
   }
@@ -322,121 +237,110 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     transform: scale(1.06);
   }
 
-  .rail-sep,
-  .rail-crumb {
-    font-size: 11.5px;
-    color: var(--muted);
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .tcode-form {
-    display: flex;
-    align-items: stretch;
-    position: relative;
-    height: 30px;
+  /* On the landing screen the bar has no edge: its words sit in the scene. */
+  :global(body.is-splash-mode) .top-rail {
     background: none;
-    border: 0;
-    border-bottom: 1px solid var(--border-strong);
-    border-radius: 0;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-bottom-color: transparent;
   }
 
-  .tcode-form::after {
+  :global(html[data-gfx='low']) .top-rail,
+  :global(html[data-gfx='min']) .top-rail {
+    background-color: rgb(11 12 14 / 0.96);
+  }
+
+  :global(html[data-gfx='low'] body.is-splash-mode) .top-rail,
+  :global(html[data-gfx='min'] body.is-splash-mode) .top-rail {
+    background: none;
+  }
+
+  /* Plain words that warm up like the sun at the waist of the glass */
+  .rail-nav {
+    display: flex;
+    align-items: center;
+    gap: clamp(14px, 2vw, 30px);
+  }
+
+  .rail-nav a {
+    position: relative;
+    padding-block: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--ink-secondary);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.35s var(--snap), text-shadow 0.5s var(--snap);
+  }
+
+  .rail-nav a::before {
     content: '';
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -1px;
-    height: 2px;
-    background: var(--grad-run);
-    background-size: 200% 100%;
-    transform: scaleX(0);
-    transform-origin: left center;
-    transition: transform 0.32s var(--snap);
-    animation: xb-grad-run 2.4s linear infinite;
+    inset: -14px -26px;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgba(255, 190, 110, 0.42), rgba(242, 107, 31, 0.17) 48%, transparent);
+    opacity: 0;
+    transform: scale(0.6);
+    transition: opacity 0.5s var(--snap), transform 0.6s var(--snap);
     pointer-events: none;
   }
 
-  .tcode-form:focus-within::after {
-    transform: scaleX(1);
+  .rail-nav a:hover,
+  .rail-nav a:focus-visible,
+  .rail-nav a[aria-current] {
+    color: #ffe3bd;
+    text-shadow: 0 0 14px rgba(255, 170, 80, 0.55);
   }
 
-  .tcode-prefix {
-    display: grid;
-    place-items: center;
-    padding-inline: 11px 5px;
-    font-size: 11px;
-    color: var(--accent);
-    user-select: none;
+  .rail-nav a:hover::before,
+  .rail-nav a:focus-visible::before,
+  .rail-nav a[aria-current]::before {
+    opacity: 0.6;
+    transform: none;
   }
 
-  .tcode-input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: var(--ink);
-    font-size: 11.5px;
-    text-transform: uppercase;
+  .rail-nav a:active,
+  .rail-nav a.is-lit {
+    color: #fff4e2;
+    text-shadow: 0 0 10px rgba(255, 214, 150, 0.95), 0 0 26px rgba(255, 140, 50, 0.75);
   }
 
-  .tcode-input::placeholder {
-    color: var(--muted);
-    text-transform: none;
+  .rail-nav a:active::before,
+  .rail-nav a.is-lit::before {
+    opacity: 1;
+    transform: scale(1.2);
   }
 
-  .tcode-go {
-    border: 0;
-    border-left: 1px solid var(--border);
-    padding-inline: 12px;
-    background: rgba(255, 255, 255, 0.05);
-    color: var(--ink-secondary);
-    font-size: 10.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.22s var(--snap), color 0.22s var(--snap);
-  }
-
-  .tcode-go:hover {
-    background: var(--accent);
-    color: var(--bg);
+  @media (prefers-reduced-motion: reduce) {
+    .rail-nav a,
+    .rail-nav a::before {
+      transition: none;
+    }
   }
 
   .rail-right {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 6px;
   }
 
   .rail-btn {
-    position: relative;
-    height: 30px;
-    padding-inline: 4px;
-    font-size: 11px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 44px;
+    height: 44px;
+    justify-content: center;
+    padding-inline: 8px;
+    font: 500 14px/20px var(--font-sans);
     color: var(--ink-secondary);
     background: none;
     border: 0;
-    border-radius: 0;
+    border-radius: var(--radius-sm);
     cursor: pointer;
-    transition: color 0.24s var(--snap);
-  }
-
-  .rail-btn::after {
-    content: '';
-    position: absolute;
-    left: 4px;
-    right: 4px;
-    bottom: 3px;
-    height: 2px;
-    background: var(--grad-run);
-    background-size: 200% 100%;
-    transform: scaleX(0);
-    transform-origin: left center;
-    transition: transform 0.32s var(--snap);
-    animation: xb-grad-run 2.4s linear infinite;
-    pointer-events: none;
+    transition: color var(--dur-hover) var(--ease-out), transform var(--dur-press) var(--ease-out);
   }
 
   .rail-btn:hover,
@@ -444,16 +348,22 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     color: var(--ink);
   }
 
-  .rail-btn:hover::after,
-  .rail-btn:focus-visible::after,
-  .rail-btn[aria-pressed='true']::after {
-    transform: scaleX(1);
+  .rail-btn:active {
+    transform: scale(0.97);
   }
 
-  .rail-menu-btn {
-    color: var(--ink);
-    font-weight: 600;
-    letter-spacing: 0.08em;
+  .rail-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -4px;
+  }
+
+  .rail-btn .sfx-on,
+  .rail-btn[aria-pressed='true'] .sfx-off {
+    display: none;
+  }
+
+  .rail-btn[aria-pressed='true'] .sfx-on {
+    display: inline;
   }
 
   :global(body.is-splash-mode) {
@@ -465,7 +375,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     position: relative;
     z-index: 1;
     width: 100%;
-    height: calc(100dvh - var(--rail-h) - var(--status-h));
+    height: calc(100dvh - var(--rail-h));
     overflow: hidden;
   }
 
@@ -475,42 +385,14 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     z-index: 1;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    min-height: calc(100vh - var(--rail-h) - var(--status-h));
+    min-height: calc(100vh - var(--rail-h));
   }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  .t-code {
-    color: var(--accent);
-    font-size: 10.5px;
-    font-weight: 600;
-  }
-
-  .t-name {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
 
   .wb-main {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    padding: 18px 22px 0;
+    padding: 28px clamp(16px, 2vw, 28px) 0;
   }
 
   .wb-content {
@@ -518,34 +400,21 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     padding-bottom: 40px;
   }
 
-  /* FULL-BLEED UNIFIED ARCHITECTURAL FOOTER (CUTS OFF SIDEBAR CLEANLY ABOVE) */
+  /* FOOTER */
   .xb-foot {
     position: relative;
     z-index: 2;
     width: 100%;
-    background:
-      radial-gradient(ellipse 34% 115% at 11% 48%, rgba(95, 211, 243, 0.095) 0%, rgba(139, 124, 246, 0.048) 38%, transparent 72%),
-      linear-gradient(180deg, #0b0c0e 0%, #101216 100%);
-    border-top: 1px solid var(--border-strong);
-  }
-
-  .xb-foot-stripe {
-    height: 2px;
-    background: linear-gradient(
-      90deg,
-      var(--accent) 0%,
-      var(--accent-spectral) 24%,
-      rgba(255, 255, 255, 0.08) 44%,
-      transparent 100%
-    );
+    background: rgb(255 255 255 / 0.018);
+    border-top: 1px solid var(--border);
   }
 
   .xb-foot-inner {
     display: grid;
     grid-template-columns: minmax(260px, auto) minmax(0, 1fr);
-    align-items: center;
-    gap: 24px 48px;
-    padding: 22px clamp(24px, 3vw, 44px) 18px;
+    align-items: start;
+    gap: 32px 48px;
+    padding: 40px clamp(16px, 3vw, 44px);
   }
 
   .xb-foot-brand-zone {
@@ -561,15 +430,14 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
   }
 
   .xb-foot-title {
-    font-family: var(--font-sans);
     font-size: 16px;
-    font-weight: 600;
+    font-weight: 500;
     letter-spacing: -0.02em;
     color: var(--ink);
   }
 
   .xb-foot-desc {
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.4;
     color: var(--muted);
   }
@@ -577,18 +445,17 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
   .xb-foot-links-zone {
     display: grid;
     grid-template-columns: repeat(3, minmax(120px, 1fr));
-    gap: 16px 28px;
+    gap: 28px 40px;
     justify-self: end;
     width: min(100%, 560px);
     align-items: start;
   }
 
   .xb-foot-kicker {
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    color: var(--accent);
-    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 10px;
   }
 
   .xb-foot-list {
@@ -596,8 +463,8 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    font-size: 11.5px;
+    gap: 6px;
+    font-size: 14px;
   }
 
   .xb-foot-list a,
@@ -625,7 +492,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
   .xb-foot-meta,
   .xb-foot-dash {
     color: var(--muted);
-    font-size: 10.5px;
+    font-size: 13px;
     transition: color 0.2s var(--snap);
   }
 
@@ -634,110 +501,8 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     color: var(--accent);
   }
 
-  .xb-foot-base {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px 24px;
-    padding: 11px clamp(20px, 3vw, 44px);
-    border-top: 1px solid var(--border);
-    background: var(--bg);
-    font-size: 10px;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-  }
-
-  .xb-foot-brands {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 16px 26px;
-  }
-
-  .xb-foot-brands a {
-    display: inline-flex;
-    align-items: center;
-    opacity: 0.78;
-    transition: opacity 0.22s var(--snap), transform 0.22s var(--snap);
-  }
-
-  .xb-foot-brands a:hover {
-    opacity: 1;
-    transform: translateY(-1px);
-  }
-
-  .xb-fb-logo {
-    display: block;
-    width: auto;
-    object-fit: contain;
-  }
-
-  .xb-fb-red {
-    height: 13px;
-  }
-
-  .xb-fb-rcd {
-    height: 13px;
-  }
-
-  .xb-fb-ath {
-    height: 15px;
-  }
-
-  /* BOTTOM TELEMETRY BAR */
-  .telemetry-bar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 75;
-    height: var(--status-h);
-    display: flex;
-    align-items: center;
-    background: rgba(11, 12, 14, 0.86);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-top: 1px solid var(--border);
-    font-size: 10.5px;
-    letter-spacing: 0.06em;
-    color: var(--muted);
-  }
-
-  .t-cell {
-    height: 100%;
-    display: inline-flex;
-    align-items: center;
-    padding-inline: 10px;
-    border-right: 1px solid var(--border);
-    white-space: nowrap;
-  }
-
-  .t-sys {
-    color: var(--accent);
-    font-weight: 600;
-  }
-
-  .t-msg {
-    flex: 1;
-    min-width: 0;
-    color: var(--ink-secondary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .t-scroll {
-    border-right: 0;
-    min-width: 48px;
-    justify-content: flex-end;
-  }
-
   @media (width <= 960px) {
-    .top-rail {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-
-    .tcode-form {
+    .rail-btn-word {
       display: none;
     }
 
@@ -745,10 +510,6 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     .wb-shell {
       grid-template-columns: minmax(0, 1fr);
     }
-
-
-
-
 
     .wb-main {
       padding: 14px 12px 0;
@@ -768,14 +529,36 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
       justify-self: stretch;
       width: 100%;
     }
+  }
 
-    .xb-foot-base {
-      padding: 9px 14px;
+  /* Phones: the links take a second row under the name. */
+  @media (width <= 720px) {
+    .top-rail {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: 48px 34px;
+      row-gap: 0;
+      align-content: start;
     }
 
-    .t-coord,
-    .t-route {
-      display: none;
+    .rail-nav {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .rail-nav a {
+      padding-block: 7px 10px;
+    }
+
+    .rail-nav a::before {
+      inset: -8px -16px;
+    }
+  }
+
+  @media (width <= 350px) {
+    .rail-nav a {
+      font-size: 12.5px;
     }
   }
 

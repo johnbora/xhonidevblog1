@@ -15,12 +15,9 @@ export interface Props {
 
 const { frontmatter, image, headings = [], prev, next } = Astro.props;
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
-const crumb = frontmatter.cipherSeries && frontmatter.cipherBigram
-  ? `/04_WRITING/${frontmatter.cipherSeries}/${frontmatter.cipherBigram}`
-  : `/04_WRITING/${frontmatter.title.slice(0, 24).toUpperCase()}`;
 ---
 
-<BaseLayout title={frontmatter.title} breadcrumb={crumb} headProps={{ title: frontmatter.title, description: frontmatter.description, image }}>
+<BaseLayout title={frontmatter.title} headProps={{ title: frontmatter.title, description: frontmatter.description, image }}>
   <div class="article-grid">
     <div class="article-main">
       <NoteHeader

@@ -5,7 +5,6 @@ import linkGroups from '@/data/links.json';
 
 <BaseLayout
   title="Live Endpoints"
-  breadcrumb="/07_ENDPOINTS/NET"
   headProps={{
     title: 'Live Endpoints',
     description: 'Verified Vercel and GitHub Pages deployments, repositories, and RSS feed.',
@@ -13,7 +12,6 @@ import linkGroups from '@/data/links.json';
   }}
 >
   <header class="head-bar">
-    <div class="kicker">07_ENDPOINTS // LIVE DEPLOYMENTS &amp; PROFILES</div>
     <h1>Live Endpoints</h1>
     <p class="sub">Clicking any deployment opens it inline in the preview drawer. Ctrl/Cmd-click opens in a new tab.</p>
   </header>
@@ -35,7 +33,7 @@ import linkGroups from '@/data/links.json';
               >
                 <span class="ep-name">{item.name}</span>
                 <span class="ep-desc">{item.description}</span>
-                <span class="ep-url mono">{item.url.replace(/^https?:\/\//, '')} {isWebDeploy ? '[PREVIEW]' : '↗'}</span>
+                <span class="ep-url mono">{item.url.replace(/^https?:\/\//, '')} {isWebDeploy ? '' : '↗'}</span>
               </a>
             </li>
           );
@@ -53,12 +51,12 @@ import linkGroups from '@/data/links.json';
   }
 
   h1 {
-    font-size: 20px;
+    font-size: clamp(26px, 2.6vw, 34px);
     margin: 4px 0 6px;
   }
 
   .sub {
-    font-size: 13px;
+    font-size: 16px;
     color: var(--ink-secondary);
   }
 

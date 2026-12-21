@@ -9,7 +9,6 @@ const notes = await getNotes();
 
 <BaseLayout
   title="Journal"
-  breadcrumb="/06_JOURNAL/INDEX"
   headProps={{
     title: 'Journal',
     description: 'Long-form technical essays and engineering notes.',
@@ -18,7 +17,6 @@ const notes = await getNotes();
 >
   <header class="head-bar">
     <div>
-      <div class="kicker">06_JOURNAL // ESSAYS &amp; NOTES</div>
       <h1>Journal</h1>
       <p class="sub">
         Long-form technical essays, architecture notes, and field write-ups.
@@ -59,8 +57,7 @@ const notes = await getNotes();
       </table>
     </div>
   ) : (
-    <div class="forthcoming mono">
-      <span class="f-tag">[06_JOURNAL]</span>
+    <div class="forthcoming">
       <p>Written content is forthcoming.</p>
     </div>
   )}
@@ -74,13 +71,13 @@ const notes = await getNotes();
   }
 
   h1 {
-    font-size: 20px;
+    font-size: clamp(26px, 2.6vw, 34px);
     margin: 4px 0 6px;
   }
 
   .sub {
     max-width: 74ch;
-    font-size: 13px;
+    font-size: 16px;
     color: var(--ink-secondary);
   }
 
@@ -167,9 +164,4 @@ const notes = await getNotes();
     color: var(--ink-secondary);
   }
 
-  .f-tag {
-    color: var(--accent);
-    font-size: 11px;
-    font-weight: 600;
-  }
 </style>

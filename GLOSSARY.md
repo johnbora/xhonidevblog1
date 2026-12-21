@@ -23,8 +23,12 @@ The dedicated architecture and outcome page for a **System** inside the **Ledger
 _Avoid_: Case study card, portfolio blurb
 
 **Ledger**:
-The dense tabular index of all shipped **System** records, cross-referenced to their parent **Company**, **Specimen**, and **Endpoint**.
+The dense tabular index of all shipped **System** records, cross-referenced to their parent **Company**, **Specimen**, and **Endpoint**. Lives on `/portfolio/`; the home screen shows the same records as **Folders**.
 _Avoid_: Portfolio grid, showcase
+
+**Folder**:
+One **System**, **Company** or track on the home screen: a tinted folder whose papers carry three facts from the record and whose glass pocket carries its one-line summary. The whole folder opens the record.
+_Avoid_: Card, tile
 
 **Endpoint**:
 A verified web address belonging to a **Company** or **System**. Planned custom domains are shown as plain text alongside working preview links when DNS is still rolling out.
