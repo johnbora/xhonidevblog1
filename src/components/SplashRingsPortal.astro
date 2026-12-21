@@ -829,6 +829,7 @@ const { rings } = Astro.props;
   import { strike, toggleSound } from '@/lib/spheres-audio';
   import { SandGlass } from '@/lib/hourglass-sand';
   import { createGlowPass } from '@/lib/glow-pass';
+  import { createSandSurface } from '@/lib/sand-surface';
   import {
     FrameGovernor,
     lowerTier,
@@ -1610,22 +1611,20 @@ const { rings } = Astro.props;
         // ---- The sand ----
         // One body of sand per bulb, kept as upright columns (see
         // hourglass-sand). Each frame the columns go to the GPU as a small
-        // texture of surface heights, and a ray-marched shader draws the
+        // texture of heights, a smooth surface is drawn through them there
+        // (see sand-surface), and a ray-marched shader draws the
         // sand as a solid inside the glass: the surface where the ray meets
         // it from above, the packed sand where it presses on the glass.
         const SAND_FILL = 1;
+        const SAND_CELL = 0.0192;
         const sandSim = new SandGlass(
           { neckY: NECK_Y, neckR: NECK_R, rimY: RIM_Y, rimR: RIM_R * 0.985 },
-          { cell: 0.0192, xMax: 1.15, zMax: 0.787, repose: THREE.MathUtils.degToRad(34) },
+          { cell: SAND_CELL, xMax: 1.15, zMax: 0.787, repose: THREE.MathUtils.degToRad(34) },
         );
         sandSim.fill(0, SAND_FILL);
         const sandBuf = new Float32Array(sandSim.nx * sandSim.nz * 4);
-        const sandHalf = new Uint16Array(sandBuf.length);
-        const sandTex = new THREE.DataTexture(sandHalf, sandSim.nx, sandSim.nz, THREE.RGBAFormat, THREE.HalfFloatType);
-        sandTex.magFilter = THREE.LinearFilter;
-        sandTex.minFilter = THREE.LinearFilter;
-        sandTex.wrapS = THREE.ClampToEdgeWrapping;
-        sandTex.wrapT = THREE.ClampToEdgeWrapping;
+        const sandTex = new THREE.DataTexture(sandBuf, sandSim.nx, sandSim.nz, THREE.RGBAFormat, THREE.FloatType);
+        const sandSurface = createSandSurface(THREE, renderer, sandTex, SAND_CELL);
         // Highest sand in each bulb: above it a ray has nothing to find,
         // so the march skips straight down to it.
         const sandTop = [-10, -10];
@@ -1639,10 +1638,13 @@ const { rings } = Astro.props;
           }
           sandTop[0] = top0;
           sandTop[1] = top1;
-          for (let i = 0; i < sandBuf.length; i++) sandHalf[i] = THREE.DataUtils.toHalfFloat(sandBuf[i]);
           sandTex.needsUpdate = true;
+          sandSurface.update();
         }
         uploadSand();
+        // The smooth surface lives only on the GPU: draw it again if the
+        // browser drops the context and brings it back.
+        canvas.addEventListener('webglcontextrestored', uploadSand);
 
         const sandVert = `
           varying vec3 vW;
@@ -1653,6 +1655,7 @@ const { rings } = Astro.props;
           }`;
         const sandFrag = `
           uniform sampler2D uSurf;
+          uniform sampler2D uSlopes;
           uniform vec2 uGridMax;
           uniform mat4 uToGlass;
           uniform mat3 uGlassRot;
@@ -1677,6 +1680,10 @@ const { rings } = Astro.props;
           vec4 cellAt(vec2 xz) { return texture2D(uSurf, (xz + uGridMax) / (2.0 * uGridMax)); }
           float surfAt(vec2 xz) { vec4 t = cellAt(xz); return uChan < 0.5 ? t.r : t.g; }
           float motionAt(vec2 xz) { vec4 t = cellAt(xz); return uChan < 0.5 ? t.b : t.a; }
+          vec2 slopeAt(vec2 xz) {
+            vec4 t = texture2D(uSlopes, (xz + uGridMax) / (2.0 * uGridMax));
+            return uChan < 0.5 ? t.rg : t.ba;
+          }
           vec3 toGlass(vec3 p) { return (uToGlass * vec4(p, 1.0)).xyz; }
           bool inBulb(vec3 p) {
             vec3 q = toGlass(p);
@@ -1751,6 +1758,24 @@ const { rings } = Astro.props;
             return lit * exp(-dot(d, d) / (size * size)) * min(1.0, 0.1024 / (size * size) + 0.25);
           }
 
+          // How hollow the surface is here, 0 on a flat or bulging slope to
+          // about 1.3 in the throat of the crater: at three distances along
+          // the slope, how far the sand on both sides stands above it.
+          float hollowAt(vec3 p, vec2 slope) {
+            float s = length(slope);
+            vec2 dir = s > 1e-3 ? slope / s : vec2(1.0, 0.0);
+            float most = 0.0;
+            for (int i = 0; i < 3; i++) {
+              float d = i == 0 ? 0.03 : i == 1 ? 0.07 : 0.14;
+              float a = surfAt(p.xz + dir * d);
+              float b = surfAt(p.xz - dir * d);
+              // Off the edge of the sand there is nothing to stand above.
+              if (a < -5.0 || b < -5.0) break;
+              most = max(most, (a + b - 2.0 * p.y) / d);
+            }
+            return most;
+          }
+
           void main() {
             vec3 ro = cameraPosition;
             vec3 rd = normalize(vW - cameraPosition);
@@ -1758,6 +1783,7 @@ const { rings } = Astro.props;
             vec3 p = ro + rd * t;
             bool hit = false;
             bool wall = false;
+            bool film = false;
             if (inSand(p)) {
               hit = true;
               wall = true;
@@ -1812,8 +1838,9 @@ const { rings } = Astro.props;
                 }
                 vec3 pe = ro + rd * a;
                 if (pe.y < surfAt(pe.xz)) {
+                  // Seen from above, so lit as the top of the sand.
                   hit = true;
-                  wall = true;
+                  film = true;
                   p = pe;
                 }
               }
@@ -1821,6 +1848,7 @@ const { rings } = Astro.props;
             if (!hit) discard;
 
             vec3 n;
+            vec2 slope = vec2(0.0);
             vec3 q = toGlass(p);
             if (wall) {
               // Pressed on the glass: the glass's own outward normal, on the
@@ -1830,10 +1858,8 @@ const { rings } = Astro.props;
               if (y > uShape.z - 0.004) n = normalize(uGlassRot * vec3(0.0, uSide, 0.0));
               else n = normalize(uGlassRot * vec3(rxz.x, -uSlope * uSide, rxz.y));
             } else {
-              float e = 0.012;
-              float hx = surfAt(p.xz + vec2(e, 0.0)) - surfAt(p.xz - vec2(e, 0.0));
-              float hz = surfAt(p.xz + vec2(0.0, e)) - surfAt(p.xz - vec2(0.0, e));
-              n = normalize(vec3(-hx, 2.0 * e, -hz));
+              slope = slopeAt(p.xz);
+              n = normalize(vec3(-slope.x, 1.0, -slope.y));
             }
 
             // The sun's matter, turned well down: a warm body with slow
@@ -1866,6 +1892,44 @@ const { rings } = Astro.props;
               col *= mix(1.0, 0.42, smoothstep(0.0, 0.4, depth));
             }
             col += hot * pow(1.0 - view, 3.0) * 0.05;
+            // Where the sand meets the glass: how far this point is from the
+            // glass, or on the glass how far under the top of the sand.
+            float yq = q.y * uSide;
+            float gap = (uShape.y + (yq - uShape.x) * uSlope) * 0.992 - length(q.xz);
+            float edge = wall ? surfAt(p.xz) - p.y : gap;
+            if (uOct > 2.5) {
+              // Less sky reaches the bottom of a hollow.
+              if (!wall) col *= 1.0 - 0.5 * smoothstep(0.05, 1.3, hollowAt(p, slope));
+              // Sand thinner than two columns lets warm light through.
+              float thick = min(gap, uShape.z - yq);
+              if (wall) {
+                // Only a real film: sand that ends just behind the glass.
+                vec3 behind = p + rd * 0.03;
+                thick = 3.0 * max(0.0, surfAt(behind.xz) - behind.y);
+              }
+              float thin = 1.0 - smoothstep(0.0, ${(2 * SAND_CELL).toFixed(4)}, thick);
+              col += vec3(1.0, 0.5, 0.17) * thin * (0.03 + 0.25 * uSun / (1.0 + 26.0 * dSun * dSun));
+            }
+            // A hairline of shade along the glass. Its width is kept in
+            // pixels, so it needs how fast the distance to the line changes
+            // from one pixel to the next, across the face this pixel shows.
+            // A film lies on the glass all over and has no such line.
+            if (!film) {
+              vec3 rise;
+              if (wall) {
+                vec2 s = slopeAt(p.xz);
+                rise = vec3(s.x, -1.0, s.y);
+              } else {
+                vec2 out2 = normalize(q.xz + 1e-5);
+                rise = uGlassRot * vec3(-out2.x, uSide * uSlope, -out2.y);
+              }
+              vec3 along = rise - n * (dot(rise, rd) / min(dot(n, rd), -0.05));
+              vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+              vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+              float perPix = length(vec2(dot(along, right), dot(along, up))) * uPix * length(p - ro);
+              col *= 1.0 - 0.3 * (1.0 - smoothstep(0.5, 1.2, edge / max(perPix, 1e-5)));
+            }
+
             // Glints only where the surface is running, from the sun where the
             // sand faces it and from the key light where it does not.
             float mo = wall ? 0.0 : motionAt(p.xz);
@@ -1887,7 +1951,8 @@ const { rings } = Astro.props;
         for (const side of [1, -1]) {
           const mat = new THREE.ShaderMaterial({
             uniforms: {
-              uSurf: { value: sandTex },
+              uSurf: { value: sandSurface.heights },
+              uSlopes: { value: sandSurface.slopes },
               uGridMax: { value: new THREE.Vector2(sandSim.xMax, sandSim.zMax) },
               uToGlass: { value: new THREE.Matrix4() },
               uGlassRot: { value: new THREE.Matrix3() },
