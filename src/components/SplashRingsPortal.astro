@@ -1,4 +1,6 @@
 ---
+import FolderArt from '@/components/glass/FolderArt.astro';
+
 /**
  * Homepage hourglass for xhonibora.com.
  * - Two large rings frame a glass hourglass; the cones run from the waist bead
@@ -48,18 +50,20 @@ const { rings } = Astro.props;
     <canvas class="sp-canvas" id="xb-splash-canvas" aria-hidden="true"></canvas>
     <div class="sp-focus-veil" aria-hidden="true"></div>
 
-    <!-- Centred focus caption: where the hovered / tapped ring leads (always screen centre) -->
+    <!-- Hover tag: a small glass pane beside the planet, with its folder -->
     <button
       type="button"
-      class="sp-focus"
+      class="sp-focus glass gf"
       id="xb-ring-focus"
       aria-hidden="true"
       tabindex="-1"
     >
-      <span class="sp-focus-num mono" id="xb-focus-num">01</span>
-      <span class="sp-focus-label" id="xb-focus-label">My Work</span>
-      <span class="sp-focus-sub" id="xb-focus-sub"></span>
-      <span class="sp-focus-cta mono" id="xb-focus-cta">Open</span>
+      <FolderArt sheets={[{}, {}, {}]} />
+      <span class="sp-focus-words">
+        <span class="sp-focus-label" id="xb-focus-label">My Work</span>
+        <span class="sp-focus-sub" id="xb-focus-sub"></span>
+        <span class="sp-focus-cta" id="xb-focus-cta">Open</span>
+      </span>
     </button>
 
     <!-- Stepped half circle: the orbs fly here when the bead is tapped -->
@@ -73,22 +77,22 @@ const { rings } = Astro.props;
     </div>
 
     <!-- Visitor controls: each light, sound and movement can be turned off -->
-    <div class="sp-controls mono">
-      <div class="sp-controls-panel" id="xb-controls-panel" hidden>
+    <div class="sp-controls">
+      <div class="sp-controls-panel glass" id="xb-controls-panel" hidden>
         <button type="button" class="sp-ctl" data-ctl="chimes" aria-pressed="false">
-          <span class="sp-ctl-name">Chimes</span><span class="sp-ctl-state">off</span>
+          <span class="sp-ctl-name">Chimes</span><span class="sp-ctl-state">Off</span>
         </button>
         <button type="button" class="sp-ctl" data-ctl="burst" aria-pressed="true">
-          <span class="sp-ctl-name">Burst</span><span class="sp-ctl-state">on</span>
+          <span class="sp-ctl-name">Burst</span><span class="sp-ctl-state">On</span>
         </button>
         <button type="button" class="sp-ctl" data-ctl="glow" aria-pressed="true">
-          <span class="sp-ctl-name">Glow</span><span class="sp-ctl-state">on</span>
+          <span class="sp-ctl-name">Glow</span><span class="sp-ctl-state">On</span>
         </button>
         <button type="button" class="sp-ctl" data-ctl="autoTurn" aria-pressed="true">
-          <span class="sp-ctl-name">Auto turn</span><span class="sp-ctl-state">on</span>
+          <span class="sp-ctl-name">Auto turn</span><span class="sp-ctl-state">On</span>
         </button>
         <button type="button" class="sp-ctl" data-ctl="movement" aria-pressed="true">
-          <span class="sp-ctl-name">Movement</span><span class="sp-ctl-state">on</span>
+          <span class="sp-ctl-name">Movement</span><span class="sp-ctl-state">On</span>
         </button>
       </div>
       <button type="button" class="sp-sound" id="xb-controls" aria-expanded="false" aria-controls="xb-controls-panel">
@@ -124,35 +128,20 @@ const { rings } = Astro.props;
     id="xb-lens-overlay"
     role="dialog"
     aria-modal="true"
-    aria-label="Section page view"
+    aria-labelledby="xb-lens-title"
     hidden
   >
     <header class="sp-lens-bar">
-      <div class="sp-lb-left">
-        <button type="button" class="btn sp-back-btn" id="xb-lens-close">
-          ← Return to Rings
-        </button>
-        <span class="sp-lb-sep mono">/</span>
-        <span class="sp-lb-active mono" id="xb-lens-title">01 · MY WORK</span>
-      </div>
+      <button type="button" class="btn sp-back-btn" id="xb-lens-close">← Back</button>
+      <h2 class="visually-hidden" id="xb-lens-title">My Work</h2>
 
-      <div class="sp-lb-tabs mono" role="navigation" aria-label="Switch section">
+      <nav class="sp-lb-tabs g-tabs" id="xb-lens-tabs" aria-label="Switch section">
         {rings.map((ring, idx) => (
-          <button
-            type="button"
-            class="sp-tab-btn"
-            data-lens-switch={ring.id}
-            data-ring-idx={idx}
-          >
-            <span class="sp-p-num">{ring.num}</span>
-            <span class="sp-p-lbl">{ring.label}</span>
-          </button>
+          <button type="button" class="g-tab" data-lens-switch={ring.id} data-ring-idx={idx}>{ring.label}</button>
         ))}
-      </div>
+      </nav>
 
-      <a class="btn sp-fullpage-link" id="xb-lens-fullpage" href="/portfolio/">
-        Full page ↗
-      </a>
+      <a class="btn sp-fullpage-link" id="xb-lens-fullpage" href="/portfolio/">Full page →</a>
     </header>
 
     <div class="sp-lens-scroll" id="xb-lens-scroll">
@@ -272,112 +261,82 @@ const { rings } = Astro.props;
     display: none;
   }
 
-  /* HOVER TAG: small plain text that rides beside the orb under the cursor */
+  /* HOVER TAG: a small glass pane that rides beside the planet under the cursor */
   .sp-focus {
     --tx: 0px;
     --ty: 0px;
-    --ox: 18px;
+    --ox: 20px;
     position: absolute;
     left: 0;
     top: 0;
     z-index: 5;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 3px;
+    display: grid;
+    grid-template-columns: 62px auto;
+    align-items: center;
+    gap: 14px;
     width: max-content;
-    max-width: min(30ch, 62vw);
-    padding: 2px 0;
+    max-width: min(300px, 78vw);
+    padding: 16px 16px 12px 14px;
     border: 0;
-    background: none;
     color: var(--ink);
+    font: inherit;
     text-align: left;
     cursor: pointer;
     opacity: 0;
     pointer-events: none;
     transform: translate3d(var(--tx), var(--ty), 0) translate(var(--ox), -50%);
-    transition: opacity 0.18s var(--snap);
-    will-change: transform;
+    transition: opacity var(--dur-exit) var(--ease-out);
   }
 
   .sp-focus.is-flip {
-    --ox: calc(-100% - 18px);
-    align-items: flex-end;
-    text-align: right;
+    --ox: calc(-100% - 20px);
   }
 
   .sp-focus.is-visible {
     opacity: 1;
+    transition-duration: var(--dur-hover);
   }
 
   .sp-focus.is-visible.is-touch {
     pointer-events: auto;
   }
 
-  .sp-focus-num {
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    background: var(--grad-run);
-    background-size: 200% 100%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    animation: xb-grad-run 2.4s linear infinite;
-  }
-
-  .sp-focus-num:empty {
-    display: none;
+  .sp-focus-words {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
   }
 
   .sp-focus-label {
-    font-family: var(--font-sans);
-    font-size: 17px;
-    font-weight: 600;
-    line-height: 1.15;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 20px;
     letter-spacing: -0.01em;
-    color: var(--ink);
-    text-shadow: 0 1px 12px rgba(11, 12, 14, 0.95);
   }
 
   .sp-focus-sub {
-    font-size: 12.5px;
-    line-height: 1.4;
+    font-size: 13px;
+    line-height: 18px;
     color: var(--ink-secondary);
-    text-shadow: 0 1px 10px rgba(11, 12, 14, 0.95);
+    text-wrap: pretty;
   }
 
   .sp-focus-sub:empty {
     display: none;
   }
 
+  /* A mouse user is already pointing at it; a finger needs the next step. */
   .sp-focus-cta {
-    position: relative;
-    margin-top: 2px;
-    padding-bottom: 4px;
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+    display: none;
+    margin-top: 4px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
     color: var(--accent);
   }
 
-  .sp-focus-cta::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 2px;
-    background: var(--grad-run);
-    background-size: 200% 100%;
-    animation: xb-grad-run 2.4s linear infinite;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .sp-focus-cta::after {
-      animation: none;
-    }
+  .sp-focus.is-touch .sp-focus-cta {
+    display: block;
   }
 
   /* STEPPED HALF CIRCLE MENU */
@@ -411,9 +370,8 @@ const { rings } = Astro.props;
     border: 0;
     background: none;
     color: var(--ink);
-    font-family: var(--font-sans);
-    font-size: clamp(14px, 1.25vw, 16px);
-    font-weight: 500;
+    font: 500 clamp(15px, 1.25vw, 17px) / 1.3 var(--font-sans);
+    letter-spacing: -0.01em;
     white-space: nowrap;
     cursor: pointer;
     transform: translate(-100%, -50%);
@@ -449,24 +407,31 @@ const { rings } = Astro.props;
     outline-offset: 2px;
   }
 
-  /* VISITOR CONTROLS (plain text with the running underline) */
+  /* VISITOR CONTROLS */
   .sp-controls {
     position: absolute;
-    left: clamp(10px, 2vw, 24px);
-    bottom: clamp(8px, 2vh, 20px);
+    left: clamp(12px, 2vw, 24px);
+    bottom: clamp(10px, 2vh, 20px);
     z-index: 5;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    gap: 6px;
   }
 
   .sp-controls-panel {
     display: grid;
-    margin-bottom: 4px;
-    padding: 6px 0;
-    border: 1px solid var(--hairline, #23272e);
-    background: rgb(11 12 14 / 0.86);
-    backdrop-filter: blur(6px);
+    width: 208px;
+    padding: 6px;
+    transform-origin: 0 100%;
+    animation: sp-panel-in var(--dur-panel) var(--ease-panel);
+  }
+
+  @keyframes sp-panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.98);
+    }
   }
 
   .sp-controls-panel[hidden] {
@@ -474,101 +439,68 @@ const { rings } = Astro.props;
   }
 
   .sp-ctl {
-    display: grid;
-    grid-template-columns: 11ch 3ch;
-    gap: 1.2ch;
+    display: flex;
     align-items: center;
-    min-height: 40px;
-    white-space: nowrap;
-    padding: 0 10px;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 0 12px;
     border: 0;
+    border-radius: var(--radius-sm);
     background: none;
-    color: var(--ink-secondary);
-    font: inherit;
-    font-size: 12px;
-    letter-spacing: 0.08em;
+    color: var(--ink);
+    font: 500 14px/20px var(--font-sans);
     text-align: left;
     cursor: pointer;
+    transition: background-color var(--dur-hover) var(--ease-out);
   }
 
-  .sp-ctl:hover,
-  .sp-ctl[aria-pressed='true'] {
-    color: var(--ink);
+  .sp-ctl:hover {
+    background: rgb(255 255 255 / 0.07);
   }
 
   .sp-ctl-state {
-    position: relative;
-    opacity: 0.6;
+    color: var(--muted);
+    font-weight: 400;
   }
 
   .sp-ctl[aria-pressed='true'] .sp-ctl-state {
-    opacity: 1;
-  }
-
-  .sp-ctl[aria-pressed='true'] .sp-ctl-state::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -3px;
-    height: 1.5px;
-    background: var(--grad-run);
-    background-size: 200% 100%;
-    animation: xb-grad-run 2.4s linear infinite;
-  }
-
-  .sp-ctl:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    color: var(--accent);
+    font-weight: 500;
   }
 
   .sp-sound {
-    position: relative;
     min-height: 44px;
-    padding: 0 6px;
+    padding: 0 12px;
     border: 0;
+    border-radius: var(--radius-sm);
     background: none;
     color: var(--ink-secondary);
-    font-size: 12px;
-    letter-spacing: 0.08em;
+    font: 500 14px/20px var(--font-sans);
     cursor: pointer;
+    transition: color var(--dur-hover) var(--ease-out), transform var(--dur-press) var(--ease-out);
   }
 
-  .sp-sound::after {
-    content: '';
-    position: absolute;
-    left: 6px;
-    right: 6px;
-    bottom: 10px;
-    height: 1.5px;
-    background: var(--grad-run);
-    background-size: 200% 100%;
-    opacity: 0.35;
-  }
-
+  .sp-sound:hover,
   .sp-sound[aria-expanded='true'] {
     color: var(--ink);
   }
 
-  .sp-sound[aria-expanded='true']::after {
-    opacity: 1;
-    animation: xb-grad-run 2.4s linear infinite;
+  .sp-sound:active {
+    transform: scale(0.97);
   }
 
+  .sp-ctl:focus-visible,
   .sp-sound:focus-visible {
     outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .sp-menu-item::after,
-    .sp-sound[aria-expanded='true']::after,
-    .sp-ctl[aria-pressed='true'] .sp-ctl-state::after {
+    .sp-controls-panel {
       animation: none;
     }
   }
-
-  /* BOTTOM COMPANY WORDMARK STRIP */
 
   /* TRANSIENT OPTICAL LENS RING FLASH */
   .sp-lens-rim {
@@ -613,15 +545,13 @@ const { rings } = Astro.props;
     top: var(--rail-h);
     left: 0;
     right: 0;
-    bottom: var(--status-h);
+    bottom: 0;
     z-index: 65;
     display: flex;
     flex-direction: column;
     background:
-      radial-gradient(ellipse 46% 38% at 84% 12%, rgba(95, 211, 243, 0.08), rgba(139, 124, 246, 0.04) 44%, transparent 74%),
-      rgba(11, 12, 14, 0.98);
-    backdrop-filter: blur(22px);
-    -webkit-backdrop-filter: blur(22px);
+      radial-gradient(ellipse 60% 46% at 82% 0%, rgba(95, 211, 243, 0.07), rgba(139, 124, 246, 0.035) 46%, transparent 76%),
+      var(--bg);
     clip-path: circle(0% at var(--lens-x, 50%) var(--lens-y, 50%));
     opacity: 0;
     transition:
@@ -640,82 +570,26 @@ const { rings } = Astro.props;
 
   .sp-lens-bar {
     flex-shrink: 0;
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px clamp(16px, 3vw, 36px);
-    background: rgba(14, 17, 22, 0.9);
-    border-bottom: 1px solid var(--border-strong);
-    box-shadow: 0 1px 0 rgba(95, 211, 243, 0.1);
-  }
-
-  .sp-lb-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+    gap: 12px 24px;
+    padding: 6px clamp(16px, 3.6vw, 48px);
+    border-bottom: 1px solid var(--border);
   }
 
   .sp-back-btn {
-    padding: 6px 14px;
-    font-size: 11px;
-    border-color: rgba(95, 211, 243, 0.48);
-    color: var(--ink);
-  }
-
-  .sp-lb-sep {
-    color: var(--muted);
-    font-size: 12px;
-  }
-
-  .sp-lb-active {
-    font-size: 11.5px;
-    letter-spacing: 0.1em;
-    color: var(--accent);
-    font-weight: 600;
-  }
-
-  .sp-lb-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 18px;
-  }
-
-  .sp-tab-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 0;
-    border: 0;
-    background: none;
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: color 0.22s var(--snap);
-  }
-
-  .sp-tab-btn:hover,
-  .sp-tab-btn.is-active {
-    color: var(--ink);
-  }
-
-  .sp-p-num {
-    opacity: 0.7;
+    justify-self: start;
   }
 
   .sp-fullpage-link {
-    padding: 6px 13px;
-    font-size: 10.5px;
+    justify-self: end;
   }
 
   .sp-lens-scroll {
     flex: 1;
     overflow-y: auto;
-    padding: clamp(20px, 3.2vw, 38px) clamp(16px, 3.6vw, 48px) 52px;
+    padding: clamp(28px, 4vw, 56px) clamp(16px, 3.6vw, 48px) 80px;
   }
 
   .sp-lens-inner {
@@ -737,15 +611,28 @@ const { rings } = Astro.props;
     }
   }
 
-  @media (width <= 860px) {
+  /* Narrow screens: the section words take their own row and scroll sideways. */
+  @media (width <= 960px) {
+    .sp-lens-bar {
+      grid-template-columns: 1fr auto;
+      padding-block: 4px 0;
+      row-gap: 0;
+    }
+
     .sp-lb-tabs {
-      display: none;
+      grid-column: 1 / -1;
+      grid-row: 2;
+      margin-inline: calc(-1 * clamp(16px, 3.6vw, 48px));
+      padding-inline: clamp(16px, 3.6vw, 48px);
+      overflow-x: auto;
+      scrollbar-width: none;
     }
   }
 </style>
 
 <script>
-  import { playKey, playLatch, setTelemetryStatus } from '@/lib/kinetic';
+  import { slideTabs } from '@/lib/glass-tabs';
+  import { playKey, playLatch } from '@/lib/kinetic';
   import { strike, toggleSound } from '@/lib/spheres-audio';
   import { SandGlass } from '@/lib/hourglass-sand';
   import { createGlowPass } from '@/lib/glow-pass';
@@ -766,7 +653,6 @@ const { rings } = Astro.props;
   // Centred destination caption: the camera racks focus off the rings and the
   // destination reads as text in the middle of the stage.
   const focusBtn = document.getElementById('xb-ring-focus') as HTMLButtonElement | null;
-  const focusNum = document.getElementById('xb-focus-num');
   const focusLabel = document.getElementById('xb-focus-label');
   const focusSub = document.getElementById('xb-focus-sub');
   const focusCta = document.getElementById('xb-focus-cta');
@@ -781,6 +667,8 @@ const { rings } = Astro.props;
   const srBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-ring-trigger]')];
   const tabBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-lens-switch]')];
   const panes = [...document.querySelectorAll<HTMLElement>('[data-lens-pane]')];
+  const lensTabs = document.getElementById('xb-lens-tabs');
+  const placeTabLine = lensTabs ? slideTabs(lensTabs) : () => {};
 
   interface RingMeta {
     id: string;
@@ -853,15 +741,6 @@ const { rings } = Astro.props;
 
     // The hover tag is drawn each frame beside its orb (see updateTag).
     let tagTouch = false;
-    function updateIndicatorUI(idx: number, isTouch = false) {
-      tagTouch = isTouch;
-      if (idx >= 0 && ringMetas[idx] && activeRingIdx === -1 && camMode === 'rest') {
-        const m = ringMetas[idx];
-        setTelemetryStatus(`RING ${m.num} · ${m.label.toUpperCase()}`);
-      } else if (activeRingIdx === -1) {
-        setTelemetryStatus('READY');
-      }
-    }
 
     function setHoverIdx(idx: number) {
       window.clearTimeout(clearHoverTimer);
@@ -870,9 +749,9 @@ const { rings } = Astro.props;
       hoveredIdx = idx;
       if (idx >= 0) {
         touchSelectedIdx = -1;
-        updateIndicatorUI(idx, false);
+        tagTouch = false;
       } else if (!indicatorHovered && touchSelectedIdx === -1) {
-        updateIndicatorUI(-1, false);
+        tagTouch = false;
       }
     }
 
@@ -882,7 +761,7 @@ const { rings } = Astro.props;
         clearHoverTimer = 0;
         if (!indicatorHovered && touchSelectedIdx === -1) {
           hoveredIdx = -1;
-          updateIndicatorUI(-1, false);
+          tagTouch = false;
         }
       }, 170);
     }
@@ -899,7 +778,7 @@ const { rings } = Astro.props;
       hoveredIdx = -1;
       touchSelectedIdx = -1;
       indicatorHovered = false;
-      updateIndicatorUI(-1, false);
+      tagTouch = false;
 
       panes.forEach((p) => {
         p.hidden = p.dataset.lensPane !== meta.id;
@@ -907,7 +786,8 @@ const { rings } = Astro.props;
       tabBtns.forEach((p) => {
         p.classList.toggle('is-active', p.dataset.lensSwitch === meta.id);
       });
-      if (lensTitle) lensTitle.textContent = `${meta.num} · ${meta.label.toUpperCase()}`;
+      if (lensTitle) lensTitle.textContent = meta.label;
+      placeTabLine();
       if (lensFullpage) {
         lensFullpage.href = meta.href;
         lensFullpage.hidden = meta.id === 'specimens';
@@ -926,7 +806,6 @@ const { rings } = Astro.props;
       }
 
       playLatch();
-      setTelemetryStatus(`OPEN · ${meta.num} ${meta.label.toUpperCase()}`);
 
       if (instant || reducedMotion) {
         camMode = 'open';
@@ -965,7 +844,6 @@ const { rings } = Astro.props;
       hoveredIdx = -1;
       touchSelectedIdx = -1;
       lensOverlay.classList.remove('is-open');
-      setTelemetryStatus('READY');
 
       if (pushUrl) {
         const u = new URL(location.href);
@@ -1024,7 +902,7 @@ const { rings } = Astro.props;
     function showCtl(btn: HTMLButtonElement, on: boolean) {
       btn.setAttribute('aria-pressed', String(on));
       const state = btn.querySelector('.sp-ctl-state');
-      if (state) state.textContent = on ? 'on' : 'off';
+      if (state) state.textContent = on ? 'On' : 'Off';
     }
     ctlBtns.forEach((btn) => {
       const key = btn.dataset.ctl as keyof ScenePrefs | 'chimes';
@@ -1103,7 +981,7 @@ const { rings } = Astro.props;
         } else if (touchSelectedIdx !== -1 || hoveredIdx !== -1) {
           touchSelectedIdx = -1;
           hoveredIdx = -1;
-          updateIndicatorUI(-1, false);
+          tagTouch = false;
         }
       }
     });
@@ -2581,7 +2459,7 @@ const { rings } = Astro.props;
             setMenu(false);
             touchSelectedIdx = -1;
             hoveredIdx = -1;
-            updateIndicatorUI(-1, false);
+            tagTouch = false;
             return;
           }
 
@@ -2597,12 +2475,12 @@ const { rings } = Astro.props;
                 touchSelectedIdx = idx;
                 hoveredIdx = -1;
                 playKey();
-                updateIndicatorUI(idx, true);
+                tagTouch = true;
               }
             } else {
               touchSelectedIdx = -1;
               hoveredIdx = -1;
-              updateIndicatorUI(-1, false);
+              tagTouch = false;
             }
             return;
           }
@@ -2788,7 +2666,7 @@ const { rings } = Astro.props;
           if (!open) {
             touchSelectedIdx = -1;
             hoveredIdx = -1;
-            updateIndicatorUI(-1, false);
+            tagTouch = false;
           }
         }
 
@@ -2805,7 +2683,8 @@ const { rings } = Astro.props;
           const gap = fR * 0.16;
           let svg = '';
           const arc = (r: number) => `M ${fx} ${fy - r} A ${r} ${r} 0 0 0 ${fx} ${fy + r}`;
-          svg += `<path d="${arc(fR * 1.06)}" fill="none" stroke="rgba(139,124,246,0.75)" stroke-width="1.3"/>`;
+          svg += '<defs><radialGradient id="xb-dome" cx="1" cy="0.5" r="1"><stop offset="0" stop-color="#fff" stop-opacity="0.07"/><stop offset="1" stop-color="#fff" stop-opacity="0.015"/></radialGradient></defs>';
+          svg += `<path d="${arc(fR * 1.06)}" fill="url(#xb-dome)" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>`;
           ringMetas.forEach((m, i) => {
             const r = fR * (0.36 + i * 0.115);
             const dy = Math.max(-r * 0.97, Math.min(r * 0.97, (i - 2.5) * gap));
@@ -2995,21 +2874,22 @@ const { rings } = Astro.props;
             tagKey = key;
             if (key.startsWith('r')) {
               const m = ringMetas[idx];
-              if (focusNum) focusNum.textContent = m.num;
               if (focusLabel) focusLabel.textContent = m.label;
               if (focusSub) focusSub.textContent = m.sub;
               if (focusCta) focusCta.textContent = tagTouch ? 'Tap to open' : 'Open';
               focusBtn.dataset.activeRing = m.id;
+              focusBtn.style.setProperty('--tint', m.color);
             } else if (key === 'sun') {
-              if (focusNum) focusNum.textContent = '';
               if (focusLabel) focusLabel.textContent = 'The whole system';
               if (focusSub) focusSub.textContent = 'All six destinations in one view.';
               if (focusCta) focusCta.textContent = 'Click the sun';
               delete focusBtn.dataset.activeRing;
+              focusBtn.style.setProperty('--tint', '#e08a3c');
             } else {
               delete focusBtn.dataset.activeRing;
             }
             focusBtn.classList.toggle('is-visible', key !== '');
+            focusBtn.classList.toggle('is-open', key !== '');
             focusBtn.classList.toggle('is-touch', key.endsWith('t'));
             focusBtn.setAttribute('aria-hidden', String(key === ''));
             focusBtn.tabIndex = key.endsWith('t') ? 0 : -1;

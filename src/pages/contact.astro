@@ -8,7 +8,7 @@ const companies = (await getCompanies()).filter((c) => c.data.liveUrl);
 const description = `Call, email or write to ${SITE_BRAND} about contract engineering, a full-time role or a co-founding partnership.`;
 ---
 
-<BaseLayout title="Contact" breadcrumb="/CONTACT" headProps={{ title: 'Contact', description }}>
+<BaseLayout title="Contact" headProps={{ title: 'Contact', description }}>
   <div class="contact">
     <header class="c-head">
       <h1>Tell me what has to change.</h1>
@@ -30,7 +30,7 @@ const description = `Call, email or write to ${SITE_BRAND} about contract engine
 
     <!-- With scripts off, the browser opens the same answers as an email. -->
     <form
-      class="lead"
+      class="lead glass"
       id="lead-form"
       method="post"
       action={`mailto:${CONTACT_EMAIL}`}
@@ -44,23 +44,23 @@ const description = `Call, email or write to ${SITE_BRAND} about contract engine
           <label><input type="radio" name="kind" value={k} checked={i === 0} /><span>{k}</span></label>
         ))}
       </fieldset>
-      <label class="lead-field">
+      <label class="g-label">
         <span>Your name</span>
-        <input name="name" type="text" autocomplete="name" required maxlength="120" />
+        <input class="g-field" name="name" type="text" autocomplete="name" required maxlength="120" />
       </label>
-      <label class="lead-field">
+      <label class="g-label">
         <span>Your email or phone number</span>
-        <input name="reach" type="text" autocomplete="email" autocapitalize="off" spellcheck="false" required maxlength="200" aria-describedby="lead-status" />
+        <input class="g-field" name="reach" type="text" autocomplete="email" autocapitalize="off" spellcheck="false" required maxlength="200" aria-describedby="lead-status" />
       </label>
-      <label class="lead-field">
+      <label class="g-label">
         <span>What you need</span>
-        <textarea name="message" rows="6" required maxlength="5000"></textarea>
+        <textarea class="g-field" name="message" rows="6" required maxlength="5000"></textarea>
       </label>
       <div class="lead-trap" aria-hidden="true">
         <label>Leave this empty <input name="website" type="text" tabindex="-1" autocomplete="off" /></label>
       </div>
       <div class="lead-end">
-        <button class="btn btn-primary" type="submit">Send</button>
+        <button class="g-btn is-solid" type="submit">Send</button>
         <p class="lead-status" id="lead-status" role="status"></p>
       </div>
     </form>
@@ -122,6 +122,7 @@ const description = `Call, email or write to ${SITE_BRAND} about contract engine
       const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
       button.disabled = true;
       form.removeAttribute('data-state');
+      form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
       status.textContent = 'Sending';
       try {
         const res = await fetch(form.dataset.endpoint!, {
@@ -138,7 +139,9 @@ const description = `Call, email or write to ${SITE_BRAND} about contract engine
         } else if (res.status === 422 && out.field) {
           form.dataset.state = 'error';
           status.textContent = HELP[out.field] ?? 'Check the form and send it again.';
-          form.querySelector<HTMLElement>(`[name="${out.field}"]`)?.focus();
+          const field = form.querySelector<HTMLElement>(`[name="${out.field}"]`);
+          field?.setAttribute('aria-invalid', 'true');
+          field?.focus();
         } else {
           throw new Error(String(res.status));
         }
@@ -182,10 +185,8 @@ const description = `Call, email or write to ${SITE_BRAND} about contract engine
     margin-top: 36px;
   }
 
-  .c-direct dt,
-  .lead legend,
-  .lead-field > span {
-    font-size: 13.5px;
+  .c-direct dt {
+    font-size: 14px;
     color: var(--ink-secondary);
   }
 
@@ -202,8 +203,9 @@ const description = `Call, email or write to ${SITE_BRAND} about contract engine
 
   .lead {
     display: grid;
-    gap: 26px;
-    align-content: start;
+    gap: 22px;
+    align-self: start;
+    padding: clamp(20px, 3vw, 32px);
   }
 
   .lead-kinds {
@@ -216,7 +218,9 @@ const description = `Call, email or write to ${SITE_BRAND} about contract engine
 
   .lead-kinds legend {
     padding: 0;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
+    font-size: 14px;
+    font-weight: 500;
   }
 
   .lead-kinds label {
@@ -270,36 +274,6 @@ const description = `Call, email or write to ${SITE_BRAND} about contract engine
     outline-offset: 3px;
   }
 
-  .lead-field {
-    display: grid;
-    gap: 4px;
-  }
-
-  /* 16px keeps iPhones from zooming in when a field is tapped */
-  .lead-field :is(input, textarea) {
-    width: 100%;
-    padding: 9px 0 11px;
-    font: inherit;
-    font-size: 16px;
-    color: var(--ink);
-    background: none;
-    border: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.34);
-    border-radius: 0;
-    outline: 0;
-    transition: border-color 0.24s var(--snap), box-shadow 0.24s var(--snap);
-  }
-
-  .lead-field textarea {
-    resize: vertical;
-    line-height: 1.55;
-  }
-
-  .lead-field :is(input, textarea):focus {
-    border-color: var(--accent);
-    box-shadow: 0 1px 0 var(--accent);
-  }
-
   .lead-trap {
     position: absolute;
     left: -9999px;
@@ -310,16 +284,6 @@ const description = `Call, email or write to ${SITE_BRAND} about contract engine
     flex-wrap: wrap;
     align-items: center;
     gap: 10px 24px;
-  }
-
-  .lead-end .btn {
-    padding-block: 12px;
-    font-size: 14px;
-  }
-
-  .lead-end .btn:disabled {
-    opacity: 0.5;
-    cursor: default;
   }
 
   .lead-status {

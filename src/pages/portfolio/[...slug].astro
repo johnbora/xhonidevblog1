@@ -22,7 +22,7 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const ogImage = /[^\x00-\x7F]/.test(title) ? '/og/portfolio.png' : `/og/work-${project.id}.png`;
 ---
 
-<BaseLayout title={title} breadcrumb={`/03_LEDGER/${docCode ?? project.id.toUpperCase()}`} headProps={{ title, description, image: ogImage }}>
+<BaseLayout title={title} headProps={{ title, description, image: ogImage }}>
   <div class="dossier-grid">
     <div class="dossier-main">
       <header class="dossier-head">

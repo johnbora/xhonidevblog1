@@ -19,7 +19,6 @@ const rendered = await Promise.all(
 
 <BaseLayout
   title="Where I've Been"
-  breadcrumb="/01_EXPERIENCE/RECORD"
   headProps={{
     title: "Where I've Been",
     description: "Operating record across McLean's Hearth, Silver Properties Group, Reduced, RoseCloud Design, Antlerthorne, and Agency Interregnum.",
@@ -28,7 +27,6 @@ const rendered = await Promise.all(
 >
   <header class="head-bar">
     <div>
-      <div class="kicker">01_EXPERIENCE // OPERATING RECORD</div>
       <h1>Where I've Been ({companies.length} Companies)</h1>
       <p class="sub">
         Owner, operator, broker, and principal across physical field businesses, real estate, studios, and commerce.
@@ -173,13 +171,13 @@ const rendered = await Promise.all(
   }
 
   h1 {
-    font-size: 22px;
+    font-size: clamp(26px, 2.6vw, 34px);
     margin: 4px 0 8px;
   }
 
   .sub {
     max-width: 74ch;
-    font-size: 13.5px;
+    font-size: 16px;
     color: var(--ink-secondary);
   }
 

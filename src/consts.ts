@@ -96,7 +96,7 @@ export const COMMANDS: { code: string; href: string; label: string; group: 'Expe
   { code: 'RCD3', href: '/?spec=rcd3', label: 'Loudoun Deck Planner', group: 'Specimens' },
   { code: '3D', href: '/?spec=3d', label: '3D Model Viewer', group: 'Specimens' },
   { code: 'TERM', href: '/?spec=term', label: 'Switchgear & Reduced Quote Terminal', group: 'Specimens' },
-  { code: 'HOME', href: '/', label: 'Specialist Workbench', group: 'Navigation' },
+  { code: 'HOME', href: '/', label: 'Home', group: 'Navigation' },
   { code: 'METHOD', href: '/method/', label: 'My Method', group: 'Navigation' },
   { code: 'WORK', href: '/portfolio/', label: 'System Ledger', group: 'Navigation' },
   { code: 'NOTES', href: '/notes/', label: 'Journal — Essays & Notes', group: 'Navigation' },
@@ -115,8 +115,6 @@ export const COMMANDS: { code: string; href: string; label: string; group: 'Expe
     group: 'DevOps Tracks' as const,
   })),
 ];
-
-export const SYSTEM_ID = 'XB-01';
 
 /**
  * Public contact address shown on /contact/ and in the homepage JSON-LD.

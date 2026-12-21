@@ -1,0 +1,51 @@
+---
+/**
+ * The folder drawing: a tinted back with a tab, up to three papers, and a
+ * frosted glass pocket in front. Decorative, so it is hidden from screen
+ * readers; the caption beside it carries the words.
+ */
+export interface Sheet {
+  /** A few words, written at the top of the paper. */
+  text?: string;
+  /** A picture that fills the paper. */
+  image?: string;
+  /** A company mark, set small on a dark paper. */
+  mark?: string;
+}
+
+export interface Props {
+  /** Left, middle, right. Fewer than three are filled from the left. */
+  sheets?: Sheet[];
+  /** One line on the glass. */
+  note?: string;
+}
+
+const { sheets = [], note } = Astro.props;
+---
+
+<span class="gf-art" aria-hidden="true">
+  <svg class="gf-back" viewBox="0 0 320 240">
+    <path
+      d="M0 24C0 10.7 10.7 0 24 0h78c9 0 15 3 21 9l12 12c5 5 11 7 18 7h143c13.3 0 24 10.7 24 24v164c0 13.3-10.7 24-24 24H24c-13.3 0-24-10.7-24-24z"
+      fill="currentColor"
+    />
+    <path
+      d="M1 100V24C1 11.3 11.3 1 24 1h78c8.7 0 14.5 2.9 20.3 8.7l12 12C139.5 26.9 145.7 29 153 29h143c12.7 0 23 10.3 23 23v48"
+      fill="none"
+      stroke="#fff"
+      stroke-opacity="0.2"
+      stroke-width="1"
+      vector-effect="non-scaling-stroke"
+    />
+  </svg>
+  <span class="gf-papers">
+    {sheets.slice(0, 3).map((s) => (
+      <span class:list={['gf-sheet', { 'is-mark': s.mark, 'is-blank': !s.text && !s.image && !s.mark }]}>
+        {s.image && <img src={s.image} alt="" loading="lazy" decoding="async" />}
+        {s.mark && <img src={s.mark} alt="" loading="lazy" decoding="async" />}
+        {s.text}
+      </span>
+    ))}
+  </span>
+  <span class="gf-pocket">{note}</span>
+</span>
