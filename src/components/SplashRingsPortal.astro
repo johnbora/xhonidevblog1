@@ -1,19 +1,12 @@
 ---
-import FolderArt from '@/components/glass/FolderArt.astro';
-
 /**
- * Homepage hourglass for xhonibora.com.
- * - Two large rings frame a glass hourglass; the cones run from the waist bead
- *   out to the rings on the X line.
- * - First visit: the sand pours in under two seconds, the bead bursts, and six
- *   orbs, one per section, come out of the burst and orbit the waist for the
- *   rest of the visit. Turns per 120.6 s cycle 24, 15, 9, 6, 4, 3 (a resonant
- *   chain), radii by Kepler's third law.
- * - Hover or first tap on an orb: rack focus, the destination shows as large
- *   centred text. Click or second tap: the orbit opens into the lens page.
- * - Tap the bead: the orbs fly out to a stepped half circle at the side.
- * - Sound off by default. When on, each orb chimes as it crosses a stroke of
- *   the X or the centre axis.
+ * Homepage hourglass for xhonibora.com: two large tubes, an empty glass
+ * hourglass between them on the lines of a blackletter X, and a small sun at
+ * the waist. The sun is a button; it bursts. The scene itself is drawn in
+ * lib/hourglass-scene.
+ *
+ * The six sections open in a round lens over the scene, from search, from
+ * their addresses (?ring=, ?spec=) and from the keyboard.
  */
 export interface RingDef {
   id: 'work' | 'experience' | 'specimens' | 'writing' | 'media' | 'devops';
@@ -21,7 +14,6 @@ export interface RingDef {
   label: string;
   sub: string;
   href: string;
-  countLabel?: string;
 }
 
 export interface Props {
@@ -31,8 +23,8 @@ export interface Props {
 const { rings } = Astro.props;
 ---
 
-<section class="splash-portal" id="xb-splash-portal" aria-label="xhonibora.com 6-ring portal">
-  <!-- Full-viewport 3D 6-Ring WebGL stage + SVG fallback + dynamic dashed leader -->
+<section class="splash-portal" id="xb-splash-portal" aria-label="Home">
+  <!-- The scene, full view -->
   <div class="sp-stage" id="xb-splash-stage">
     <!-- A still of the scene, framed like the live one: it shows at once and
          the live scene fades in over it once every shader is built. -->
@@ -48,48 +40,14 @@ const { rings } = Astro.props;
     <!-- Loader: a running line along the top while the scene is built -->
     <span class="sp-boot" aria-hidden="true"></span>
     <canvas class="sp-canvas" id="xb-splash-canvas" aria-hidden="true"></canvas>
-    <div class="sp-focus-veil" aria-hidden="true"></div>
+    <!-- The sun. It lies over the waist of the glass; the scene places it. -->
+    <button type="button" class="sp-sun" id="xb-sun" aria-label="Burst the sun"></button>
 
-    <!-- Hover tag: a small glass pane beside the planet, with its folder -->
-    <button
-      type="button"
-      class="sp-focus glass gf"
-      id="xb-ring-focus"
-      aria-hidden="true"
-      tabindex="-1"
-    >
-      <FolderArt sheets={[{}, {}, {}]} />
-      <span class="sp-focus-words">
-        <span class="sp-focus-label" id="xb-focus-label">My Work</span>
-        <span class="sp-focus-sub" id="xb-focus-sub"></span>
-        <span class="sp-focus-cta" id="xb-focus-cta">Open</span>
-      </span>
-    </button>
-
-    <!-- Stepped half circle: the orbs fly here when the bead is tapped -->
-    <div class="sp-menu" id="xb-orbit-menu" aria-hidden="true">
-      <svg class="sp-menu-arcs" id="xb-orbit-arcs" aria-hidden="true"></svg>
-      {rings.map((ring, idx) => (
-        <button type="button" class="sp-menu-item" data-menu-idx={idx} tabindex="-1">
-          {ring.label}
-        </button>
-      ))}
-    </div>
-
-    <!-- Visitor controls: each light, sound and movement can be turned off -->
+    <!-- Visitor controls: the light and the movement can be turned off -->
     <div class="sp-controls">
       <div class="sp-controls-panel glass" id="xb-controls-panel" hidden>
-        <button type="button" class="sp-ctl" data-ctl="chimes" aria-pressed="false">
-          <span class="sp-ctl-name">Chimes</span><span class="sp-ctl-state">Off</span>
-        </button>
-        <button type="button" class="sp-ctl" data-ctl="burst" aria-pressed="true">
-          <span class="sp-ctl-name">Burst</span><span class="sp-ctl-state">On</span>
-        </button>
         <button type="button" class="sp-ctl" data-ctl="glow" aria-pressed="true">
           <span class="sp-ctl-name">Glow</span><span class="sp-ctl-state">On</span>
-        </button>
-        <button type="button" class="sp-ctl" data-ctl="autoTurn" aria-pressed="true">
-          <span class="sp-ctl-name">Auto turn</span><span class="sp-ctl-state">On</span>
         </button>
         <button type="button" class="sp-ctl" data-ctl="movement" aria-pressed="true">
           <span class="sp-ctl-name">Movement</span><span class="sp-ctl-state">On</span>
@@ -101,20 +59,17 @@ const { rings } = Astro.props;
     </div>
   </div>
 
-  <!-- Accessible keyboard & screen-reader ring triggers (visually hidden) -->
-  <nav class="visually-hidden" aria-label="Primary 6-ring navigation">
+  <!-- The six sections for the keyboard and screen readers. Shown while one has focus. -->
+  <nav class="sp-sections glass" aria-label="Sections">
     {rings.map((ring, idx) => (
       <button
         type="button"
         data-ring-trigger={ring.id}
         data-ring-idx={idx}
         data-ring-label={ring.label}
-        data-ring-sub={ring.sub}
-        data-ring-num={ring.num}
-        data-ring-count={ring.countLabel ?? ''}
         data-ring-href={ring.href}
       >
-        {ring.num} {ring.label} — {ring.sub}
+        {ring.label}<span class="visually-hidden">: {ring.sub}</span>
       </button>
     ))}
   </nav>
@@ -166,13 +121,11 @@ const { rings } = Astro.props;
   html.xb-capture .top-rail,
   html.xb-capture .xb-foot,
   html.xb-capture .sp-controls,
-  html.xb-capture .sp-brands,
-  html.xb-capture .sp-focus,
+  html.xb-capture .sp-sections,
+  html.xb-capture .sp-sun,
   html.xb-capture .sp-boot,
-  html.xb-capture .sp-menu,
   html.xb-capture .sp-fallback,
   html.xb-capture .skip-link,
-  html.xb-capture .telemetry-bar,
   html.xb-capture astro-dev-toolbar {
     display: none !important;
   }
@@ -273,7 +226,6 @@ const { rings } = Astro.props;
     height: 100%;
     display: block;
     opacity: 0;
-    touch-action: none;
     transition: opacity 0.55s var(--snap);
   }
 
@@ -281,158 +233,63 @@ const { rings } = Astro.props;
     opacity: 1;
   }
 
-  .sp-canvas {
-    transition: opacity 0.55s var(--snap);
+  /* THE SUN: a clear round button over the waist */
+  .sp-sun {
+    position: absolute;
+    left: var(--sun-x, 50%);
+    top: var(--sun-y, 50%);
+    z-index: 3;
+    width: max(64px, 13cqh);
+    aspect-ratio: 1;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    transform: translate(-50%, -50%);
+    -webkit-tap-highlight-color: transparent;
   }
 
-  .sp-focus-veil {
+  .sp-sun:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .sp-stage:not(.is-live) .sp-sun {
     display: none;
   }
 
-  /* HOVER TAG: a small glass pane that rides beside the planet under the cursor */
-  .sp-focus {
-    --tx: 0px;
-    --ty: 0px;
-    --ox: 20px;
+  /* SECTIONS BY KEYBOARD */
+  .sp-sections {
     position: absolute;
-    left: 0;
-    top: 0;
-    z-index: 5;
-    display: grid;
-    grid-template-columns: 62px auto;
-    align-items: center;
-    gap: 14px;
+    left: 50%;
+    bottom: clamp(56px, 9vh, 84px);
+    z-index: 4;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 12px;
+    padding: 4px 12px;
     width: max-content;
-    max-width: min(300px, 78vw);
-    padding: 16px 16px 12px 14px;
-    border: 0;
-    color: var(--ink);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
+    max-width: 92vw;
+    transform: translateX(-50%);
     opacity: 0;
     pointer-events: none;
-    transform: translate3d(var(--tx), var(--ty), 0) translate(var(--ox), -50%);
-    transition: opacity var(--dur-exit) var(--ease-out);
   }
 
-  .sp-focus.is-flip {
-    --ox: calc(-100% - 20px);
-  }
-
-  .sp-focus.is-visible {
+  .sp-sections:focus-within {
     opacity: 1;
-    transition-duration: var(--dur-hover);
-  }
-
-  .sp-focus.is-visible.is-touch {
     pointer-events: auto;
   }
 
-  .sp-focus-words {
-    display: grid;
-    gap: 2px;
-    min-width: 0;
-  }
-
-  .sp-focus-label {
-    font-size: 15px;
-    font-weight: 500;
-    line-height: 20px;
-    letter-spacing: -0.01em;
-  }
-
-  .sp-focus-sub {
-    font-size: 13px;
-    line-height: 18px;
-    color: var(--ink-secondary);
-    text-wrap: pretty;
-  }
-
-  .sp-focus-sub:empty {
-    display: none;
-  }
-
-  /* A mouse user is already pointing at it; a finger needs the next step. */
-  .sp-focus-cta {
-    display: none;
-    margin-top: 4px;
-    font-size: 13px;
-    font-weight: 500;
-    line-height: 18px;
-    color: var(--accent);
-  }
-
-  .sp-focus.is-touch .sp-focus-cta {
-    display: block;
-  }
-
-  /* STEPPED HALF CIRCLE MENU */
-  .sp-menu {
-    position: absolute;
-    inset: 0;
-    z-index: 4;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.4s var(--snap);
-  }
-
-  .sp-menu.is-open {
-    opacity: 1;
-  }
-
-  .sp-menu-arcs {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-  }
-
-  .sp-menu-item {
-    position: absolute;
-    left: 0;
-    top: 0;
+  .sp-sections button {
     min-height: 44px;
     padding: 0 6px;
     border: 0;
     background: none;
     color: var(--ink);
-    font: 500 clamp(15px, 1.25vw, 17px) / 1.3 var(--font-sans);
-    letter-spacing: -0.01em;
-    white-space: nowrap;
+    font: 500 15px/20px var(--font-sans);
     cursor: pointer;
-    transform: translate(-100%, -50%);
-    text-shadow: 0 1px 14px rgba(11, 12, 14, 0.95);
-  }
-
-  .sp-menu.is-open .sp-menu-item {
-    pointer-events: auto;
-  }
-
-  .sp-menu-item::after {
-    content: '';
-    position: absolute;
-    left: 6px;
-    right: 6px;
-    bottom: 8px;
-    height: 1.5px;
-    background: var(--grad-run);
-    background-size: 200% 100%;
-    opacity: 0;
-    transition: opacity 0.2s var(--snap);
-    animation: xb-grad-run 2.4s linear infinite;
-  }
-
-  .sp-menu-item:hover::after,
-  .sp-menu-item:focus-visible::after,
-  .sp-menu-item.is-hot::after {
-    opacity: 1;
-  }
-
-  .sp-menu-item:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
   }
 
   /* VISITOR CONTROLS */
@@ -524,7 +381,6 @@ const { rings } = Astro.props;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .sp-menu-item::after,
     .sp-controls-panel {
       animation: none;
     }
@@ -661,31 +517,14 @@ const { rings } = Astro.props;
 <script>
   import { slideTabs } from '@/lib/glass-tabs';
   import { playKey, playLatch } from '@/lib/kinetic';
-  import { renderStrikes, strike, toggleSound } from '@/lib/spheres-audio';
-  import { capturing, logBurst, markCapture, shouldDraw } from '@/lib/capture';
-  import { SandGlass } from '@/lib/hourglass-sand';
-  import { createGlowPass } from '@/lib/glow-pass';
-  import {
-    captureSettings,
-    FrameGovernor,
-    lowerTier,
-    markDocument,
-    pixelRatioFor,
-    rememberTier,
-    settingsFor,
-    startTier,
-  } from '@/lib/gfx-tier';
+  import { createHourglassScene, type HourglassScene } from '@/lib/hourglass-scene';
+  import { capturing, markCapture } from '@/lib/capture';
 
   const portal = document.getElementById('xb-splash-portal');
   const stageEl = document.getElementById('xb-splash-stage');
   const canvas = document.getElementById('xb-splash-canvas') as HTMLCanvasElement | null;
 
-  // Centred destination caption: the camera racks focus off the rings and the
-  // destination reads as text in the middle of the stage.
-  const focusBtn = document.getElementById('xb-ring-focus') as HTMLButtonElement | null;
-  const focusLabel = document.getElementById('xb-focus-label');
-  const focusSub = document.getElementById('xb-focus-sub');
-  const focusCta = document.getElementById('xb-focus-cta');
+  const sunBtn = document.getElementById('xb-sun');
 
   const lensOverlay = document.getElementById('xb-lens-overlay');
   const lensRim = document.getElementById('xb-lens-rim');
@@ -700,117 +539,41 @@ const { rings } = Astro.props;
   const lensTabs = document.getElementById('xb-lens-tabs');
   const placeTabLine = lensTabs ? slideTabs(lensTabs) : () => {};
 
-  interface RingMeta {
+  interface Section {
     id: string;
-    idx: number;
-    num: string;
     label: string;
-    sub: string;
-    count: string;
     href: string;
-    r: number;
-    y: number;
-    tubeR: number;
-    turns: number;
-    color: string;
-    freq: number;
   }
-
-  // Orbits. One cycle is one pour of the hourglass, 120.6 s. In a cycle the
-  // orbs make 24, 15, 9, 6, 4 and 3 turns: the resonant chain of the
-  // TRAPPIST-1 planets (neighbours at 8:5, 5:3, 3:2, 3:2, 4:3). Radii follow
-  // Kepler's third law, r ~ T^(2/3). Pitch follows speed: each orb sounds the
-  // harmonic of 110/3 Hz equal to its turn count, so the six make one chord.
-  const ORBIT_TURNS = [24, 15, 9, 6, 4, 3];
-  const ORB_COLORS = ['#7cf29a', '#3fe0c5', '#5fd3f3', '#4a9ff0', '#6f7cf6', '#a07cf6'];
-  const ORBIT_OUTER = 0.68;
-  const CHIME_F0 = 110 / 3;
-
-  const ringMetas: RingMeta[] = srBtns.map((btn, i) => {
-    const k = ORBIT_TURNS[i] ?? 3;
-    return {
-      id: btn.dataset.ringTrigger || '',
-      idx: i,
-      num: btn.dataset.ringNum || `0${i + 1}`,
-      label: btn.dataset.ringLabel || '',
-      sub: btn.dataset.ringSub || '',
-      count: btn.dataset.ringCount || '',
-      href: btn.dataset.ringHref || '/',
-      r: ORBIT_OUTER * Math.pow(3 / k, 2 / 3),
-      y: 0,
-      tubeR: 0,
-      turns: k,
-      color: ORB_COLORS[i] ?? '#5fd3f3',
-      freq: CHIME_F0 * k,
-    };
-  });
+  const sections: Section[] = srBtns.map((btn) => ({
+    id: btn.dataset.ringTrigger || '',
+    label: btn.dataset.ringLabel || '',
+    href: btn.dataset.ringHref || '/',
+  }));
 
   if (portal && stageEl && canvas) {
-    markCapture();
-    if (capturing) (window as unknown as { __xbCapture: Record<string, unknown> }).__xbCapture.renderStrikes = renderStrikes;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let hoveredIdx = -1;
-    let touchSelectedIdx = -1;
-    let indicatorHovered = false;
-    let clearHoverTimer = 0;
-    let activeRingIdx = -1;
-    let isTransitioning = false;
-
-    // Camera transition state shared with Three.js loop
-    let camMode: 'rest' | 'entering' | 'open' | 'exiting' = 'rest';
-    let transStart = 0;
-    const ENTER_MS = reducedMotion ? 160 : 720;
-    const EXIT_MS = reducedMotion ? 160 : 620;
-    let focusRingIdx = 0;
+    const EXIT_MS = 620;
+    let openId = '';
+    let openedAt = 0;
     let closeTimer = 0;
     let openTimer = 0;
 
-    function getVisualFocusIdx() {
-      if (activeRingIdx !== -1) return -1;
-      if (hoveredIdx >= 0) return hoveredIdx;
-      return touchSelectedIdx;
-    }
-
-    // The hover tag is drawn each frame beside its orb (see updateTag).
-    let tagTouch = false;
-
-    function setHoverIdx(idx: number) {
-      window.clearTimeout(clearHoverTimer);
-      clearHoverTimer = 0;
-      if (hoveredIdx === idx) return;
-      hoveredIdx = idx;
-      if (idx >= 0) {
-        touchSelectedIdx = -1;
-        tagTouch = false;
-      } else if (!indicatorHovered && touchSelectedIdx === -1) {
-        tagTouch = false;
-      }
-    }
-
-    function scheduleHoverClear() {
-      if (clearHoverTimer) return;
-      clearHoverTimer = window.setTimeout(() => {
-        clearHoverTimer = 0;
-        if (!indicatorHovered && touchSelectedIdx === -1) {
-          hoveredIdx = -1;
-          tagTouch = false;
-        }
-      }, 170);
+    /** The lens opens from the sun. */
+    function aimLens() {
+      const r = sunBtn?.getBoundingClientRect();
+      if (!r?.width) return;
+      portal!.style.setProperty('--lens-x', `${Math.round(r.left + r.width / 2)}px`);
+      portal!.style.setProperty('--lens-y', `${Math.round(r.top + r.height / 2)}px`);
     }
 
     function showLensPane(ringId: string, pushUrl = true, instant = false) {
-      const meta = ringMetas.find((m) => m.id === ringId);
+      const meta = sections.find((m) => m.id === ringId);
       if (!meta || !lensOverlay) return;
 
       window.clearTimeout(closeTimer);
       window.clearTimeout(openTimer);
-      window.clearTimeout(clearHoverTimer);
-      activeRingIdx = meta.idx;
-      focusRingIdx = meta.idx;
-      hoveredIdx = -1;
-      touchSelectedIdx = -1;
-      indicatorHovered = false;
-      tagTouch = false;
+      openId = meta.id;
+      openedAt = performance.now();
 
       panes.forEach((p) => {
         p.hidden = p.dataset.lensPane !== meta.id;
@@ -840,17 +603,12 @@ const { rings } = Astro.props;
       playLatch();
 
       if (instant || reducedMotion) {
-        camMode = 'open';
         lensOverlay.hidden = false;
         requestAnimationFrame(() => lensOverlay.classList.add('is-open'));
         return;
       }
 
-      // 3D ring animates toward user into a full circle + circular optical aperture expands!
-      isTransitioning = true;
-      camMode = 'entering';
-      transStart = performance.now();
-
+      aimLens();
       lensRim?.classList.remove('is-pulsing');
       void lensRim?.offsetWidth;
       lensRim?.classList.add('is-pulsing');
@@ -859,22 +617,15 @@ const { rings } = Astro.props;
       openTimer = window.setTimeout(() => {
         lensOverlay.classList.add('is-open');
       }, 220);
-
-      window.setTimeout(() => {
-        isTransitioning = false;
-        if (camMode === 'entering') camMode = 'open';
-      }, ENTER_MS + 60);
     }
 
     function closeLens(pushUrl = true) {
-      if (activeRingIdx === -1 || !lensOverlay) return;
+      if (!openId || !lensOverlay) return;
       window.clearTimeout(openTimer);
       window.clearTimeout(closeTimer);
 
       playKey();
-      activeRingIdx = -1;
-      hoveredIdx = -1;
-      touchSelectedIdx = -1;
+      openId = '';
       lensOverlay.classList.remove('is-open');
 
       if (pushUrl) {
@@ -885,46 +636,25 @@ const { rings } = Astro.props;
       }
 
       if (reducedMotion) {
-        camMode = 'rest';
         lensOverlay.hidden = true;
         return;
       }
 
-      camMode = 'exiting';
-      transStart = performance.now();
       closeTimer = window.setTimeout(() => {
-        if (activeRingIdx === -1) {
-          lensOverlay.hidden = true;
-          camMode = 'rest';
-        }
+        if (!openId) lensOverlay.hidden = true;
       }, EXIT_MS);
     }
 
-    // Centred caption: hovering it keeps focus, clicking it enters the section
-    focusBtn?.addEventListener('pointerenter', () => {
-      window.clearTimeout(clearHoverTimer);
-      clearHoverTimer = 0;
-      indicatorHovered = true;
-    });
-    focusBtn?.addEventListener('pointerleave', () => {
-      indicatorHovered = false;
-      scheduleHoverClear();
-    });
-    focusBtn?.addEventListener('click', () => {
-      const id = focusBtn.dataset.activeRing;
-      if (id) showLensPane(id, true, false);
-    });
-
-    // Visitor controls. Chimes start off on every visit, because a browser
-    // plays sound only after a tap. The rest are remembered.
-    type ScenePrefs = { burst: boolean; glow: boolean; autoTurn: boolean; movement: boolean };
+    // Visitor controls, remembered between visits.
     const PREFS_KEY = 'xb-scene-prefs';
-    const prefs: ScenePrefs = { burst: !reducedMotion, glow: true, autoTurn: !reducedMotion, movement: !reducedMotion };
+    const prefs = { glow: true, movement: !reducedMotion };
+    type Pref = keyof typeof prefs;
     try {
       // Filming: always the full scene, whatever this browser has kept.
-      const saved = capturing ? {} : (JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') as Partial<ScenePrefs>);
-      for (const k of Object.keys(prefs) as (keyof ScenePrefs)[]) {
-        if (typeof saved[k] === 'boolean') prefs[k] = saved[k] as boolean;
+      const saved = capturing ? {} : (JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') as Partial<typeof prefs>);
+      for (const k of Object.keys(prefs) as Pref[]) {
+        const v = saved[k];
+        if (typeof v === 'boolean') prefs[k] = v;
       }
     } catch {
       /* storage off */
@@ -938,15 +668,9 @@ const { rings } = Astro.props;
       if (state) state.textContent = on ? 'On' : 'Off';
     }
     ctlBtns.forEach((btn) => {
-      const key = btn.dataset.ctl as keyof ScenePrefs | 'chimes';
-      if (key !== 'chimes') showCtl(btn, prefs[key]);
+      const key = btn.dataset.ctl as Pref;
+      showCtl(btn, prefs[key]);
       btn.addEventListener('click', () => {
-        if (key === 'chimes') {
-          const on = toggleSound();
-          showCtl(btn, on);
-          if (on) window.setTimeout(() => strike(ringMetas[3]?.freq ?? 220, 0.22, true, 0), 140);
-          return;
-        }
         prefs[key] = !prefs[key];
         showCtl(btn, prefs[key]);
         try {
@@ -974,12 +698,8 @@ const { rings } = Astro.props;
       }
     });
 
-    // Keyboard & screen-reader triggers
-    srBtns.forEach((btn, idx) => {
-      btn.addEventListener('focus', () => setHoverIdx(idx));
-      btn.addEventListener('blur', () => {
-        if (hoveredIdx === idx) setHoverIdx(-1);
-      });
+    // Sections by keyboard
+    srBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.ringTrigger;
         if (id) showLensPane(id, true, false);
@@ -995,45 +715,39 @@ const { rings } = Astro.props;
       });
     });
 
-    // Brand click in top rail returns smoothly to the 6-ring splash
+    // Brand click in top rail returns smoothly to the scene
     document.querySelectorAll<HTMLAnchorElement>('[data-xb-home-reset]').forEach((a) => {
       a.addEventListener('click', (e) => {
-        if (location.pathname === '/' && activeRingIdx !== -1) {
+        if (location.pathname === '/' && openId) {
           e.preventDefault();
           closeLens(true);
         }
       });
     });
 
-    // ESC closes open lens or dismisses tapped ring indicator
+    // Escape closes the open lens
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        if (activeRingIdx !== -1) {
-          e.preventDefault();
-          closeLens(true);
-        } else if (touchSelectedIdx !== -1 || hoveredIdx !== -1) {
-          touchSelectedIdx = -1;
-          hoveredIdx = -1;
-          tagTouch = false;
-        }
+      if (e.key === 'Escape' && openId) {
+        e.preventDefault();
+        closeLens(true);
       }
     });
 
     // Browser Back/Forward sync
     window.addEventListener('popstate', () => {
       const r = new URLSearchParams(location.search).get('ring');
-      if (r && ringMetas.some((m) => m.id === r)) {
+      if (r && sections.some((m) => m.id === r)) {
         showLensPane(r, false, true);
       } else {
         closeLens(false);
       }
     });
 
-    // Support /nRCD3, /n3D, /nTERM jumping directly into Ring 03 Specimens
+    // Search can open one specimen directly
     window.addEventListener('xb-mount-spec', (e) => {
       const spec = (e as CustomEvent<{ spec: string }>).detail?.spec;
       if (spec) {
-        showLensPane('specimens', true, activeRingIdx !== -1);
+        showLensPane('specimens', true, openId !== '');
       }
     });
 
@@ -1041,2091 +755,30 @@ const { rings } = Astro.props;
     const initParams = new URLSearchParams(location.search);
     const initRing = initParams.get('ring');
     const initSpec = initParams.get('spec');
-    if (initRing && ringMetas.some((m) => m.id === initRing)) {
+    if (initRing && sections.some((m) => m.id === initRing)) {
       showLensPane(initRing, false, true);
     } else if (initSpec) {
       showLensPane('specimens', false, true);
     }
 
-    // ---------------- THREE.JS FULL-VIEWPORT 6-RING ENGINE ----------------
-    Promise.all([
-      import('three'),
-      import('three/examples/jsm/environments/RoomEnvironment.js'),
-    ])
-      .then(async ([THREE, { RoomEnvironment }]) => {
-        // How much this machine can draw: see gfx-tier. The scene steps
-        // down by itself if its frames run long.
-        let gfx = capturing ? captureSettings() : settingsFor(startTier());
-        markDocument(gfx.tier);
-
-        let renderer: import('three').WebGLRenderer;
-        try {
-          renderer = new THREE.WebGLRenderer({
-            canvas,
-            antialias: gfx.antialias,
-            alpha: true,
-            powerPreference: 'high-performance',
-          });
-        } catch {
-          stageEl.classList.add('is-static');
-          return;
-        }
-
-        renderer.setPixelRatio(pixelRatioFor(gfx, stageEl.clientWidth, stageEl.clientHeight));
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.22;
-
-        const scene = new THREE.Scene();
-        // Things that give off light are also drawn on this layer, for the glow.
-        const GLOW_LAYER = 1;
-        let glowPass = createGlowPass(THREE, renderer, gfx.glowLevels, gfx.glowScale);
-        glowPass.strength = 0.9;
-
-        const pmrem = new THREE.PMREMGenerator(renderer);
-        scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
-        scene.environmentIntensity = 1.24;
-
-        // Long lens, low tilt. A wide lens from 16 degrees above opened the lower
-        // rings far more than the upper ones, so the bottom pair overlapped while
-        // the top pair stood apart. At 10 degrees of view from 9 degrees above,
-        // both pairs read the same and the stack reads as one symmetric X.
-        const CAM_FOV = 10;
-        const LENS_FOV_SCALE = Math.tan(THREE.MathUtils.degToRad(13)) / Math.tan(THREE.MathUtils.degToRad(CAM_FOV / 2));
-        const camera = new THREE.PerspectiveCamera(CAM_FOV, 1, 0.05, 100);
-
-        // 5-point liquid-chrome horological lighting
-        const keySilver = new THREE.DirectionalLight('#f4f5f7', 3.5);
-        keySilver.position.set(3.2, 2.8, 3.6);
-        scene.add(keySilver);
-        const rimCyan = new THREE.DirectionalLight('#56d6d2', 2.95);
-        rimCyan.position.set(-3.4, 2.0, 2.4);
-        scene.add(rimCyan);
-        const rimViolet = new THREE.DirectionalLight('#8b7cf6', 2.35);
-        rimViolet.position.set(2.4, -2.6, -2.8);
-        scene.add(rimViolet);
-        const topStrip = new THREE.DirectionalLight('#ffffff', 2.3);
-        topStrip.position.set(0.0, 4.8, 0.8);
-        scene.add(topStrip);
-        const underTint = new THREE.DirectionalLight('#ff7ca8', 0.7);
-        underTint.position.set(-2.0, -3.2, 1.5);
-        scene.add(underTint);
-
-        const root = new THREE.Group();
-        scene.add(root);
-
-        interface RingUniforms {
-          uCore: { value: import('three').Color };
-          uTeal: { value: import('three').Color };
-          uCyan: { value: import('three').Color };
-          uViolet: { value: import('three').Color };
-          uGlint: { value: import('three').Color };
-          uBaseAngle: { value: number };
-          uPhase: { value: number };
-          uSoftness: { value: number };
-          uHover: { value: number };
-          uDim: { value: number };
-          uSand: { value: number };
-        }
-
-        const ringUniforms: RingUniforms[] = [];
-        const hitMeshes: import('three').Mesh[] = [];
-
-        const outerY = 0.84;
-        function cyanLadderAngleRad(yHeight: number) {
-          const t = (outerY - yHeight) / (2 * outerY);
-          return THREE.MathUtils.degToRad(-155.0 + 130.0 * t);
-        }
-
-        const ringMats: import('three').MeshPhysicalMaterial[] = [];
-        function makeRingMaterial(baseAngleRad: number, shared?: RingUniforms) {
-          // Clearcoat and iridescence are the costliest parts of the glass;
-          // slower machines get the same chrome without them.
-          const mat = new THREE.MeshPhysicalMaterial({
-            color: new THREE.Color('#162b36'),
-            metalness: 0.92,
-            roughness: gfx.richMaterials ? 0.075 : 0.06,
-            clearcoat: gfx.richMaterials ? 1.0 : 0,
-            clearcoatRoughness: 0.035,
-            iridescence: gfx.richMaterials ? 0.5 : 0,
-            iridescenceIOR: 1.38,
-            reflectivity: 1.0,
-            transparent: true,
-            opacity: 1,
-          });
-
-          const uniforms: RingUniforms = shared ?? {
-            uCore: { value: new THREE.Color('#0e1720') },
-            uTeal: { value: new THREE.Color('#21576b') },
-            uCyan: { value: new THREE.Color('#5fd3f3') },
-            uViolet: { value: new THREE.Color('#8b7cf6') },
-            uGlint: { value: new THREE.Color('#f4f5f7') },
-            uBaseAngle: { value: baseAngleRad },
-            uPhase: { value: 0 },
-            uSoftness: { value: 1.35 },
-            uHover: { value: 0 },
-            uDim: { value: 0 },
-            uSand: { value: 0 },
-          };
-          if (!shared) ringUniforms.push(uniforms);
-          ringMats.push(mat);
-
-          mat.onBeforeCompile = (shader) => {
-            Object.assign(shader.uniforms, uniforms);
-            shader.vertexShader = shader.vertexShader
-              .replace(
-                '#include <common>',
-                '#include <common>\nvarying vec3 vLocalPos;\nvarying vec3 vWorldNormal;\nvarying vec3 vWorldPos;',
-              )
-              .replace(
-                '#include <begin_vertex>',
-                `#include <begin_vertex>
-                vLocalPos = position;
-                vec4 _wp = modelMatrix * vec4(position, 1.0);
-                vWorldPos = _wp.xyz;
-                vWorldNormal = normalize(mat3(modelMatrix) * normal);`,
-              );
-
-            shader.fragmentShader = shader.fragmentShader
-              .replace(
-                '#include <common>',
-                `#include <common>
-                uniform vec3 uCore;
-                uniform vec3 uTeal;
-                uniform vec3 uCyan;
-                uniform vec3 uViolet;
-                uniform vec3 uGlint;
-                uniform float uBaseAngle;
-                uniform float uPhase;
-                uniform float uSoftness;
-                uniform float uHover;
-                uniform float uDim;
-                uniform float uSand;
-                varying vec3 vLocalPos;
-                varying vec3 vWorldNormal;
-                varying vec3 vWorldPos;
-
-                struct XbSpec {
-                  vec3 albedo;
-                  vec3 emissive;
-                };
-
-                XbSpec xbSpectralCascade() {
-                  vec2 dir = normalize(vec2(vLocalPos.x, -vLocalPos.z));
-                  float ang = uBaseAngle + uPhase;
-                  vec2 ctr = vec2(cos(ang), sin(ang));
-                  float angTrail = ang + 1.18;
-                  vec2 ctrTrail = vec2(cos(angTrail), sin(angTrail));
-
-                  float soft = mix(uSoftness, 0.9, uHover);
-                  float wLead = pow(clamp(0.5 + 0.5 * dot(dir, ctr), 0.0, 1.0), soft);
-                  float wTrail = pow(clamp(0.5 + 0.5 * dot(dir, ctrTrail), 0.0, 1.0), soft * 1.3);
-
-                  vec3 viewDir = normalize(cameraPosition - vWorldPos);
-                  float fres = pow(1.0 - clamp(abs(dot(normalize(vWorldNormal), viewDir)), 0.0, 1.0), 2.4);
-
-                  vec3 base = mix(uCore, uTeal, smoothstep(0.0, 0.52, wLead));
-                  base = mix(base, uViolet, 0.44 * smoothstep(0.18, 0.95, wTrail) * (1.0 - 0.52 * wLead));
-                  base = mix(base, uCyan, smoothstep(0.22, 0.96, wLead));
-                  base = mix(base, uGlint, (0.34 + 0.34 * uHover) * pow(wLead, 2.8) + (0.24 + 0.36 * uHover) * fres);
-                  base = mix(base, base * 0.46, uDim);
-
-                  vec3 em = uCyan * ((0.28 + 0.48 * uHover) * wLead * wLead)
-                          + uViolet * ((0.17 + 0.26 * uHover) * wTrail * wTrail)
-                          + mix(uCyan, uGlint, uHover * 0.55) * ((0.26 + 0.44 * uHover) * fres);
-                  em *= (1.0 - 0.72 * uDim);
-
-                  // Hourglass cones: a clear crystal vial with only a faint rim.
-                  // The sand inside is its own body, drawn on its own.
-                  if (uSand > 0.5) {
-                    base = mix(uCore, uGlint, 0.08 + 0.5 * fres);
-                    em = mix(uCyan, uGlint, 0.5) * (0.06 + 0.32 * fres);
-                  }
-
-                  XbSpec res;
-                  res.albedo = base;
-                  res.emissive = em;
-                  return res;
-                }`,
-              )
-              .replace(
-                '#include <color_fragment>',
-                `#include <color_fragment>
-                XbSpec _sp = xbSpectralCascade();
-                diffuseColor.rgb = _sp.albedo;
-                if (uSand > 0.5) diffuseColor.a *= 0.16;`,
-              )
-              .replace(
-                '#include <emissivemap_fragment>',
-                `#include <emissivemap_fragment>
-                XbSpec _spe = xbSpectralCascade();
-                totalEmissiveRadiance += _spe.emissive;`,
-              );
-          };
-          return mat;
-        }
-
-        const hitMat = new THREE.MeshBasicMaterial({ visible: false });
-
-        // Draw order of everything see-through. Solid parts write depth and
-        // come first; glass never writes depth; light comes last.
-        const RO = {
-          rings: 0,
-          glassBack: 1,
-          sand: 2,
-          planetBehind: 3,
-          bead: 4,
-          beadSand: 5,
-          grains: 6,
-          corona: 7,
-          glassFront: 8,
-          planetFront: 9,
-          nova: 10,
-        } as const;
-
-        // The frame: two large rings and two cones. The cone walls lie on the X
-        // line, slope 0.78 / 0.84, from the waist out to the rims of the rings.
-        // The tips are cut back from the waist so the glass bead sits between.
-        const X_SLOPE = 0.78 / 0.84;
-        const RIM_Y = 0.84;
-        const RIM_R = 0.78;
-        const BEAD_R = 0.05;
-        const NECK_Y = 0.078;
-        const NECK_R = NECK_Y * X_SLOPE;
-        const CONE_LEN = RIM_Y - NECK_Y;
-        // The cones live in their own group so the hourglass can turn over
-        // about the waist. The rings and the orbits never move.
-        const sandGroup = new THREE.Group();
-        root.add(sandGroup);
-        const frameParts: { mesh: import('three').Mesh; u: RingUniforms; cone: boolean; dup?: boolean }[] = [];
-        for (const side of [1, -1]) {
-          const ringGeo = new THREE.TorusGeometry(RIM_R, 0.056, 28, 128);
-          ringGeo.rotateX(Math.PI / 2);
-          const ringMesh = new THREE.Mesh(ringGeo, makeRingMaterial(cyanLadderAngleRad(side * RIM_Y)));
-          ringMesh.position.y = side * RIM_Y;
-          root.add(ringMesh);
-          frameParts.push({ mesh: ringMesh, u: ringUniforms[ringUniforms.length - 1], cone: false });
-
-          // Glass is drawn in a fixed order: the far wall first, then the
-          // sand and the sun, then the near wall over them. The walls are
-          // open tubes and never write depth, so one wall cannot cut
-          // another and nothing behind the glass is cut out of view.
-          const coneGeo = new THREE.CylinderGeometry(NECK_R, RIM_R * 0.985, CONE_LEN, 128, 1, true);
-          if (side > 0) coneGeo.rotateX(Math.PI);
-          const coneFront = makeRingMaterial(cyanLadderAngleRad(side * 0.26));
-          const cu = ringUniforms[ringUniforms.length - 1];
-          const coneBack = makeRingMaterial(cyanLadderAngleRad(side * 0.26), cu);
-          coneFront.side = THREE.FrontSide;
-          coneBack.side = THREE.BackSide;
-          coneFront.depthWrite = false;
-          coneBack.depthWrite = false;
-          const coneMesh = new THREE.Mesh(coneGeo, coneFront);
-          const coneBackMesh = new THREE.Mesh(coneGeo, coneBack);
-          coneMesh.renderOrder = RO.glassFront;
-          coneBackMesh.renderOrder = RO.glassBack;
-          coneMesh.position.y = side * (NECK_Y + CONE_LEN / 2);
-          coneBackMesh.position.y = coneMesh.position.y;
-          cu.uSand.value = 1;
-          sandGroup.add(coneBackMesh, coneMesh);
-          frameParts.push({ mesh: coneMesh, u: cu, cone: true });
-          frameParts.push({ mesh: coneBackMesh, u: cu, cone: true, dup: true });
-        }
-
-        // Light that adds onto the scene. The canvas is see-through, so alpha
-        // follows brightness and the page ground stays visible behind it.
-        const GLOW_BLEND = {
-          blending: THREE.CustomBlending,
-          blendEquation: THREE.AddEquation,
-          blendSrc: THREE.OneFactor,
-          blendDst: THREE.OneFactor,
-          blendSrcAlpha: THREE.OneFactor,
-          blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
-          premultipliedAlpha: true,
-        } as const;
-
-        // The waist: an empty glass bead. Each 6.7 s it fills with the sand
-        // falling from the top bulb, holds a moment full, then bursts: the
-        // sand drops on into the bottom bulb and the light leaves the bead.
-        const beadShellMat = new THREE.ShaderMaterial({
-          uniforms: { uAlpha: { value: 1 }, uFull: { value: 0 } },
-          vertexShader: `
-            varying vec3 vN;
-            varying vec3 vV;
-            void main() {
-              vec4 mv = modelViewMatrix * vec4(position, 1.0);
-              vN = normalize(normalMatrix * normal);
-              vV = normalize(-mv.xyz);
-              gl_Position = projectionMatrix * mv;
-            }`,
-          fragmentShader: `
-            uniform float uAlpha;
-            uniform float uFull;
-            varying vec3 vN;
-            varying vec3 vV;
-            void main() {
-              float ndv = clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0);
-              float rim = pow(1.0 - ndv, 2.4);
-              vec3 col = mix(vec3(0.37, 0.83, 0.95), vec3(0.96), rim) * (0.05 + 0.85 * rim);
-              col *= 1.0 + 0.8 * uFull;
-              vec3 o = col * uAlpha;
-              gl_FragColor = vec4(o, clamp(max(o.r, max(o.g, o.b)), 0.0, 1.0));
-            }`,
-          transparent: true,
-          depthWrite: false,
-          ...GLOW_BLEND,
-        });
-        const beadShell = new THREE.Mesh(new THREE.SphereGeometry(BEAD_R, 40, 28), beadShellMat);
-        beadShell.renderOrder = RO.bead;
-        beadShell.layers.enable(GLOW_LAYER);
-        root.add(beadShell);
-
-        const beadSandMat = new THREE.ShaderMaterial({
-          uniforms: { uAlpha: { value: 1 }, uGlow: { value: 0 }, uTime: { value: 0 } },
-          vertexShader: `
-            varying vec3 vN;
-            varying vec3 vV;
-            void main() {
-              vec4 mv = modelViewMatrix * vec4(position, 1.0);
-              vN = normalize(normalMatrix * normal);
-              vV = normalize(-mv.xyz);
-              gl_Position = projectionMatrix * mv;
-            }`,
-          fragmentShader: `
-            uniform float uAlpha;
-            uniform float uGlow;
-            uniform float uTime;
-            varying vec3 vN;
-            varying vec3 vV;
-            float h21(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.743); }
-            void main() {
-              vec3 n = normalize(vN);
-              float ndv = clamp(dot(n, normalize(vV)), 0.0, 1.0);
-              // Swirl: the sand turns inside the bead like a shaken snow globe.
-              float r = length(n.xy);
-              float a = atan(n.y, n.x) + uTime * 2.2 + r * 3.0;
-              float wave = 0.5 + 0.5 * sin(a * 2.0 + r * 5.0 - uTime * 2.0);
-              vec2 g = vec2(a * 4.0, r * 7.0 + uTime * 0.8);
-              float fleck = step(0.86, h21(floor(g))) * (1.0 - r * 0.6);
-              // The sun: a warm limb, a hot centre, and only a trace of the swirl.
-              vec3 core = mix(vec3(0.95, 0.42, 0.12), vec3(1.0, 0.95, 0.82), pow(ndv, 0.55));
-              core *= 0.92 + 0.08 * h21(floor(n.xy * 26.0 + floor(uTime * 3.0)));
-              core = mix(core, vec3(1.0, 0.8, 0.5), wave * 0.09);
-              core += vec3(1.0, 0.95, 0.85) * fleck * 0.11;
-              vec3 o = core * (0.7 + 0.6 * uGlow) * uAlpha;
-              gl_FragColor = vec4(o, clamp(max(o.r, max(o.g, o.b)), 0.0, 1.0));
-            }`,
-          transparent: true,
-          depthWrite: false,
-          ...GLOW_BLEND,
-        });
-        const beadSand = new THREE.Mesh(new THREE.SphereGeometry(BEAD_R * 0.84, 32, 24), beadSandMat);
-        beadSand.renderOrder = RO.beadSand;
-        beadSand.layers.enable(GLOW_LAYER);
-        root.add(beadSand);
-
-        // ---- The sand ----
-        // One body of sand per bulb, kept as upright columns (see
-        // hourglass-sand). Each frame the columns go to the GPU as a small
-        // texture of surface heights, and a ray-marched shader draws the
-        // sand as a solid inside the glass: the surface where the ray meets
-        // it from above, the packed sand where it presses on the glass.
-        const SAND_FILL = 1;
-        const sandSim = new SandGlass(
-          { neckY: NECK_Y, neckR: NECK_R, rimY: RIM_Y, rimR: RIM_R * 0.985 },
-          { cell: 0.0192, xMax: 1.15, zMax: 0.787, repose: THREE.MathUtils.degToRad(34) },
-        );
-        sandSim.fill(0, SAND_FILL);
-        const sandBuf = new Float32Array(sandSim.nx * sandSim.nz * 4);
-        const sandHalf = new Uint16Array(sandBuf.length);
-        const sandTex = new THREE.DataTexture(sandHalf, sandSim.nx, sandSim.nz, THREE.RGBAFormat, THREE.HalfFloatType);
-        sandTex.magFilter = THREE.LinearFilter;
-        sandTex.minFilter = THREE.LinearFilter;
-        sandTex.wrapS = THREE.ClampToEdgeWrapping;
-        sandTex.wrapT = THREE.ClampToEdgeWrapping;
-        // Highest sand in each bulb: above it a ray has nothing to find,
-        // so the march skips straight down to it.
-        const sandTop = [-10, -10];
-        function uploadSand() {
-          sandSim.writeSurfaces(sandBuf);
-          let top0 = -10;
-          let top1 = -10;
-          for (let i = 0; i < sandBuf.length; i += 4) {
-            if (sandBuf[i] > top0) top0 = sandBuf[i];
-            if (sandBuf[i + 1] > top1) top1 = sandBuf[i + 1];
-          }
-          sandTop[0] = top0;
-          sandTop[1] = top1;
-          for (let i = 0; i < sandBuf.length; i++) sandHalf[i] = THREE.DataUtils.toHalfFloat(sandBuf[i]);
-          sandTex.needsUpdate = true;
-        }
-        uploadSand();
-
-        const sandVert = `
-          varying vec3 vW;
-          void main() {
-            vec4 w = modelMatrix * vec4(position, 1.0);
-            vW = w.xyz;
-            gl_Position = projectionMatrix * viewMatrix * w;
-          }`;
-        const sandFrag = `
-          uniform sampler2D uSurf;
-          uniform vec2 uGridMax;
-          uniform mat4 uToGlass;
-          uniform mat3 uGlassRot;
-          uniform mat4 uViewProj;
-          uniform float uSide;
-          uniform float uChan;
-          uniform vec3 uShape;
-          uniform float uSlope;
-          uniform float uTime;
-          uniform float uAlpha;
-          uniform float uSun;
-          uniform vec3 uKeyDir;
-          uniform vec3 uTopDir;
-          uniform float uSteps;
-          uniform float uMinStep;
-          uniform float uMaxStep;
-          uniform float uOct;
-          uniform float uTop;
-          varying vec3 vW;
-
-          vec4 cellAt(vec2 xz) { return texture2D(uSurf, (xz + uGridMax) / (2.0 * uGridMax)); }
-          float surfAt(vec2 xz) { vec4 t = cellAt(xz); return uChan < 0.5 ? t.r : t.g; }
-          float motionAt(vec2 xz) { vec4 t = cellAt(xz); return uChan < 0.5 ? t.b : t.a; }
-          vec3 toGlass(vec3 p) { return (uToGlass * vec4(p, 1.0)).xyz; }
-          bool inBulb(vec3 p) {
-            vec3 q = toGlass(p);
-            float y = q.y * uSide;
-            if (y < uShape.x || y > uShape.z) return false;
-            float r = (uShape.y + (y - uShape.x) * uSlope) * 0.992;
-            return dot(q.xz, q.xz) < r * r;
-          }
-          bool inSand(vec3 p) { return inBulb(p) && p.y < surfAt(p.xz); }
-
-          // Hash without sin(): cheaper, and steady on chips with low-precision sin.
-          float h31(vec3 p) {
-            p = fract(p * 0.1031);
-            p += dot(p, p.zyx + 31.32);
-            return fract((p.x + p.y) * p.z);
-          }
-          float n3(vec3 p) {
-            vec3 i = floor(p);
-            vec3 f = fract(p);
-            vec3 u = f * f * (3.0 - 2.0 * f);
-            return mix(
-              mix(mix(h31(i), h31(i + vec3(1, 0, 0)), u.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), u.x), u.y),
-              mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), u.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), u.x), u.y),
-              u.z);
-          }
-          float fbm3(vec3 p) {
-            float v = 0.0;
-            float a = 0.5;
-            for (int i = 0; i < 4; i++) {
-              if (float(i) >= uOct) break;
-              v += a * n3(p); p = p * 2.03 + 7.1; a *= 0.5;
-            }
-            return v;
-          }
-
-          void main() {
-            vec3 ro = cameraPosition;
-            vec3 rd = normalize(vW - cameraPosition);
-            float t = length(vW - cameraPosition) + 0.0008;
-            vec3 p = ro + rd * t;
-            bool hit = false;
-            bool wall = false;
-            if (inSand(p)) {
-              hit = true;
-              wall = true;
-            } else {
-              // March to the surface. Each step is as long as it can be
-              // without passing over a crest: the height above the sand over
-              // how fast the gap can close (slopes up to 1.5).
-              float closing = max(0.05, -rd.y + 1.5 * length(rd.xz));
-              float jit = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-              float tPrev = t;
-              bool gone = false;
-              for (int i = 0; i < 220; i++) {
-                if (float(i) >= uSteps) break;
-                p = ro + rd * t;
-                if (!inBulb(p)) {
-                  if (i > 2) { gone = true; break; }
-                  tPrev = t;
-                  t += 0.002;
-                  continue;
-                }
-                if (p.y > uTop) {
-                  // Over the highest sand: rising, there is nothing to meet;
-                  // falling, drop straight to that height.
-                  if (rd.y >= -1e-4) break;
-                  tPrev = t;
-                  t += (p.y - uTop) / -rd.y;
-                  continue;
-                }
-                float above = p.y - surfAt(p.xz);
-                if (above < 0.0) { hit = true; break; }
-                tPrev = t;
-                float st = clamp(above / closing, uMinStep, uMaxStep);
-                t += i == 3 ? st * jit : st;
-              }
-              if (hit) {
-                float a = tPrev;
-                float b = t;
-                for (int j = 0; j < 8; j++) {
-                  float m = 0.5 * (a + b);
-                  if (inSand(ro + rd * m)) b = m; else a = m;
-                }
-                t = b;
-                p = ro + rd * t;
-              } else if (gone) {
-                // Left the bulb: find the glass and look for a thin layer of
-                // sand lying on it there.
-                float a = tPrev;
-                float b = t;
-                for (int j = 0; j < 8; j++) {
-                  float m = 0.5 * (a + b);
-                  if (inBulb(ro + rd * m)) a = m; else b = m;
-                }
-                vec3 pe = ro + rd * a;
-                if (pe.y < surfAt(pe.xz)) {
-                  hit = true;
-                  wall = true;
-                  p = pe;
-                }
-              }
-            }
-            if (!hit) discard;
-
-            vec3 n;
-            vec3 q = toGlass(p);
-            if (wall) {
-              // Pressed on the glass: the glass's own outward normal, on the
-              // cone or on the flat end at the rim.
-              float y = q.y * uSide;
-              vec2 rxz = normalize(q.xz + 1e-5);
-              if (y > uShape.z - 0.004) n = normalize(uGlassRot * vec3(0.0, uSide, 0.0));
-              else n = normalize(uGlassRot * vec3(rxz.x, -uSlope * uSide, rxz.y));
-            } else {
-              float e = 0.012;
-              float hx = surfAt(p.xz + vec2(e, 0.0)) - surfAt(p.xz - vec2(e, 0.0));
-              float hz = surfAt(p.xz + vec2(0.0, e)) - surfAt(p.xz - vec2(0.0, e));
-              n = normalize(vec3(-hx, 2.0 * e, -hz));
-            }
-
-            // The sun's matter, turned well down: a warm body with slow
-            // granulation, fine grain, and sparks where the sand is running.
-            float g = fbm3(q * 18.0 + vec3(0.0, uTime * 0.03, 0.0));
-            float grain = h31(floor(q * 240.0));
-            vec3 warm = vec3(0.95, 0.42, 0.12);
-            vec3 hot = vec3(1.0, 0.86, 0.62);
-            vec3 base = mix(warm, hot, 0.2 + 0.55 * g) * (0.82 + 0.3 * grain);
-
-            vec3 toSun = -p;
-            float dSun = length(toSun);
-            float sunLit = max(dot(n, toSun / max(dSun, 1e-4)), 0.0) / (1.0 + 26.0 * dSun * dSun);
-            float key = max(dot(n, uKeyDir), 0.0);
-            float topL = max(dot(n, uTopDir), 0.0);
-            float view = max(dot(n, -rd), 0.0);
-            // Its own faint fire: the sun's granulation, turned well down.
-            // One noise field does both jobs on slower machines.
-            float fire = uOct < 2.5 ? g : fbm3(q * 7.0 + vec3(uTime * 0.05, -uTime * 0.08, 0.0));
-            vec3 ember = mix(warm, hot, fire) * (0.05 + 0.1 * fire * fire);
-            vec3 col = base * base * (0.05 + 0.2 * key + 0.14 * topL)
-                     + base * sunLit * 1.8 * uSun
-                     + base * base * 0.05
-                     + ember;
-            if (wall) {
-              // Deeper under the surface, less light reaches the glass.
-              float depth = surfAt(p.xz) - p.y;
-              col *= mix(1.0, 0.42, smoothstep(0.0, 0.4, depth));
-            }
-            col += hot * pow(1.0 - view, 3.0) * 0.05;
-            // Sparks only where the surface is running.
-            float mo = wall ? 0.0 : motionAt(p.xz);
-            col += hot * step(0.982, h31(floor(q * 190.0) + floor(uTime * 16.0))) * mo * 0.7;
-
-            vec4 clip = uViewProj * vec4(p, 1.0);
-            gl_FragDepth = clamp((clip.z / clip.w) * 0.5 + 0.5, 0.0, 1.0);
-            gl_FragColor = vec4(col, uAlpha);
-            #include <tonemapping_fragment>
-            #include <colorspace_fragment>
-          }`;
-        const sandMats: import('three').ShaderMaterial[] = [];
-        const keyDir = keySilver.position.clone().normalize();
-        const topDir = topStrip.position.clone().normalize();
-        for (const side of [1, -1]) {
-          const mat = new THREE.ShaderMaterial({
-            uniforms: {
-              uSurf: { value: sandTex },
-              uGridMax: { value: new THREE.Vector2(sandSim.xMax, sandSim.zMax) },
-              uToGlass: { value: new THREE.Matrix4() },
-              uGlassRot: { value: new THREE.Matrix3() },
-              uViewProj: { value: new THREE.Matrix4() },
-              uSide: { value: side },
-              uChan: { value: side > 0 ? 0 : 1 },
-              uShape: { value: new THREE.Vector3(NECK_Y, NECK_R, RIM_Y) },
-              uSlope: { value: (RIM_R * 0.985 - NECK_R) / CONE_LEN },
-              uTime: { value: 0 },
-              uAlpha: { value: 1 },
-              uSun: { value: 1 },
-              uKeyDir: { value: keyDir },
-              uTopDir: { value: topDir },
-              uSteps: { value: gfx.sandSteps },
-              uMinStep: { value: gfx.sandMinStep },
-              uMaxStep: { value: gfx.sandMaxStep },
-              uOct: { value: gfx.sandOctaves },
-              uTop: { value: 10 },
-            },
-            vertexShader: sandVert,
-            fragmentShader: sandFrag,
-            transparent: true,
-            depthWrite: true,
-            side: THREE.FrontSide,
-          });
-          const geo = new THREE.CylinderGeometry(NECK_R * 0.992, RIM_R * 0.985 * 0.992, CONE_LEN, 96, 1, false);
-          if (side > 0) geo.rotateX(Math.PI);
-          const mesh = new THREE.Mesh(geo, mat);
-          mesh.position.y = side * (NECK_Y + CONE_LEN / 2);
-          mesh.renderOrder = RO.sand;
-          mesh.frustumCulled = false;
-          sandGroup.add(mesh);
-          sandMats.push(mat);
-        }
-        const glassInv = new THREE.Matrix4();
-        const viewProj = new THREE.Matrix4();
-        function placeSand(fade: number) {
-          sandGroup.updateMatrixWorld();
-          glassInv.copy(sandGroup.matrixWorld).invert();
-          viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-          for (const m of sandMats) {
-            m.uniforms.uTop.value = sandTop[m.uniforms.uChan.value < 0.5 ? 0 : 1] + 0.003;
-            m.uniforms.uToGlass.value.copy(glassInv);
-            m.uniforms.uGlassRot.value.setFromMatrix4(sandGroup.matrixWorld);
-            m.uniforms.uViewProj.value.copy(viewProj);
-            m.uniforms.uTime.value = shaderSec;
-            m.uniforms.uAlpha.value = fade;
-            m.uniforms.uSun.value = 0.8 + 0.5 * lastBeadFill;
-          }
-        }
-
-        // The falling sand: grains leave the upper neck, drop through the
-        // sun, and fall from its lowest point to the sand below.
-        const GRAIN_MAX = 420;
-        const GRAIN_FALL = 11;
-        const grainPos = new Float32Array(GRAIN_MAX * 3);
-        const grainVel = new Float32Array(GRAIN_MAX);
-        const grainSeed = new Float32Array(GRAIN_MAX);
-        const grainLive = new Uint8Array(GRAIN_MAX);
-        const grainGeo = new THREE.BufferGeometry();
-        grainGeo.setAttribute('position', new THREE.BufferAttribute(grainPos, 3));
-        grainGeo.setAttribute('aSeed', new THREE.BufferAttribute(grainSeed, 1));
-        const grainMat = new THREE.ShaderMaterial({
-          uniforms: { uAlpha: { value: 1 }, uScale: { value: 1 } },
-          vertexShader: `
-            attribute float aSeed;
-            uniform float uScale;
-            varying float vSeed;
-            void main() {
-              vSeed = aSeed;
-              vec4 mv = modelViewMatrix * vec4(position, 1.0);
-              gl_Position = projectionMatrix * mv;
-              // uScale = half the drawing height in pixels; size is in world units.
-              gl_PointSize = max(1.5, 0.0055 * (0.7 + 0.6 * aSeed) * projectionMatrix[1][1] * uScale / max(0.1, -mv.z));
-            }`,
-          fragmentShader: `
-            uniform float uAlpha;
-            varying float vSeed;
-            void main() {
-              vec2 d = gl_PointCoord - 0.5;
-              float r = dot(d, d) * 4.0;
-              if (r > 1.0) discard;
-              vec3 c = mix(vec3(1.0, 0.55, 0.2), vec3(1.0, 0.88, 0.66), vSeed);
-              gl_FragColor = vec4(c * (1.0 - r * 0.5), uAlpha * (1.0 - r));
-            }`,
-          transparent: true,
-          depthWrite: false,
-        });
-        const grains = new THREE.Points(grainGeo, grainMat);
-        grains.renderOrder = RO.grains;
-        grains.frustumCulled = false;
-        root.add(grains);
-        let grainDebt = 0;
-        let grainCursor = 0;
-        function spawnGrain(x: number, y: number, vy: number) {
-          for (let tries = 0; tries < GRAIN_MAX; tries++) {
-            const i = grainCursor;
-            grainCursor = (grainCursor + 1) % GRAIN_MAX;
-            if (grainLive[i]) continue;
-            grainLive[i] = 1;
-            grainPos[i * 3] = x + (Math.random() - 0.5) * 0.007;
-            grainPos[i * 3 + 1] = y;
-            grainPos[i * 3 + 2] = (Math.random() - 0.5) * 0.007;
-            grainVel[i] = vy;
-            grainSeed[i] = Math.random();
-            return;
-          }
-        }
-        // flow: share of the full pour rate running now (0..1, more in the intro).
-        function updateGrains(dt: number, flow: number, fade: number) {
-          const from = sandSim.upperBulb();
-          const to = from === 0 ? 1 : 0;
-          const neck = sandSim.neckAt(from);
-          const rate = 520 * Math.min(3, flow);
-          grainDebt += rate * dt;
-          while (grainDebt >= 1) {
-            grainDebt -= 1;
-            // Half start at the upper neck, half at the foot of the sun.
-            if (Math.random() < 0.3) spawnGrain(neck.x, neck.y, -0.15);
-            else spawnGrain(0, -BEAD_R * 0.95, -0.35 - Math.random() * 0.1);
-          }
-          for (let i = 0; i < GRAIN_MAX; i++) {
-            if (!grainLive[i]) {
-              grainPos[i * 3 + 1] = 99;
-              continue;
-            }
-            grainVel[i] -= GRAIN_FALL * dt;
-            const x = grainPos[i * 3];
-            const y = grainPos[i * 3 + 1] + grainVel[i] * dt;
-            grainPos[i * 3 + 1] = y;
-            const inSun = x * x + y * y < BEAD_R * BEAD_R * 0.8 && y > -BEAD_R * 0.9;
-            const floorY = sandSim.surfaceAt(to, x);
-            if (inSun || y < (floorY ?? -RIM_Y) || y < -RIM_Y) {
-              grainLive[i] = 0;
-              grainPos[i * 3 + 1] = 99;
-            }
-          }
-          grainGeo.attributes.position.needsUpdate = true;
-          grainGeo.attributes.aSeed.needsUpdate = true;
-          grainMat.uniforms.uAlpha.value = fade;
-          grainMat.uniforms.uScale.value = renderer.getPixelRatio() * viewH * 0.5;
-        }
-
-
-        // The burst. One camera-facing sheet in front of everything: a short
-        // white flash with four diffraction spikes, then a nebula shell that
-        // rushes out past the edges of the screen and thins as it goes.
-        const NOVA_MS = 2700;
-        const novaMat = new THREE.ShaderMaterial({
-          uniforms: {
-            uK: { value: 1 },
-            uFlash: { value: 0 },
-            uSeed: { value: 0 },
-            uAlpha: { value: 0 },
-            uAspect: { value: 1 },
-          },
-          vertexShader: `
-            varying vec2 vUv;
-            void main() {
-              vUv = uv;
-              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-            }`,
-          fragmentShader: `
-            uniform float uK;
-            uniform float uFlash;
-            uniform float uSeed;
-            uniform float uAlpha;
-            uniform float uAspect;
-            varying vec2 vUv;
-            float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-            float noise(vec2 p) {
-              vec2 i = floor(p);
-              vec2 f = fract(p);
-              vec2 u = f * f * (3.0 - 2.0 * f);
-              return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-                         mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-            }
-            float fbm(vec2 p) {
-              float v = 0.0;
-              float a = 0.5;
-              for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + 11.7; a *= 0.5; }
-              return v;
-            }
-            void main() {
-              vec2 p = (vUv - 0.5) * 2.0;
-              float r = length(p);
-              vec2 dir = p / max(r, 1e-4);
-              float k = uK;
-              float ease = 1.0 - pow(1.0 - k, 3.0);
-              float R = 0.02 + 1.05 * ease;
-              vec2 q = dir * (1.4 + r * 2.2) + vec2(uSeed);
-              float n = fbm(q + vec2(fbm(q * 1.7 + 3.1), fbm(q * 1.3 - 5.7)) * 1.4 - k * 0.8);
-              float width = 0.03 + 0.34 * ease;
-              float shell = exp(-pow((r - R) / width, 2.0));
-              float inner = (1.0 - smoothstep(0.0, R + 0.001, r)) * smoothstep(0.0, 0.3, k);
-              float fade = pow(1.0 - k, 1.7);
-              float neb = (shell * (0.35 + 1.1 * n * n) + inner * n * 0.55) * fade;
-              vec3 cyan = vec3(0.37, 0.83, 0.95);
-              vec3 violet = vec3(0.55, 0.49, 0.96);
-              vec3 ember = vec3(1.0, 0.31, 0.18);
-              float t = smoothstep(0.0, 1.0, r / (R + 0.001));
-              vec3 col = mix(violet, cyan, t);
-              col = mix(col, vec3(1.0), shell * (1.0 - ease) * 0.7);
-              col = mix(col, ember, 0.16 * smoothstep(0.55, 0.9, n) * shell);
-              vec3 c = col * neb * 0.5;
-              float core = exp(-r * r / 0.0004) * 2.6 + exp(-r * r / 0.006) * 0.9 + exp(-r * r / 0.06) * 0.25;
-              float spikes = exp(-abs(p.y) * 260.0) * exp(-abs(p.x) * 4.0) + exp(-abs(p.x) * 260.0) * exp(-abs(p.y) * 4.0);
-              c += mix(vec3(1.0), cyan, 0.25) * (core + spikes * 0.9) * uFlash;
-              vec3 o = c * uAlpha;
-              gl_FragColor = vec4(o, clamp(max(o.r, max(o.g, o.b)), 0.0, 1.0));
-            }`,
-          transparent: true,
-          depthWrite: false,
-          ...GLOW_BLEND,
-        });
-        const nova = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), novaMat);
-        nova.renderOrder = RO.nova;
-        nova.frustumCulled = false;
-        nova.visible = false;
-        nova.layers.enable(GLOW_LAYER);
-        scene.add(nova);
-
-        const novaAt = new THREE.Vector3();
-        function placeNova() {
-          // Face the eye, centre on the bead (the hourglass may have slid
-          // aside for the menu), and cover more than the whole view.
-          novaAt.set(0, 0, 0).applyMatrix4(root.matrixWorld);
-          nova.position.copy(novaAt);
-          nova.quaternion.copy(camera.quaternion);
-          const d = camera.position.distanceTo(novaAt);
-          const h = 2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-          const size = 1.15 * h * Math.max(1, camera.aspect) * 1.25;
-          nova.scale.set(size, size, 1);
-        }
-
-        // The orbs. Each is a white core inside a glow in its section colour,
-        // riding a tilted orbit about the waist. The tilt opens the orbits a
-        // little toward the camera, like the plane of an orrery.
-        const ORBIT_TILT = THREE.MathUtils.degToRad(11);
-        const orbitGroup = new THREE.Group();
-        orbitGroup.rotation.x = ORBIT_TILT;
-        root.add(orbitGroup);
-
-        interface Orb {
-          meta: RingMeta;
-          pivot: import('three').Group;
-          core: import('three').Mesh;
-          glow: import('three').Mesh;
-          glowMat: import('three').ShaderMaterial;
-          track: import('three').LineLoop;
-          trackMat: import('three').LineBasicMaterial;
-          hit: import('three').Mesh;
-          hot: number;
-          prev: [number, number, number] | null;
-        }
-        const ORB_R = 0.011;
-        // Planets get the sun's treatment in their own colour: a lit sphere
-        // with banded weather turning on it, a thin atmosphere at the limb
-        // and a soft corona of slow rays. The side facing the sun is lit, so
-        // each planet shows its phase as it goes round.
-        const PLANET_SPAN = 14; // sheet width in planet radii
-        const planetVert = `
-          varying vec2 vUv;
-          void main() {
-            vUv = uv;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }`;
-        const planetFrag = `
-          uniform float uTime;
-          uniform float uAlpha;
-          uniform float uHot;
-          uniform float uSeed;
-          uniform float uDisc;
-          uniform vec3 uColor;
-          uniform vec3 uSun;
-          varying vec2 vUv;
-          float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-          float noise(vec2 p) {
-            vec2 i = floor(p);
-            vec2 f = fract(p);
-            vec2 u = f * f * (3.0 - 2.0 * f);
-            return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-                       mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-          }
-          float fbm(vec2 p) {
-            float v = 0.0;
-            float a = 0.5;
-            for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.07 + 7.3; a *= 0.5; }
-            return v;
-          }
-          void main() {
-            vec2 p = (vUv - 0.5) * 2.0;
-            float r = length(p);
-            vec3 L = normalize(uSun);
-            vec3 col = vec3(0.0);
-            float a = 0.0;
-            // Body.
-            if (r < uDisc) {
-              vec2 q = p / uDisc;
-              vec3 n = vec3(q, sqrt(max(0.0, 1.0 - dot(q, q))));
-              float lon = atan(n.x, n.z) + uTime * 0.35 + uSeed;
-              float bands = fbm(vec2(lon * 1.3, n.y * 5.5 + uSeed) + vec2(0.0, fbm(vec2(n.y * 9.0, lon) * 1.5) * 0.8));
-              vec3 surf = mix(uColor * 0.55, mix(uColor, vec3(1.0), 0.45), bands);
-              float lit = max(dot(n, L), 0.0);
-              float limb = pow(n.z, 0.45);
-              vec3 body = surf * (0.18 + 1.05 * lit) * limb;
-              body += vec3(1.0) * pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 24.0) * 0.35;
-              float edge = smoothstep(uDisc, uDisc * 0.9, r);
-              col = body * edge;
-              a = edge;
-            }
-            // Atmosphere and corona.
-            float d = max(r - uDisc, 0.0);
-            vec2 ring = p / max(r, 1e-4);
-            float rays = 0.55 + 0.45 * fbm(ring * 2.4 + vec2(uSeed, d * 7.0 - uTime * 0.3));
-            float rim = exp(-d / 0.035) * (0.5 + 0.5 * max(dot(vec3(ring, 0.0), L), 0.0));
-            float halo = exp(-d / (0.11 + 0.08 * uHot)) * rays;
-            float outer = exp(-d / (0.3 + 0.15 * uHot)) * 0.18;
-            vec3 glow = mix(uColor, vec3(1.0), 0.35) * (rim * 0.9 + halo * 0.6 + outer) * (0.8 + 0.3 * uHot);
-            col += glow * (1.0 - smoothstep(0.7, 1.0, r));
-            col *= uAlpha;
-            a = max(a, clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0)) * uAlpha;
-            gl_FragColor = vec4(col, a);
-          }`;
-        const planetSheet = new THREE.PlaneGeometry(1, 1);
-        const camQ = new THREE.Quaternion();
-        const sunCam = new THREE.Vector3();
-        const orbCam = new THREE.Vector3();
-        const orbs: Orb[] = ringMetas.map((meta) => {
-          const col = new THREE.Color(meta.color);
-          const pivot = new THREE.Group();
-          orbitGroup.add(pivot);
-          const core = new THREE.Mesh(
-            new THREE.SphereGeometry(ORB_R, 20, 14),
-            new THREE.MeshBasicMaterial({ color: col.clone().lerp(new THREE.Color('#ffffff'), 0.3), transparent: true, toneMapped: false }),
-          );
-          pivot.add(core);
-          core.visible = false;
-          const glowMat = new THREE.ShaderMaterial({
-            uniforms: {
-              uTime: { value: 0 },
-              uAlpha: { value: 1 },
-              uHot: { value: 0 },
-              uSeed: { value: meta.idx * 3.7 },
-              uDisc: { value: 2 / PLANET_SPAN },
-              uColor: { value: col.clone() },
-              uSun: { value: new THREE.Vector3(0, 0, 1) },
-            },
-            vertexShader: planetVert,
-            fragmentShader: planetFrag,
-            transparent: true,
-            depthWrite: false,
-            ...GLOW_BLEND,
-          });
-          const glow = new THREE.Mesh(planetSheet, glowMat);
-          glow.scale.setScalar(ORB_R * PLANET_SPAN);
-          glow.renderOrder = RO.planetFront;
-          glow.frustumCulled = false;
-          glow.layers.enable(GLOW_LAYER);
-          pivot.add(glow);
-          const pts: import('three').Vector3[] = [];
-          for (let i = 0; i < 160; i++) {
-            const a = (i / 160) * Math.PI * 2;
-            pts.push(new THREE.Vector3(Math.cos(a) * meta.r, 0, Math.sin(a) * meta.r));
-          }
-          const trackMat = new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.1, depthWrite: false, ...GLOW_BLEND });
-          const track = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), trackMat);
-          orbitGroup.add(track);
-          const hit = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), hitMat);
-          hit.userData.ringIdx = meta.idx;
-          pivot.add(hit);
-          hitMeshes.push(hit);
-          return { meta, pivot, core, glow, glowMat, track, trackMat, hit, hot: 0, prev: null };
-        });
-        // The bead is the sun: tapping it opens the menu.
-        const beadHit = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), hitMat);
-        beadHit.userData.ringIdx = -2;
-        root.add(beadHit);
-        hitMeshes.unshift(beadHit);
-        // The sun's corona: a camera-facing sheet around the bead. Rays of
-        // slow turbulent light leave the limb, a tight bloom hugs it, and
-        // both swell as the bead fills.
-        const CORONA_HALF = BEAD_R * 6;
-        const coronaMat = new THREE.ShaderMaterial({
-          uniforms: {
-            uTime: { value: 0 },
-            uFill: { value: 0 },
-            uGlow: { value: 0 },
-            uAlpha: { value: 1 },
-            uDisc: { value: 0.168 },
-          },
-          vertexShader: `
-            varying vec2 vUv;
-            void main() {
-              vUv = uv;
-              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-            }`,
-          fragmentShader: `
-            uniform float uTime;
-            uniform float uFill;
-            uniform float uGlow;
-            uniform float uAlpha;
-            uniform float uDisc;
-            varying vec2 vUv;
-            float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-            float noise(vec2 p) {
-              vec2 i = floor(p);
-              vec2 f = fract(p);
-              vec2 u = f * f * (3.0 - 2.0 * f);
-              return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-                         mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-            }
-            float fbm(vec2 p) {
-              float v = 0.0;
-              float a = 0.5;
-              for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.07 + 7.3; a *= 0.5; }
-              return v;
-            }
-            void main() {
-              vec2 p = (vUv - 0.5) * 2.0;
-              float r = length(p);
-              float ang = atan(p.y, p.x);
-              // Seamless angle: sample noise on a circle.
-              vec2 ring = vec2(cos(ang), sin(ang));
-              float d = max(r - uDisc, 0.0);
-              float n1 = fbm(ring * 2.2 + vec2(0.0, d * 5.0 - uTime * 0.22));
-              float n2 = fbm(ring * 5.5 + vec2(3.1, d * 9.0 - uTime * 0.41));
-              float rays = 0.45 + 0.55 * n1 + 0.3 * n2 * n2;
-              float reach = 0.35 + 0.45 * uFill + 0.25 * uGlow;
-              float halo = exp(-d / (0.2 * reach)) * rays;
-              float bloom = exp(-d / 0.05);
-              float outer = exp(-d / (0.45 * reach)) * 0.22;
-              vec3 hot = vec3(1.0, 0.9, 0.7);
-              vec3 warm = vec3(1.0, 0.5, 0.16);
-              vec3 col = mix(warm, hot, exp(-d / 0.08));
-              float inside = 1.0 - smoothstep(uDisc * 0.92, uDisc, r);
-              vec3 c = col * (halo * 0.95 + bloom * 1.1 + outer) * (1.0 - 0.75 * inside);
-              c *= (1.0 - smoothstep(0.62, 1.0, r)) * uAlpha * (0.45 + 0.75 * uFill + 0.4 * uGlow);
-              gl_FragColor = vec4(c, clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0));
-            }`,
-          transparent: true,
-          depthWrite: false,
-          ...GLOW_BLEND,
-        });
-        const corona = new THREE.Mesh(new THREE.PlaneGeometry(CORONA_HALF * 2, CORONA_HALF * 2), coronaMat);
-        corona.renderOrder = RO.corona;
-        corona.frustumCulled = false;
-        corona.layers.enable(GLOW_LAYER);
-        root.add(corona);
-
-        // Hourglass clock. One pour is 18 pulses of 6.7 s = 120.6 s,
-        // then the glass turns over in 1.8 s and pours again. Within each
-        // pulse the bead fills, holds full, then bursts at the next mark.
-        // The top bulb drains evenly; the bottom bulb takes each bead whole.
-        // Golden timing. The sun bursts every 6.7 s. A pour is 18 bursts:
-        // 18 is the Lucas number L6, the whole number nearest phi^6 (17.944),
-        // so pour / burst = 18 is phi^6 to within 0.3% and a pour still ends
-        // exactly on a burst. Pour = 120.6 s. The opening pour is the burst
-        // divided by phi^2: 6.7 / 2.618 = 2.56 s.
-        const PHI = (1 + Math.sqrt(5)) / 2;
-        const PULSE_MS = 6700;
-        const POURS = 18;
-        const POUR_MS = PULSE_MS * POURS;
-        const FLIP_MS = 1800;
-        const FILL_FROM = 0.04;
-        let pourStart = performance.now();
-        let flipStart = -1;
-        // Hand turn of the glass: drag or flick it, a spring brings it upright.
-        const spin = {
-          active: false,
-          theta: 0,
-          omega: 0,
-          target: 0,
-          lastA: 0,
-          lastT: 0,
-          lastFlip: -1e9,
-        };
-        // One pointer at a time, in one of four states.
-        //   idle:  nothing pressed; a mouse only hovers.
-        //   press: down on the glass and not yet moved 6 px. Lifting is a tap.
-        //   turn:  the glass follows the pointer; lifting lets it go at its speed.
-        //   tap:   down anywhere else; lifting picks what lies under it.
-        type GestureMode = 'idle' | 'press' | 'turn' | 'tap';
-        const gesture = { mode: 'idle' as GestureMode, pid: -1, sx: 0, sy: 0, turned: false };
-        let novaStart = -1;
-        let lastBurstIdx = 0;
-
-        // First visit in a session: the sand runs fast, fills the bead in
-        // under two seconds, and the bead bursts. The orbs come out of that
-        // burst. Later visits start with the orbs already turning.
-        const INTRO_MS = Math.round(PULSE_MS / (PHI * PHI));
-        const BORN_MS = 1500;
-        const BANG_KEY = 'xb-bang-seen';
-        let seen = false;
-        try {
-          seen = sessionStorage.getItem(BANG_KEY) === '1';
-        } catch {
-          /* storage off */
-        }
-        let introStart = !reducedMotion && !seen ? performance.now() : -1;
-        let bornAt = introStart >= 0 ? -1 : performance.now() - BORN_MS;
-
-        function easeInOutCubic(t: number) {
-          const x = Math.max(0, Math.min(1, t));
-          return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-        }
-        const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
-
-        let lastBeadFill = 0;
-        let sunHot = 0;
-        function setBead(fill: number, glowIn: number, fade: number) {
-          const f = clamp01(fill);
-          lastBeadFill = f;
-          const glow = Math.min(1, glowIn + sunHot * 0.35);
-          beadSand.visible = f > 0.002;
-          beadSand.scale.setScalar(Math.max(0.001, Math.cbrt(f)));
-          beadSandMat.uniforms.uAlpha.value = fade;
-          beadSandMat.uniforms.uGlow.value = glow;
-          beadShellMat.uniforms.uAlpha.value = fade;
-          beadShellMat.uniforms.uFull.value = f;
-          corona.quaternion.copy(camera.quaternion);
-          coronaMat.uniforms.uFill.value = f;
-          coronaMat.uniforms.uGlow.value = glow;
-          coronaMat.uniforms.uAlpha.value = fade;
-          coronaMat.uniforms.uTime.value = shaderSec;
-          coronaMat.uniforms.uDisc.value = (BEAD_R * 0.84 * Math.cbrt(f)) / CORONA_HALF;
-        }
-
-        function updateNova(now: number, fade: number) {
-          if (novaStart < 0) {
-            nova.visible = false;
-            return;
-          }
-          const ms = now - novaStart;
-          const k = ms / NOVA_MS;
-          if (k >= 1) {
-            nova.visible = false;
-            novaStart = -1;
-            return;
-          }
-          placeNova();
-          nova.visible = true;
-          novaMat.uniforms.uK.value = k;
-          novaMat.uniforms.uFlash.value = Math.min(1, ms / 35) * Math.exp(-Math.max(0, ms - 35) / 120);
-          novaMat.uniforms.uAlpha.value = fade;
-        }
-
-        // ---- Running the sand ----
-        // Upright, the pour runs on the clock: the share of the sand that has
-        // gone down is the share of the pour time gone by, so a pour still
-        // ends on a burst. While the glass turns, the sand runs by itself:
-        // only while it covers the upper neck, and slower as the glass leans.
-        const sandTotal = () => sandSim.mass[0] + sandSim.mass[1];
-        let flowNow = 0;
-        function pourByClock(share: number) {
-          const want = sandTotal() * clamp01(share) - sandSim.mass[1];
-          flowNow = sandSim.mass[0] > 0 ? 1 : 0;
-          if (want > 0) sandSim.pour(0, want);
-        }
-        function pourByHand(dt: number) {
-          const from = sandSim.upperBulb();
-          const lean = Math.abs(Math.cos(sandSim.phi));
-          const k = clamp01((lean - 0.5) / 0.4);
-          if (k <= 0 || sandSim.mass[from] <= 0 || !sandSim.neckCovered(from)) {
-            flowNow = 0;
-            return;
-          }
-          const rate = (sandTotal() / (POUR_MS / 1000)) * k * k * (3 - 2 * k);
-          sandSim.pour(from, rate * dt);
-          flowNow = k;
-        }
-        // After a turn the glass is upright again: carry on the clock from
-        // however much sand is already down.
-        function resumeClock(now: number) {
-          const share = sandTotal() > 0 ? sandSim.mass[1] / sandTotal() : 0;
-          pourStart = now - share * POUR_MS;
-          lastBurstIdx = Math.min(POURS, Math.floor((share * POUR_MS) / PULSE_MS));
-        }
-        // Put the glass at an angle and let the sand follow it.
-        function tipGlass(phi: number) {
-          sandGroup.rotation.z = phi;
-          sandSim.turnTo(phi);
-        }
-        // Upright after a number of half turns: the glass looks the same, so
-        // take the angle back to zero and let the bulbs trade names.
-        function settleUpright(turns: number) {
-          sandSim.turnTo(turns * Math.PI);
-          sandSim.rebase(turns);
-          sandGroup.rotation.z = 0;
-        }
-        if (reducedMotion) {
-          // Still frame: half poured and settled.
-          sandSim.pour(0, sandTotal() * 0.5);
-          for (let i = 0; i < 120; i++) sandSim.slide(6, 1);
-          uploadSand();
-        }
-
-        let shaderSec = performance.now() / 1000;
-        let slidePasses = 6;
-        let sandFresh = 90;
-        function updateHourglass(now: number, fade: number, dt: number) {
-          if (reducedMotion) {
-            // Still frame: half poured, the bead half full, no burst, no turn.
-            setBead(0.5, 0.2, fade);
-            nova.visible = false;
-            updateGrains(dt, 0, fade);
-            return;
-          }
-          const moving = runHourglass(now, fade, dt);
-          // The slide gets a few milliseconds a frame. A slow device runs
-          // fewer passes and the sand settles a little later.
-          const t0 = performance.now();
-          const slid = sandSim.slide(slidePasses, 1);
-          const spent = performance.now() - t0;
-          if (spent > 5 && slidePasses > 2) slidePasses--;
-          else if (spent < 2.5 && slidePasses < 6) slidePasses++;
-          // Sand at rest needs no new picture once its shimmer has died away.
-          if (moving || slid || flowNow > 0) sandFresh = 90;
-          if (sandFresh > 0) {
-            sandFresh--;
-            uploadSand();
-          }
-          updateGrains(dt, flowNow, fade);
-        }
-
-        function runHourglass(now: number, fade: number, dt: number) {
-          if (!prefs.movement && !spin.active) {
-            // Held still: every clock waits, so the sand, the bead and the
-            // turn pick up where they stopped. A hand can still turn the glass.
-            const ms = dt * 1000;
-            pourStart += ms;
-            if (introStart >= 0) introStart += ms;
-            if (flipStart >= 0) flipStart += ms;
-            if (novaStart >= 0) novaStart += ms;
-            if (bornAt >= 0) bornAt += ms;
-            setBead(lastBeadFill, 0.2, fade);
-            updateNova(now, fade);
-            flowNow = 0;
-            return false;
-          }
-          if (introStart >= 0) {
-            const f = (now - introStart) / INTRO_MS;
-            if (f < 1) {
-              // The whole top bulb runs through the bead into the bottom one.
-              pourByClock(easeInOutCubic(f));
-              flowNow = 2.5;
-              setBead(Math.min(1, f * 5), 0.25 + 0.6 * f * f, fade);
-              beadSandMat.uniforms.uTime.value = shaderSec;
-              updateNova(now, fade);
-              return false;
-            }
-            // The big bang, then the glass turns over and the clock starts.
-            pourByClock(1);
-            introStart = -1;
-            bornAt = now;
-            if (prefs.burst) novaStart = now;
-            novaMat.uniforms.uSeed.value = Math.random() * 40;
-            logBurst();
-            flipStart = now;
-            pourStart = now;
-            lastBurstIdx = 0;
-            try {
-              sessionStorage.setItem(BANG_KEY, '1');
-            } catch {
-              /* storage off */
-            }
-          }
-
-          if (spin.active) {
-            // Turned by hand: the sand goes where the glass and gravity take it.
-            tipGlass(spin.theta);
-            pourByHand(dt);
-            setBead(lastBeadFill * Math.exp(-dt * 3), 0.25, fade);
-            updateNova(now, fade);
-            return true;
-          }
-
-          if (flipStart >= 0) {
-            const f = (now - flipStart) / FLIP_MS;
-            if (f >= 1) {
-              // Turned over: the full bulb is on top again.
-              settleUpright(1);
-              flipStart = -1;
-              resumeClock(now);
-            } else {
-              tipGlass(Math.PI * easeInOutCubic(f));
-              pourByHand(dt);
-              setBead(0, 0, fade);
-              updateNova(now, fade);
-              return true;
-            }
-          }
-
-          const elapsed = now - pourStart;
-          const n = Math.min(POURS, Math.floor(elapsed / PULSE_MS));
-          const since = elapsed - n * PULSE_MS;
-          const phase = since / PULSE_MS;
-
-          // A new mark: the full bead bursts.
-          if (n > lastBurstIdx) {
-            lastBurstIdx = n;
-            if (prefs.burst) novaStart = now - Math.min(since, 200);
-            novaMat.uniforms.uSeed.value = Math.random() * 40;
-            logBurst();
-          }
-
-          pourByClock(elapsed / POUR_MS);
-
-          if (n >= POURS) {
-            flowNow = 0;
-            setBead(0, 0, fade);
-            updateNova(now, fade);
-            // With the auto turn off the sand stays down until a hand turns it.
-            if (prefs.autoTurn && since > (now - spin.lastFlip < 6000 ? 2600 : 900)) flipStart = now;
-            return false;
-          }
-
-          // Bead: empties in a blink after each burst, then fills steadily and
-          // bursts the instant it is full. No hold. The thread above never stops.
-          const emptying = n >= 1 ? 1 - clamp01(since / 120) : 0;
-          const filling = clamp01((phase - FILL_FROM) / (1 - FILL_FROM));
-          const fill = Math.max(emptying, filling);
-          setBead(fill, Math.min(1, emptying + filling * filling * 0.6), fade);
-          beadSandMat.uniforms.uTime.value = shaderSec;
-          updateNova(now, fade);
-          return false;
-        }
-
-        // Full-page framing: dynamically fill ~88% viewport height (and fit cleanly on portrait mobile)
-        const BASE_ELEV = THREE.MathUtils.degToRad(9);
-        const LENS_ELEV = THREE.MathUtils.degToRad(89.2);
-        let baseCamDist = 5.28;
-        let viewW = 1;
-        let viewH = 1;
-
-        function resize() {
-          if (!stageEl) return;
-          const w = Math.max(stageEl.clientWidth, 1);
-          const h = Math.max(stageEl.clientHeight, 1);
-          camera.aspect = w / h;
-          viewW = w;
-          viewH = h;
-          if (camera.view?.enabled) camera.setViewOffset(w, h, camera.view.offsetX, 0, w, h);
-          camera.updateProjectionMatrix();
-          renderer.setPixelRatio(pixelRatioFor(gfx, w, h));
-          renderer.setSize(w, h, false);
-          glowPass.setSize(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
-
-          const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
-          const distForHeight = 1.08 / (0.815 * tanHalfFov);
-          const distForWidth = 0.85 / (0.82 * tanHalfFov * Math.max(camera.aspect, 0.35));
-          baseCamDist = Math.max(distForHeight, distForWidth);
-        }
-        resize();
-        const ro = new ResizeObserver(resize);
-        ro.observe(stageEl);
-
-        // Native cursor Raycaster on canvas (ZERO cursor hijacking)
-        const raycaster = new THREE.Raycaster();
-        const ndc = new THREE.Vector2();
-
-        function pickRingAt(clientX: number, clientY: number): number {
-          const rect = canvas!.getBoundingClientRect();
-          ndc.x = ((clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
-          ndc.y = -((clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1;
-          raycaster.setFromCamera(ndc, camera);
-          const hits = raycaster.intersectObjects(hitMeshes, false);
-          // The bead wins over an orb passing in front of it.
-          if (hits.some((h) => h.object.userData.ringIdx === -2)) return -2;
-          return hits.length > 0 ? (hits[0].object.userData.ringIdx as number) : -1;
-        }
-
-        // Hover: the orb under the cursor slows and carries a small tag.
-        // Picked on every move and a few times a second while the cursor
-        // rests, so an orb drifting under a still cursor lights too.
-        const mouse = { x: 0, y: 0, in: false };
-        let sunHover = false;
-        function hoverAt(x: number, y: number) {
-          if (activeRingIdx !== -1 || isTransitioning) {
-            canvas!.style.cursor = 'default';
-            sunHover = false;
-            return;
-          }
-          let idx = pickRingAt(x, y);
-          // Stay on the hovered orb while the cursor is near it.
-          if (idx === -1 && hoveredIdx >= 0 && orbScr[hoveredIdx]) {
-            const rect = canvas!.getBoundingClientRect();
-            const o = orbScr[hoveredIdx];
-            if (Math.hypot(x - rect.left - o.x, y - rect.top - o.y) < 38) idx = hoveredIdx;
-          }
-          sunHover = idx === -2 && !menuOpen;
-          if (idx === -2) {
-            canvas!.style.cursor = 'pointer';
-            if (hoveredIdx >= 0) scheduleHoverClear();
-          } else if (idx >= 0) {
-            canvas!.style.cursor = 'pointer';
-            setHoverIdx(idx);
-          } else {
-            canvas!.style.cursor = !menuOpen && onGlass(x, y) ? 'grab' : 'default';
-            if (hoveredIdx >= 0) scheduleHoverClear();
-          }
-        }
-
-        canvas.addEventListener('pointermove', (e) => {
-          if (e.pointerId === gesture.pid && (gesture.mode === 'press' || gesture.mode === 'turn')) {
-            dragMove(e);
-            return;
-          }
-          if (e.pointerType === 'touch') return;
-          mouse.x = e.clientX;
-          mouse.y = e.clientY;
-          mouse.in = true;
-          hoverAt(e.clientX, e.clientY);
-        });
-
-        canvas.addEventListener('pointerleave', () => {
-          mouse.in = false;
-          sunHover = false;
-          canvas.style.cursor = 'default';
-          if (activeRingIdx === -1 && hoveredIdx >= 0) scheduleHoverClear();
-        });
-
-        // A tap (a press that lifted without turning the glass):
-        // - mouse on an orb: open its page
-        // - finger on an orb: first tap lights it and shows its tag, second opens it
-        // - on empty space: close the menu, or clear the lit orb
-        // - on the sun: nothing here; the click that follows opens the menu
-        function tapAt(e: PointerEvent) {
-          if (activeRingIdx !== -1 || isTransitioning) return;
-          const idx = pickRingAt(e.clientX, e.clientY);
-
-          // The bead opens the menu on click, below, so the same tap cannot
-          // land on a menu item that appears under the finger.
-          if (idx === -2) return;
-          if (idx === -1 && menuOpen) {
-            setMenu(false);
-            touchSelectedIdx = -1;
-            hoveredIdx = -1;
-            tagTouch = false;
-            return;
-          }
-
-          if (e.pointerType === 'touch') {
-            if (idx >= 0) {
-              if (touchSelectedIdx === idx) {
-                const meta = ringMetas[idx];
-                if (meta) {
-                  updateLensOrigin(meta);
-                  showLensPane(meta.id, true, false);
-                }
-              } else {
-                touchSelectedIdx = idx;
-                hoveredIdx = -1;
-                playKey();
-                tagTouch = true;
-              }
-            } else {
-              touchSelectedIdx = -1;
-              hoveredIdx = -1;
-              tagTouch = false;
-            }
-            return;
-          }
-
-          if (idx >= 0) {
-            const meta = ringMetas[idx];
-            if (meta) {
-              updateLensOrigin(meta);
-              showLensPane(meta.id, true, false);
-            }
-          }
-        }
-
-        canvas.addEventListener('click', (e) => {
-          if (gesture.turned || activeRingIdx !== -1 || isTransitioning) return;
-          if (pickRingAt(e.clientX, e.clientY) !== -2) return;
-          setMenu(!menuOpen);
-          playKey();
-        });
-
-        // ---- Turn the glass by hand ----
-        // The glass on screen: from the waist out to the rims, wider toward
-        // the rims like the cones.
-        const sTopRim = { x: 0, y: 0 };
-        function onGlass(x: number, y: number) {
-          const rect = canvas!.getBoundingClientRect();
-          const dx = x - rect.left - sWaist.x;
-          const dy = y - rect.top - sWaist.y;
-          const H = Math.max(8, Math.abs(sTopRim.y - sWaist.y));
-          if (Math.abs(dy) > H + 14) return false;
-          const half = Math.abs(sB.x - sWaist.x);
-          return Math.abs(dx) <= half * (0.12 + 0.88 * Math.min(1, Math.abs(dy) / H)) + 22;
-        }
-        function angleAt(x: number, y: number) {
-          const rect = canvas!.getBoundingClientRect();
-          return Math.atan2(-(y - rect.top - sWaist.y), x - rect.left - sWaist.x);
-        }
-
-        canvas.addEventListener('pointerdown', (e) => {
-          // A second finger while the glass is held is ignored. A tap needs no
-          // capture, so its lift can land off the canvas; a new press simply
-          // starts over.
-          if ((gesture.mode === 'press' || gesture.mode === 'turn') && e.pointerId !== gesture.pid) return;
-          gesture.turned = false;
-          if (activeRingIdx !== -1 || isTransitioning) return;
-          gesture.pid = e.pointerId;
-          gesture.sx = e.clientX;
-          gesture.sy = e.clientY;
-          const canTurn =
-            !menuOpen &&
-            !reducedMotion &&
-            introStart < 0 &&
-            flipStart < 0 &&
-            pickRingAt(e.clientX, e.clientY) === -1 &&
-            onGlass(e.clientX, e.clientY);
-          gesture.mode = canTurn ? 'press' : 'tap';
-          if (!canTurn) return;
-          spin.lastA = angleAt(e.clientX, e.clientY);
-          spin.lastT = performance.now();
-          try {
-            canvas.setPointerCapture(e.pointerId);
-          } catch {
-            /* capture refused */
-          }
-        });
-
-        function dragMove(e: PointerEvent) {
-          const now = performance.now();
-          if (gesture.mode === 'press') {
-            if (Math.hypot(e.clientX - gesture.sx, e.clientY - gesture.sy) < 6) return;
-            gesture.mode = 'turn';
-            if (!spin.active) {
-              spin.active = true;
-              spin.theta = 0;
-            }
-            canvas!.style.cursor = 'grabbing';
-            hoveredIdx = -1;
-            touchSelectedIdx = -1;
-            sunHover = false;
-          }
-          const a = angleAt(e.clientX, e.clientY);
-          let da = a - spin.lastA;
-          if (da > Math.PI) da -= Math.PI * 2;
-          if (da < -Math.PI) da += Math.PI * 2;
-          const rect = canvas!.getBoundingClientRect();
-          const rad = Math.hypot(e.clientX - rect.left - sWaist.x, e.clientY - rect.top - sWaist.y);
-          if (rad < 24) da = 0;
-          spin.lastA = a;
-          const dts = Math.max(0.008, (now - spin.lastT) / 1000);
-          spin.lastT = now;
-          spin.theta += da;
-          spin.omega = spin.omega * 0.6 + (da / dts) * 0.4;
-        }
-
-        function pointerEnd(e: PointerEvent) {
-          if (e.pointerId !== gesture.pid) return;
-          const mode = gesture.mode;
-          gesture.mode = 'idle';
-          gesture.pid = -1;
-          try {
-            canvas!.releasePointerCapture(e.pointerId);
-          } catch {
-            /* already released */
-          }
-          if (mode === 'turn') {
-            gesture.turned = true;
-            letGo();
-          } else if (e.type === 'pointerup') tapAt(e);
-        }
-        function letGo() {
-          // A flick carries on: aim at the upright the spin would reach.
-          if (performance.now() - spin.lastT > 90) spin.omega = 0;
-          const w = Math.max(-14, Math.min(14, spin.omega));
-          spin.omega = w;
-          spin.target = Math.PI * Math.round((spin.theta + w * 0.3) / Math.PI);
-          canvas!.style.cursor = 'grab';
-        }
-        canvas.addEventListener('pointerup', pointerEnd);
-        canvas.addEventListener('pointercancel', pointerEnd);
-
-        function stepSpin(dt: number) {
-          if (!spin.active || gesture.mode === 'turn') return;
-          const K = 34;
-          const C = 2 * Math.sqrt(K) * 0.5;
-          const steps = 4;
-          const h = dt / steps;
-          for (let i = 0; i < steps; i++) {
-            spin.omega += (K * (spin.target - spin.theta) - C * spin.omega) * h;
-            spin.theta += spin.omega * h;
-          }
-          if (Math.abs(spin.target - spin.theta) < 0.01 && Math.abs(spin.omega) < 0.12) {
-            const now = performance.now();
-            const turns = Math.round(spin.target / Math.PI);
-            spin.active = false;
-            spin.theta = 0;
-            spin.omega = 0;
-            settleUpright(turns);
-            resumeClock(now);
-            if (turns % 2 !== 0) {
-              spin.lastFlip = now;
-              strike(CHIME_F0 * 3, 0.24, true, 0);
-              strike(CHIME_F0 * 4.5, 0.14, true, 0);
-            }
-          }
-        }
-
-        // Project a ring's center into viewport px for circular lens origin
-        const tmpVec = new THREE.Vector3();
-        function updateLensOrigin(meta: RingMeta) {
-          tmpVec.set(0, meta.y, 0).project(camera);
-          const rect = canvas!.getBoundingClientRect();
-          const px = rect.left + (tmpVec.x * 0.5 + 0.5) * rect.width;
-          const py = rect.top + (-tmpVec.y * 0.5 + 0.5) * rect.height;
-          portal!.style.setProperty('--lens-x', `${Math.round(px)}px`);
-          portal!.style.setProperty('--lens-y', `${Math.round(py)}px`);
-        }
-
-        focusBtn?.addEventListener('pointerdown', () => {
-          const idx = getVisualFocusIdx();
-          if (idx >= 0 && ringMetas[idx]) updateLensOrigin(ringMetas[idx]);
-        });
-
-        function easeOutQuart(t: number) {
-          const x = Math.max(0, Math.min(1, t));
-          return 1 - Math.pow(1 - x, 4);
-        }
-
-        // ---- Stepped half circle menu ----
-        const menuEl = document.getElementById('xb-orbit-menu');
-        const arcsEl = document.getElementById('xb-orbit-arcs');
-        const menuItems = [...document.querySelectorAll<HTMLButtonElement>('[data-menu-idx]')];
-        let menuOpen = false;
-        let menuE = 0;
-        const menuTargets: { x: number; y: number }[] = ringMetas.map(() => ({ x: 0, y: 0 }));
-        let menuLayoutKey = '';
-
-        function setMenu(open: boolean) {
-          if (menuOpen === open) return;
-          menuOpen = open;
-          menuEl?.classList.toggle('is-open', open);
-          menuEl?.setAttribute('aria-hidden', String(!open));
-          menuItems.forEach((b) => (b.tabIndex = open ? 0 : -1));
-          if (!open) {
-            touchSelectedIdx = -1;
-            hoveredIdx = -1;
-            tagTouch = false;
-          }
-        }
-
-        function layoutMenu(waistY: number) {
-          const W = canvas!.clientWidth;
-          const H = canvas!.clientHeight;
-          const key = `${W}x${H}x${Math.round(waistY)}`;
-          if (key === menuLayoutKey) return;
-          menuLayoutKey = key;
-          const narrow = W < 620;
-          const fR = Math.min(H * 0.42, W * (narrow ? 0.62 : 0.34));
-          const fx = W + 8;
-          const fy = waistY;
-          const gap = fR * 0.16;
-          let svg = '';
-          const arc = (r: number) => `M ${fx} ${fy - r} A ${r} ${r} 0 0 0 ${fx} ${fy + r}`;
-          svg += '<defs><radialGradient id="xb-dome" cx="1" cy="0.5" r="1"><stop offset="0" stop-color="#fff" stop-opacity="0.07"/><stop offset="1" stop-color="#fff" stop-opacity="0.015"/></radialGradient></defs>';
-          svg += `<path d="${arc(fR * 1.06)}" fill="url(#xb-dome)" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>`;
-          ringMetas.forEach((m, i) => {
-            const r = fR * (0.36 + i * 0.115);
-            const dy = Math.max(-r * 0.97, Math.min(r * 0.97, (i - 2.5) * gap));
-            menuTargets[i] = { x: fx - Math.sqrt(r * r - dy * dy), y: fy + dy };
-            svg += `<path d="${arc(r)}" fill="none" stroke="${m.color}" stroke-opacity="0.32" stroke-width="1"/>`;
-            const b = menuItems[i];
-            if (b) {
-              b.style.left = `${menuTargets[i].x - 14}px`;
-              b.style.top = `${menuTargets[i].y}px`;
-            }
-          });
-          if (arcsEl) arcsEl.innerHTML = svg;
-        }
-
-        menuItems.forEach((b) => {
-          const i = Number(b.dataset.menuIdx);
-          b.addEventListener('pointerenter', () => {
-            setHoverIdx(i);
-            strike(ringMetas[i].freq, 0.22, true, 0.6);
-          });
-          b.addEventListener('pointerleave', () => scheduleHoverClear());
-          b.addEventListener('focus', () => setHoverIdx(i));
-          b.addEventListener('click', () => {
-            const m = ringMetas[i];
-            if (!m) return;
-            setMenu(false);
-            updateLensOrigin(m);
-            showLensPane(m.id, true, false);
-          });
-        });
-
-        window.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape' && menuOpen && activeRingIdx === -1) setMenu(false);
-        });
-
-        // ---- Orbits, birth, chimes ----
-        const CYCLE_S = POUR_MS / 1000;
-        const STRING_MUL = [5 / 4, 1, 3 / 2];
-        let orbitSec = 0;
-        let orbitRate = 1;
-        const orbScr = ringMetas.map(() => ({ x: 0, y: 0 }));
-        let lastCycle = 0;
-        let stringGlow = 0;
-        const v3 = new THREE.Vector3();
-        const v3b = new THREE.Vector3();
-        const waistW = new THREE.Vector3();
-        const camDir = new THREE.Vector3();
-        const plane = new THREE.Plane();
-        const ndc2 = new THREE.Vector2();
-
-        function toScreen(v: import('three').Vector3, out: { x: number; y: number }) {
-          v3b.copy(v).project(camera);
-          out.x = (v3b.x * 0.5 + 0.5) * canvas!.clientWidth;
-          out.y = (-v3b.y * 0.5 + 0.5) * canvas!.clientHeight;
-        }
-
-        const sWaist = { x: 0, y: 0 };
-        const sA = { x: 0, y: 0 };
-        const sB = { x: 0, y: 0 };
-        const sOrb = { x: 0, y: 0 };
-
-        function updateOrbs(now: number, dt: number, p: number, focusIdx: number) {
-          const born = bornAt < 0 ? 0 : clamp01((now - bornAt) / BORN_MS);
-          const be = 1 - Math.pow(1 - born, 3);
-          const slow = focusIdx >= 0 && camMode === 'rest' && menuE < 0.02;
-          orbitRate += ((slow ? 0.05 : 1) - orbitRate) * (1 - Math.exp(-6 * dt));
-          if (bornAt >= 0 && !reducedMotion && prefs.movement) orbitSec += dt * orbitRate;
-          const me = easeInOutCubic(menuE);
-
-          root.updateMatrixWorld();
-          waistW.set(0, 0, 0).applyMatrix4(root.matrixWorld);
-          toScreen(waistW, sWaist);
-          layoutMenu(sWaist.y);
-          // Slope of the X on screen, from the cone wall.
-          v3.set(NECK_R, NECK_Y, 0).applyMatrix4(root.matrixWorld);
-          toScreen(v3, sA);
-          v3.set(RIM_R, RIM_Y, 0).applyMatrix4(root.matrixWorld);
-          toScreen(v3, sB);
-          v3.set(0, RIM_Y, 0).applyMatrix4(root.matrixWorld);
-          toScreen(v3, sTopRim);
-          const m = Math.abs((sB.y - sA.y) / Math.max(1e-3, sB.x - sA.x));
-          const camDist = waistW.distanceTo(camera.position);
-          camera.getWorldDirection(camDir);
-          plane.setFromNormalAndCoplanarPoint(camDir, waistW);
-          const tracking = be >= 1 && me < 0.02 && camMode === 'rest' && !reducedMotion;
-          const beat = ((now - pourStart) % PULSE_MS) / PULSE_MS;
-          const breath = 1 + 0.07 * Math.exp(-beat * 6);
-
-          const cycle = Math.floor(orbitSec / CYCLE_S);
-          if (cycle > lastCycle) {
-            lastCycle = cycle;
-            if (tracking) orbs.forEach((o, i) => strike(o.meta.freq, 0.12, true, (i - 2.5) / 3));
-          }
-
-          orbs.forEach((o, i) => {
-            const a =
-              (Math.PI * 2 * o.meta.turns * orbitSec) / CYCLE_S +
-              i * 2.39996 +
-              (1 - be) * -3.2;
-            const r = o.meta.r * be;
-            o.pivot.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
-            if (me > 0.001) {
-              const t = menuTargets[i];
-              ndc2.set((t.x / Math.max(canvas!.clientWidth, 1)) * 2 - 1, -(t.y / Math.max(canvas!.clientHeight, 1)) * 2 + 1);
-              raycaster.setFromCamera(ndc2, camera);
-              if (raycaster.ray.intersectPlane(plane, v3)) {
-                orbitGroup.worldToLocal(v3);
-                o.pivot.position.lerp(v3, me);
-              }
-            }
-            const visible = bornAt >= 0;
-            o.pivot.visible = visible;
-            const isFocus = camMode !== 'rest' ? i === focusRingIdx : i === focusIdx;
-            o.hot += ((isFocus ? 1 : 0) - o.hot) * (1 - Math.exp(-10 * dt));
-            const sc = Math.max(0.001, be);
-            o.core.scale.setScalar(sc * (1 + 0.35 * o.hot));
-            o.glow.scale.setScalar(ORB_R * PLANET_SPAN * sc * (1 + 0.35 * o.hot) * (0.97 + 0.03 * breath));
-            const lensFade = isFocus ? 1 : Math.max(0, 1 - p * 2.2);
-            // Face the camera; light from the sun, in the camera's frame.
-            o.pivot.updateMatrixWorld();
-            o.pivot.getWorldQuaternion(camQ);
-            o.glow.quaternion.copy(camQ.invert().multiply(camera.quaternion));
-            o.glow.getWorldPosition(orbCam).applyMatrix4(camera.matrixWorldInverse);
-            sunCam.copy(waistW).applyMatrix4(camera.matrixWorldInverse);
-            o.glowMat.uniforms.uSun.value.copy(sunCam.sub(orbCam));
-            o.glowMat.uniforms.uTime.value = shaderSec;
-            o.glowMat.uniforms.uHot.value = o.hot;
-            o.glowMat.uniforms.uAlpha.value = lensFade;
-            // In the menu the orbs sit on a plane through the waist; keep them
-            // in front of the glass there.
-            o.glowMat.depthTest = me < 0.5;
-            (o.core.material as import('three').MeshBasicMaterial).depthTest = me < 0.5;
-            (o.core.material as import('three').MeshBasicMaterial).opacity = lensFade;
-            // No orbit lines at rest; the focused orbit draws only as the
-            // view drops into its lens.
-            o.trackMat.opacity = visible && isFocus ? 0.9 * p : 0;
-            o.track.visible = o.trackMat.opacity > 0.002;
-
-            // Draw order against the glass: a planet nearer the eye than the
-            // glass's axis goes over the near wall, one beyond it goes under.
-            o.pivot.getWorldPosition(v3);
-            v3b.set(0, v3.y, 0);
-            o.glow.renderOrder =
-              me > 0.5 || v3.distanceToSquared(camera.position) < v3b.distanceToSquared(camera.position)
-                ? RO.planetFront
-                : RO.planetBehind;
-
-            // Chimes: crossing a stroke of the X or the centre axis, on screen.
-            toScreen(v3, sOrb);
-            orbScr[i].x = sOrb.x;
-            orbScr[i].y = sOrb.y;
-            const dx = sOrb.x - sWaist.x;
-            const dy = sOrb.y - sWaist.y;
-            const sides: [number, number, number] = [dy - m * dx, dx, dy + m * dx];
-            if (tracking && o.prev) {
-              const front = v3.distanceTo(camera.position) < camDist;
-              for (let j = 0; j < 3; j++) {
-                if (Math.sign(sides[j]) !== Math.sign(o.prev[j]) && sides[j] !== 0) {
-                  stringGlow = Math.max(stringGlow, front ? 1 : 0.5);
-                  o.hot = Math.max(o.hot, front ? 0.5 : 0.25);
-                  strike(o.meta.freq * STRING_MUL[j], front ? 0.2 : 0.09, front, dx / Math.max(1, canvas!.clientWidth / 2));
-                }
-              }
-            }
-            o.prev = tracking ? sides : null;
-          });
-        }
-
-        // The hover tag rides beside its orb, or beside the sun.
-        let tagKey = '';
-        let pickTick = 0;
-        function updateTag() {
-          if (!focusBtn) return;
-          const idx = getVisualFocusIdx();
-          let key = '';
-          let pos: { x: number; y: number } | null = null;
-          if (camMode === 'rest' && activeRingIdx === -1 && menuE < 0.35 && !spin.active) {
-            if (idx >= 0 && ringMetas[idx]) {
-              key = `r${idx}${tagTouch ? 't' : ''}`;
-              pos = orbScr[idx];
-            } else if (sunHover) {
-              key = 'sun';
-              pos = sWaist;
-            }
-          }
-          if (key !== tagKey) {
-            tagKey = key;
-            if (key.startsWith('r')) {
-              const m = ringMetas[idx];
-              if (focusLabel) focusLabel.textContent = m.label;
-              if (focusSub) focusSub.textContent = m.sub;
-              if (focusCta) focusCta.textContent = tagTouch ? 'Tap to open' : 'Open';
-              focusBtn.dataset.activeRing = m.id;
-              focusBtn.style.setProperty('--tint', m.color);
-            } else if (key === 'sun') {
-              if (focusLabel) focusLabel.textContent = 'The whole system';
-              if (focusSub) focusSub.textContent = 'All six destinations in one view.';
-              if (focusCta) focusCta.textContent = 'Click the sun';
-              delete focusBtn.dataset.activeRing;
-              focusBtn.style.setProperty('--tint', '#e08a3c');
-            } else {
-              delete focusBtn.dataset.activeRing;
-            }
-            focusBtn.classList.toggle('is-visible', key !== '');
-            focusBtn.classList.toggle('is-open', key !== '');
-            focusBtn.classList.toggle('is-touch', key.endsWith('t'));
-            focusBtn.setAttribute('aria-hidden', String(key === ''));
-            focusBtn.tabIndex = key.endsWith('t') ? 0 : -1;
-          }
-          if (pos) {
-            const W = canvas!.clientWidth;
-            focusBtn.classList.toggle('is-flip', pos.x > W - Math.min(320, W * 0.55));
-            focusBtn.style.setProperty('--tx', `${Math.round(pos.x + (key === 'sun' ? 10 : 0))}px`);
-            focusBtn.style.setProperty('--ty', `${Math.round(pos.y)}px`);
-          }
-        }
-
-        const camTarget = new THREE.Vector3();
-        let lightPhase = 0;
-        let prevTime = performance.now();
-
-        // ---- Fitting the scene to the machine ----
-        // Step down one tier: lower pixel density, a smaller glow, fewer
-        // sand steps, plain chrome. If the lowest tier still runs long, draw
-        // every other screen refresh: an even 30 frames a second reads as
-        // smooth, an uneven 20 to 45 reads as jitter.
-        const governor = new FrameGovernor();
-        let halfRate = false;
-        let skipFrame = false;
-        let live = false;
-        let openSince = -1;
-        let glowTick = 0;
-
-        function applyTier(next: typeof gfx) {
-          const richChanged = next.richMaterials !== gfx.richMaterials;
-          const glowChanged = next.glowLevels !== gfx.glowLevels || next.glowScale !== gfx.glowScale;
-          gfx = next;
-          markDocument(gfx.tier);
-          for (const m of sandMats) {
-            m.uniforms.uSteps.value = gfx.sandSteps;
-            m.uniforms.uMinStep.value = gfx.sandMinStep;
-            m.uniforms.uMaxStep.value = gfx.sandMaxStep;
-            m.uniforms.uOct.value = gfx.sandOctaves;
-          }
-          if (richChanged) {
-            for (const m of ringMats) {
-              m.clearcoat = gfx.richMaterials ? 1 : 0;
-              m.iridescence = gfx.richMaterials ? 0.5 : 0;
-              m.roughness = gfx.richMaterials ? 0.075 : 0.06;
-              m.needsUpdate = true;
-            }
-          }
-          if (glowChanged) {
-            const strength = glowPass.strength;
-            glowPass.dispose();
-            glowPass = createGlowPass(THREE, renderer, gfx.glowLevels, gfx.glowScale);
-            glowPass.strength = strength;
-          }
-          resize();
-        }
-
-        let lastWork = 0;
-        function judgeFrame(now: number, frameMs: number) {
-          if (!live || capturing) return;
-          if (!governor.push(now, frameMs, lastWork)) return;
-          const next = lowerTier(gfx.tier);
-          if (next) {
-            applyTier(settingsFor(next));
-            rememberTier(next);
-          } else if (!halfRate) {
-            halfRate = true;
-          }
-          governor.reset(now);
-        }
-
-        let looping = false;
-        function animate(now: number) {
-          if (looping) requestAnimationFrame(animate);
-          if (document.hidden) {
-            prevTime = now;
-            governor.reset(now);
-            return;
-          }
-          // A section page covers the whole scene once it is open: stop
-          // drawing under it, so the page itself scrolls smoothly.
-          if (camMode === 'open') {
-            if (openSince < 0) openSince = now;
-            if (now - openSince > 900) {
-              prevTime = now;
-              governor.reset(now);
-              return;
-            }
-          } else {
-            openSince = -1;
-          }
-          if (halfRate) {
-            skipFrame = !skipFrame;
-            if (skipFrame) return;
-          }
-
-          const workStart = performance.now();
-          judgeFrame(now, (now - prevTime) / (halfRate ? 2 : 1));
-          const dt = Math.min((now - prevTime) / 1000, 0.05);
-          prevTime = now;
-          // Shader time: the churn of the sun, the planets and the sand. It
-          // stops with Movement off, so a still scene is truly still.
-          if (prefs.movement) shaderSec += dt;
-
-          // Transition blend p (0 = calm flat 16.2 deg hourglass, 1 = 89.2 deg full-circle lens!)
-          let p = 0;
-          if (camMode === 'entering') {
-            p = easeOutQuart((now - transStart) / ENTER_MS);
-          } else if (camMode === 'open') {
-            p = 1;
-          } else if (camMode === 'exiting') {
-            p = 1 - easeOutQuart((now - transStart) / EXIT_MS);
-          }
-
-          const fMeta = ringMetas[focusRingIdx] ?? ringMetas[0];
-          const lensDist = Math.max(0.75, fMeta.r * 1.42) * LENS_FOV_SCALE;
-          const elev = BASE_ELEV + (LENS_ELEV - BASE_ELEV) * p;
-          const dist = baseCamDist + (lensDist - baseCamDist) * p;
-          const restShiftY = -0.055;
-          const ty = restShiftY * (1 - p) + fMeta.y * p;
-
-          camera.position.set(
-            0,
-            ty + Math.sin(elev) * dist,
-            Math.cos(elev) * dist,
-          );
-          camTarget.set(0, ty, 0);
-          camera.lookAt(camTarget);
-
-          menuE = reducedMotion ? (menuOpen ? 1 : 0) : menuE + ((menuOpen ? 1 : 0) - menuE) * (1 - Math.exp(-5 * dt));
-          // The menu moves the picture aside, not the scene: the camera keeps
-          // looking straight at the glass and only the frame slides.
-          const shiftPx = easeInOutCubic(menuE) * (1 - p) * viewW * (viewW < 620 ? 0.2 : 0.1);
-          if (shiftPx > 0.25) camera.setViewOffset(viewW, viewH, shiftPx, 0, viewW, viewH);
-          else if (camera.view?.enabled) camera.clearViewOffset();
-
-          const focusIdx = getVisualFocusIdx();
-          if (mouse.in && gesture.mode !== 'turn' && ++pickTick % 4 === 0) hoverAt(mouse.x, mouse.y);
-          sunHot += ((sunHover ? 1 : 0) - sunHot) * (1 - Math.exp(-8 * dt));
-          stepSpin(dt);
-
-          // Smooth spectral light cascade
-          if (!reducedMotion && prefs.movement) {
-            const speed = focusIdx >= 0 ? 1.45 : 0.56;
-            lightPhase = (lightPhase - dt * speed) % (Math.PI * 2);
-          }
-
-          const k = 1 - Math.exp(-8.5 * dt);
-          stringGlow *= Math.exp(-dt * 4);
-          frameParts.forEach((fp) => {
-            (fp.mesh.material as import('three').MeshPhysicalMaterial).opacity = Math.max(0, 1 - p * 2.2);
-            if (fp.dup) return;
-            fp.u.uPhase.value = lightPhase;
-            const targetHov = fp.cone ? stringGlow * 0.7 : 0;
-            const targetDim = Math.max(camMode === 'rest' && focusIdx >= 0 ? 0.22 : 0, menuE * 0.5);
-            fp.u.uHover.value += (targetHov - fp.u.uHover.value) * (fp.cone ? 1 - Math.exp(-14 * dt) : k);
-            fp.u.uDim.value += (targetDim - fp.u.uDim.value) * k;
-          });
-
-          updateOrbs(now, dt, p, focusIdx);
-          updateHourglass(now, Math.max(0, 1 - p * 2.4), dt);
-          placeSand(Math.max(0, 1 - p * 2.4));
-          updateTag();
-          if (shouldDraw()) {
-            renderer.render(scene, camera);
-            if (prefs.glow) glowPass.render(scene, camera, GLOW_LAYER, ++glowTick % gfx.glowEvery !== 0);
-          }
-          lastWork = performance.now() - workStart;
-        }
-
-        // ---- Warm-up behind the loader ----
-        // Every shader is built before the scene shows, so the first frames
-        // a visitor sees are smooth ones and not a stall while the graphics
-        // driver compiles. The burst is drawn only later, so it is shown for
-        // this step alone.
-        const novaWas = nova.visible;
-        nova.visible = true;
-        try {
-          await renderer.compileAsync(scene, camera);
-        } catch {
-          /* compiled on first draw instead */
-        }
-        nova.visible = novaWas;
-        // Two frames off screen: the glow buffers and the sand texture are
-        // made here, not in front of the visitor.
-        animate(performance.now());
-        animate(performance.now());
-
-        // The clocks start now, so the opening pour plays in full.
-        const t0 = performance.now();
-        if (introStart >= 0) introStart = t0;
-        else bornAt = t0 - BORN_MS;
-        prevTime = t0;
-        live = true;
-        governor.reset(t0);
-        stageEl.classList.add('is-live');
-        looping = true;
-        requestAnimationFrame(animate);
+    // The scene. It rests while a section lies over it.
+    let scene: HourglassScene | null = null;
+    markCapture();
+    sunBtn?.addEventListener('click', () => scene?.burst());
+    for (const type of ['pointerenter', 'focus']) sunBtn?.addEventListener(type, () => scene?.setSunLit(true));
+    for (const type of ['pointerleave', 'blur']) sunBtn?.addEventListener(type, () => scene?.setSunLit(false));
+    createHourglassScene({
+      canvas,
+      stage: stageEl,
+      prefs,
+      covered: () => openId !== '' && performance.now() - openedAt > 900,
+    })
+      .then((s) => {
+        scene = s;
+        // Filming: the film script sets the sun off on its own timeline.
+        if (capturing && s) (window as unknown as { __xbCapture: { burst?: () => void } }).__xbCapture.burst = () => s.burst();
+        stageEl.classList.add(s ? 'is-live' : 'is-static');
       })
-      .catch(() => {
-        // Fallback mark stays cleanly centred.
-        stageEl.classList.add('is-static');
-      });
+      .catch(() => stageEl.classList.add('is-static'));
   }
 </script>

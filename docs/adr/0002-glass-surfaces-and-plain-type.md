@@ -23,4 +23,4 @@ The site was styled as a terminal: a condensed monospaced face, uppercase codes,
 - The command field, the status bar and the breadcrumb are gone. Search keeps every code they accepted.
 - The **Ledger** at `/portfolio/` stays a table. On the home screen the same records are **Folders**.
 - Inner pages take the type, colours and top bar now; their tables and record sheets have not been rebuilt from the glass parts yet.
-- The hourglass scene, its sand and its colours are unchanged.
+- The hourglass follows the same glass (2026-12-21): two large tubes, an empty glass body drawn on the lines of a blackletter X, and a sun at the waist whose burst is the one interaction. The sand, the stream, the orbiting planets, the chimes and the turning by hand were removed.

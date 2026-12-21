@@ -35,7 +35,6 @@
 
   const host = (window.__xbCapture = window.__xbCapture || {});
   host.skipDraw = false;
-  host.strikes = [];
   host.bursts = [];
   host.now = () => now;
   /** Move time on by ms and run one animation frame. */

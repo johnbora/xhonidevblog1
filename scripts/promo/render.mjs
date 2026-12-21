@@ -7,20 +7,17 @@
 //
 // How it works. A headless Chrome opens /?capture=1 with a stepped clock
 // (clock.js): time in the page moves only when this script says so. For each
-// frame of the film the script moves the clock on by exactly one frame (in
-// several unseen steps when the film runs fast), takes a picture of the page
-// at 2x or more, and hands it to FFmpeg, which scales it down with Lanczos
-// for clean sand grain and glow edges. The scene notes each chime with its
-// scene time; once the pictures are done the page renders those chimes
-// offline through its own voices into a WAV on the film's timeline. FFmpeg
-// then joins pictures and sound into H.264 MP4 files.
+// frame of the film the script moves the clock on by exactly one frame, sets
+// the sun off where the cut says, takes a picture of the page at 2x or more,
+// and hands it to FFmpeg, which scales it down with Lanczos for clean glass
+// edges and glow. FFmpeg then encodes H.264 MP4 files. The films have no
+// sound: add music in the app you post from.
 //
 // Needs Google Chrome and FFmpeg on the PATH (Windows: winget install
 // Gyan.FFmpeg). See docs/promo-video.md.
 
 import { spawn } from 'node:child_process';
 import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -49,7 +46,8 @@ const O = {
   crf: Number(opt('crf', 16)),
   // Film only up to this scene second (quick looks at the start of a cut).
   until: Number(opt('until', Infinity)),
-  // Save stills at these scene seconds instead of filming, e.g. --stills 1,3,60
+  // Save stills at these scene seconds instead of filming, e.g. --stills 1,1.5,3
+  // (the promo cut's bursts play, so a still can catch one)
   stills: opt('stills', ''),
   keep: opt('keep', false) === true,
 };
@@ -59,60 +57,19 @@ for (const c of cutNames) if (!CUTS[c]) throw new Error(`Unknown cut ${c}. Cuts:
 for (const f of formatNames) if (!FORMATS[f]) throw new Error(`Unknown format ${f}. Formats: ${Object.keys(FORMATS).join(', ')}`);
 
 const SIM_STEP_MS = 1000 / 60;
-// Social apps play at about -14 LUFS; -16 leaves the chimes room to ring.
-const LOUD = 'loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000';
 
 // ---- Timeline ----
-const smooth = (x) => x * x * (3 - 2 * x);
-function speedAt(cut, sec) {
-  const k = cut.speed;
-  if (sec <= k[0][0]) return k[0][1];
-  for (let i = 1; i < k.length; i++) {
-    if (sec < k[i][0]) {
-      const [a, sa] = k[i - 1];
-      const [b, sb] = k[i];
-      return sa + (sb - sa) * smooth((sec - a) / (b - a));
-    }
-  }
-  return k[k.length - 1][1];
-}
-
-/** Scene time (ms) at the end of each film frame, and that frame's speed. */
-function planFrames(cut, fps, start = 0) {
+/** Scene time (ms) of each film frame, and the scene times (ms) of the bursts. */
+function plan(cut, fps) {
+  const start = cut.kind === 'loop' ? cut.start : 0;
+  const filmed = cut.kind === 'loop' ? cut.length + cut.fade : Math.min(cut.length, O.until);
+  const n = Math.round(filmed * fps);
   const frames = [];
-  if (cut.kind === 'ramp') {
-    const holdN = Math.round(cut.hold * fps);
-    for (let i = 0; i < holdN; i++) frames.push({ t: 0, speed: 1 });
-    let t = 0;
-    const end = Math.min(cut.end, O.until) * 1000;
-    while (t < end) {
-      const sp = speedAt(cut, t / 1000);
-      t += (sp * 1000) / fps;
-      frames.push({ t, speed: sp });
-    }
-  } else {
-    // Loop: film length + fade at speed 1 from the chosen burst.
-    const n = Math.round((cut.length + cut.fade) * fps);
-    const t0 = start;
-    for (let i = 0; i < n; i++) frames.push({ t: t0 + (i * 1000) / fps, speed: 1 });
-  }
-  return frames;
-}
-
-/** Film time (s) of a scene time (ms), from the frame plan. */
-function filmTime(frames, t, fps) {
-  let lo = 0;
-  let hi = frames.length - 1;
-  if (t < frames[0].t || t > frames[hi].t) return null;
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1;
-    if (frames[mid].t <= t) lo = mid;
-    else hi = mid;
-  }
-  const a = frames[lo];
-  const b = frames[hi];
-  const f = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0;
-  return { sec: (lo + f) / fps, speed: a.speed };
+  for (let i = 0; i < n; i++) frames.push((start + i / fps) * 1000);
+  let bursts = cut.bursts.map((b) => (start + b) * 1000);
+  // The loop's blend runs over the start of the next turn: its burst too.
+  if (cut.kind === 'loop') bursts = [...bursts, ...cut.bursts.map((b) => (start + cut.length + b) * 1000)];
+  return { frames, bursts: bursts.filter((b) => b <= frames[frames.length - 1]).sort((a, b) => a - b) };
 }
 
 // ---- Tools ----
@@ -124,29 +81,11 @@ function run(cmd, args, opts = {}) {
   });
 }
 
-function wav(samples, rate) {
-  const data = Buffer.from(samples.buffer, samples.byteOffset, samples.byteLength);
-  const h = Buffer.alloc(44);
-  h.write('RIFF', 0);
-  h.writeUInt32LE(36 + data.length, 4);
-  h.write('WAVEfmt ', 8);
-  h.writeUInt32LE(16, 16);
-  h.writeUInt16LE(1, 20);
-  h.writeUInt16LE(2, 22);
-  h.writeUInt32LE(rate, 24);
-  h.writeUInt32LE(rate * 4, 28);
-  h.writeUInt16LE(4, 32);
-  h.writeUInt16LE(16, 34);
-  h.write('data', 36);
-  h.writeUInt32LE(data.length, 40);
-  return Buffer.concat([h, data]);
-}
-
 function chromeArgs() {
   const soft = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const hard = ['--ignore-gpu-blocklist', '--enable-gpu-rasterization'];
   const gpu = O.gpu === 'auto' ? (process.platform === 'linux' && !process.env.DISPLAY ? 'soft' : 'hard') : O.gpu;
-  return [...(gpu === 'soft' || gpu === 'swiftshader' ? soft : hard), '--hide-scrollbars', '--mute-audio', '--autoplay-policy=no-user-gesture-required'];
+  return [...(gpu === 'soft' || gpu === 'swiftshader' ? soft : hard), '--hide-scrollbars', '--mute-audio'];
 }
 
 // ---- Filming ----
@@ -166,6 +105,7 @@ async function openScene(browser, fmt) {
   await page.goto(u.href, { waitUntil: 'load', timeout: 120000 });
   // The scene builds every shader, then marks itself live; time is still at 0.
   await page.waitForSelector('#xb-splash-stage.is-live', { timeout: 300000 });
+  await page.waitForFunction(() => typeof window.__xbCapture?.burst === 'function');
   await page.evaluate(() => document.fonts?.ready);
   // Let the page's own fade-ins (real-time CSS) finish before the first frame.
   await page.waitForTimeout(1500);
@@ -179,24 +119,26 @@ async function snap(cdp) {
 }
 
 /** Advance the scene to time t (ms), drawing only the last step. */
-async function advanceTo(page, t) {
+async function advanceTo(page, t, draw = true) {
   await page.evaluate(
-    ({ t, step }) => {
+    ({ t, step, draw }) => {
       const c = window.__xbCapture;
       const left = t - c.now();
       if (left <= 1e-6) {
-        c.skipDraw = false;
+        c.skipDraw = !draw;
         c.step(0);
+        c.skipDraw = false;
         return;
       }
       const n = Math.max(1, Math.ceil(left / step - 1e-6));
       const each = left / n;
       c.skipDraw = true;
       for (let i = 0; i < n - 1; i++) c.step(each);
-      c.skipDraw = false;
+      c.skipDraw = !draw;
       c.step(t - c.now());
+      c.skipDraw = false;
     },
-    { t, step: SIM_STEP_MS },
+    { t, step: SIM_STEP_MS, draw },
   );
 }
 
@@ -207,27 +149,9 @@ async function film(browser, cutName, fmtName) {
   const dir = path.join(O.out, 'work');
   await mkdir(dir, { recursive: true });
   const master = path.join(dir, `${tag}.master.mkv`);
+  const { frames, bursts } = plan(cut, O.fps);
+  console.log(`\n${tag}: ${frames.length} frames at ${O.fps} fps, ${fmt.w}x${fmt.h} drawn at ${O.ss}x, ${bursts.length} bursts`);
   const { context, page, cdp } = await openScene(browser, fmt);
-  let start = 0;
-  if (cut.kind === 'loop') {
-    // Run the scene unseen, a sixtieth of a second at a time, until the
-    // chosen burst; the loop starts on that very frame.
-    start = await page.evaluate(
-      ({ k, step }) => {
-        const c = window.__xbCapture;
-        c.skipDraw = true;
-        let guard = 0;
-        while (c.bursts.length < k && guard++ < 60 * 600) c.step(step);
-        c.skipDraw = false;
-        if (c.bursts.length < k) throw new Error('burst never came');
-        return c.bursts[k - 1];
-      },
-      { k: cut.burst, step: SIM_STEP_MS },
-    );
-    console.log(`\n${tag}: burst ${cut.burst} at ${(start / 1000).toFixed(3)} s`);
-  }
-  const frames = planFrames(cut, O.fps, start);
-  console.log(`\n${tag}: ${frames.length} frames at ${O.fps} fps, ${fmt.w}x${fmt.h} drawn at ${O.ss}x`);
 
   // Pictures go straight into FFmpeg: scaled down, kept lossless for now.
   const ff = spawn(
@@ -244,8 +168,15 @@ async function film(browser, cutName, fmtName) {
   const ffDone = new Promise((res, rej) => ff.on('close', (c) => (c === 0 ? res() : rej(new Error(`ffmpeg exited ${c}`)))));
 
   const started = Date.now();
+  let next = 0;
   for (let i = 0; i < frames.length; i++) {
-    await advanceTo(page, frames[i].t);
+    // Set the sun off at its exact moment, then go on to the frame.
+    while (next < bursts.length && bursts[next] <= frames[i]) {
+      await advanceTo(page, bursts[next], false);
+      await page.evaluate(() => window.__xbCapture.burst());
+      next++;
+    }
+    await advanceTo(page, frames[i]);
     const png = await snap(cdp);
     if (!ff.stdin.write(png)) await new Promise((r) => ff.stdin.once('drain', r));
     if (i % 30 === 0 || i === frames.length - 1) {
@@ -257,50 +188,6 @@ async function film(browser, cutName, fmtName) {
   ff.stdin.end();
   await ffDone;
   process.stdout.write('\n');
-
-  // Chimes on the film's timeline.
-  const strikes = await page.evaluate(() => window.__xbCapture.strikes);
-  const filmSec = frames.length / O.fps;
-  let timed = [];
-  for (const s of strikes) {
-    const m = filmTime(frames, s.t, O.fps);
-    if (!m) continue;
-    if (cut.kind === 'ramp' && m.speed > cut.chimesUpTo) continue;
-    timed.push({ at: m.sec, freq: s.freq, vel: s.vel, front: s.front, pan: s.pan });
-  }
-  let audioSec = filmSec + 4;
-  if (cut.kind === 'loop') {
-    // Only the strikes of one turn of the loop; their tails wrap round to
-    // the start (below), so the sound loops as cleanly as the picture.
-    timed = timed.filter((s) => s.at < cut.length);
-    audioSec = cut.length + 4;
-  }
-  const rate = 48000;
-  const pcm = await page.evaluate(
-    async ({ timed, audioSec, rate }) => {
-      const out = await window.__xbCapture.renderStrikes(timed, audioSec, rate);
-      // Hand back as base64; a plain array of millions of numbers is slow.
-      const bytes = new Uint8Array(out.buffer);
-      let bin = '';
-      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-      return btoa(bin);
-    },
-    { timed, audioSec, rate },
-  );
-  let samples = new Int16Array(new Uint8Array(Buffer.from(pcm, 'base64')).buffer);
-  if (cut.kind === 'loop') {
-    const n = Math.round(cut.length * rate) * 2;
-    const looped = new Int16Array(n);
-    for (let i = 0; i < samples.length; i++) {
-      const j = i % n;
-      looped[j] = Math.max(-32768, Math.min(32767, looped[j] + samples[i]));
-    }
-    samples = looped;
-  }
-  const wavPath = path.join(dir, `${tag}.wav`);
-  await writeFile(wavPath, wav(samples, rate));
-  await writeFile(path.join(dir, `${tag}.chimes.json`), JSON.stringify(timed, null, 1));
-  console.log(`  ${timed.length} chimes`);
   await context.close();
 
   // Final encode.
@@ -308,7 +195,7 @@ async function film(browser, cutName, fmtName) {
   const enc = [
     '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', String(O.crf),
     '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
-    '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-movflags', '+faststart',
+    '-movflags', '+faststart', '-an',
   ];
   if (cut.kind === 'loop') {
     const L = cut.length;
@@ -322,9 +209,12 @@ async function film(browser, cutName, fmtName) {
       `[over][head]blend=all_expr='A*(1-min(T/${F},1))+B*min(T/${F},1)'[mix]`,
       `[mix][rest]concat=n=2:v=1:a=0,format=yuv420p[v]`,
     ].join(';');
-    await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', master, '-i', wavPath, '-filter_complex', graph, '-map', '[v]', '-map', '1:a', '-af', LOUD, '-t', String(L), ...enc, mp4]);
+    await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', master, '-filter_complex', graph, '-map', '[v]', '-t', String(L), ...enc, mp4]);
   } else {
-    await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', master, '-i', wavPath, '-map', '0:v', '-map', '1:a', '-t', String(filmSec + 1.5), '-af', `${LOUD},afade=t=out:st=${filmSec - 0.4}:d=1.9`, '-vf', `tpad=stop_mode=clone:stop_duration=1.5,fade=t=out:st=${filmSec}:d=1.5`, ...enc, mp4]);
+    const len = frames.length / O.fps;
+    const fade = cut.fadeOut ?? 0;
+    const vf = fade > 0 ? ['-vf', `fade=t=out:st=${Math.max(0, len - fade)}:d=${fade}`] : [];
+    await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', master, ...vf, ...enc, mp4]);
   }
   console.log(`  wrote ${path.relative(process.cwd(), mp4)}`);
   if (!O.keep) await rm(master, { force: true });
@@ -334,7 +224,15 @@ async function stills(browser, fmtName, secs) {
   const fmt = FORMATS[fmtName];
   const { context, page, cdp } = await openScene(browser, fmt);
   await mkdir(O.out, { recursive: true });
+  // The promo cut's bursts, so a still can catch one.
+  const bursts = CUTS.promo.bursts.map((b) => b * 1000);
+  let next = 0;
   for (const s of secs) {
+    while (next < bursts.length && bursts[next] <= s * 1000) {
+      await advanceTo(page, bursts[next], false);
+      await page.evaluate(() => window.__xbCapture.burst());
+      next++;
+    }
     await advanceTo(page, s * 1000);
     const file = path.join(O.out, `still-${fmtName}-${String(s).replace('.', '_')}s.png`);
     await writeFile(file, await snap(cdp));
@@ -354,7 +252,4 @@ try {
   }
 } finally {
   await browser.close();
-}
-if (!O.keep && !O.stills && existsSync(path.join(O.out, 'work'))) {
-  // Sound and chime lists stay for reference; masters are removed above.
 }

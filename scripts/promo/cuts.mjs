@@ -1,44 +1,32 @@
 // The films made from the homepage scene. Times are scene seconds from the
-// moment the opening pour starts.
+// moment the scene goes live.
 //
-// Scene timeline (from SplashRingsPortal, measured in capture): the opening
-// pour runs 2.56 s into the bead, the bead bursts and the six planets are
-// born, the glass turns over in 1.8 s (some sand runs while it turns, so the
-// pour clock starts at about 3.67 s), then the pour runs to about 124.3 s with
-// a burst every 6.7 s. The glass waits 0.9 s, turns over again (about 125.2 s
-// to 127 s), and the next pour starts.
+// The scene (src/lib/hourglass-scene.ts): an empty glass on the lines of a
+// blackletter X between two tubes, a sun at the waist. Light sweeps round the
+// tubes once every 2π / 0.3 = 20.94 s and the sun breathes once every
+// 2π / 0.9 = 6.98 s, so the whole picture repeats every 20.94 s. A burst runs
+// 2.7 s: a white flash with four spikes, then a shell of light past the edges.
+
+/** One full turn of the light: the scene repeats after this many seconds. */
+export const TURN = (2 * Math.PI) / 0.3;
 
 export const CUTS = {
-  // About 30 s with the fade-out: the burst and the birth of the planets at full speed, the pour
-  // sped up twelve times, then the end of the pour, the turn-over and the
-  // planets chiming at full speed again.
+  // 15 s: the calm glass, the sun bursts, the light settles, a second burst,
+  // then the film fades to black.
   promo: {
-    kind: 'ramp',
-    // Seconds of the first frame before anything moves.
-    hold: 0.5,
-    // [scene second, speed], eased between points.
-    speed: [
-      [0, 1],
-      [7.2, 1],
-      [9.6, 16],
-      [113, 16],
-      [117.5, 1],
-    ],
-    end: 130,
-    // Chimes only where the film runs at or near real speed; sped up they
-    // would run together into a buzz.
-    chimesUpTo: 1.6,
+    kind: 'film',
+    length: 15,
+    bursts: [1.4, 8.4],
+    fadeOut: 1.5,
   },
-  // A seamless loop of two pulses mid-pour at real speed. The film ends on
-  // the instant of a burst and starts on that same instant; the first second
-  // is a cross-fade under the burst's nebula, so the cut cannot be seen.
+  // A seamless loop of one full turn of the light, with two bursts. It starts
+  // on a burst and ends on the instant the next turn's first burst begins;
+  // the first 0.6 s blends under that burst's flash, so the cut cannot be seen.
   loop: {
     kind: 'loop',
-    // Start on the 7th burst of the visit: the opening bang, then the burst
-    // that opens pulse 6 of the first pour (mid-pour). The scene reports each
-    // burst, so the loop lands on it to the frame.
-    burst: 7,
-    length: 6.7 * 2,
+    start: 3,
+    length: TURN,
+    bursts: [0, TURN / 2],
     fade: 0.6,
   },
 };

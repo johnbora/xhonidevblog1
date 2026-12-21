@@ -8,31 +8,20 @@
  * drawn at its exact moment however long it takes to draw.
  *
  * In capture mode the scene:
- * - draws at the capture tier (high quality, at the browser's full pixel
+ * - draws at the capture quality (the high tier at the browser's full pixel
  *   density, which the script sets to 2x or more for supersampling);
  * - never steps down a tier, whatever the frame times;
- * - ignores saved visitor settings and plays the opening burst;
- * - hides every control and caption, so only the scene is in the picture;
- * - writes down each chime it would strike, with its time, so the script
- *   can render the sound on the same timeline, and each burst, so a loop
- *   can start on one;
- * - skips drawing while the script runs extra time steps in a fast stretch.
+ * - ignores saved visitor settings;
+ * - hides every control, link and bar, so only the scene is in the picture;
+ * - lets the script set the sun off (`__xbCapture.burst()`), and notes the
+ *   scene time of each burst;
+ * - skips drawing while the script runs time steps it does not film.
  */
-
-export interface StrikeEvent {
-  /** Scene time in ms (the stepped clock). */
-  t: number;
-  freq: number;
-  vel: number;
-  front: boolean;
-  pan: number;
-}
 
 interface CaptureHost {
   /** True while the script steps time without wanting a picture. */
   skipDraw: boolean;
-  strikes: StrikeEvent[];
-  /** Scene time in ms of each burst of the bead, the opening bang first. */
+  /** Scene time in ms of each burst of the sun. */
   bursts: number[];
 }
 
@@ -54,18 +43,11 @@ function host(): CaptureHost | null {
   if (!w.__xbCapture) w.__xbCapture = {};
   const h = w.__xbCapture;
   h.skipDraw ??= false;
-  h.strikes ??= [];
   h.bursts ??= [];
   return h as CaptureHost;
 }
 
-/** Note a chime at the current scene time. */
-export function logStrike(freq: number, vel: number, front: boolean, pan: number): void {
-  const h = host();
-  if (h) h.strikes.push({ t: performance.now(), freq, vel, front, pan });
-}
-
-/** Note a burst of the bead at the current scene time. */
+/** Note a burst of the sun at the current scene time. */
 export function logBurst(): void {
   const h = host();
   if (h) h.bursts.push(performance.now());
