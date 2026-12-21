@@ -97,7 +97,7 @@ export const COMMANDS: { code: string; href: string; label: string; group: 'Expe
   { code: '3D', href: '/?spec=3d', label: '3D Model Viewer', group: 'Specimens' },
   { code: 'TERM', href: '/?spec=term', label: 'Switchgear & Reduced Quote Terminal', group: 'Specimens' },
   { code: 'HOME', href: '/', label: 'Specialist Workbench', group: 'Navigation' },
-  { code: 'HOW', href: '/#thesis', label: 'How I Work', group: 'Navigation' },
+  { code: 'METHOD', href: '/method/', label: 'My Method', group: 'Navigation' },
   { code: 'WORK', href: '/portfolio/', label: 'System Ledger', group: 'Navigation' },
   { code: 'NOTES', href: '/notes/', label: 'Journal — Essays & Notes', group: 'Navigation' },
   { code: 'JRNL', href: '/journal/', label: 'Visual Media Archive', group: 'Navigation' },

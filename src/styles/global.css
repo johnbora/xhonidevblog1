@@ -57,6 +57,12 @@
   margin: 0;
 }
 
+@media (width <= 720px) {
+  :root {
+    --rail-h: 84px;
+  }
+}
+
 html {
   background: var(--bg);
   color: var(--ink);

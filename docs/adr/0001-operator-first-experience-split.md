@@ -17,4 +17,4 @@ XhoniBora.com previously presented everything as a flat "FDE Project Ledger", wh
 
 ## Amendment, December 2026
 
-The homepage now names the role. Below the hourglass, a seven-chapter story opens with "Forward deployed engineer, founder, operator" and makes the case through companies, method, case files, tools, roadmap and three ways to work together. The Company and System split above still stands. A case file with no measured result says what is still to be measured.
+The site now names the role. The page at /method/, linked from the top bar, opens with "Forward deployed engineer, founder, operator" and makes the case through companies, method, case files, tools, roadmap and three ways to work together. The Company and System split above still stands. A case file with no measured result says what is still to be measured.

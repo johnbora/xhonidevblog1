@@ -15,6 +15,13 @@ export interface Props {
 
 const { title = SITE_BRAND, breadcrumb, headProps, splashMode = false } = Astro.props;
 const path = Astro.url.pathname;
+/** Sections in the top bar. The one being read stays lit. */
+const RAIL_LINKS = [
+  { href: '/experience/', label: 'My Companies' },
+  { href: '/portfolio/', label: 'My Work' },
+  { href: '/method/', label: 'My Method' },
+  { href: '/contact/', label: 'Contact' },
+];
 const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECIMENS' : path.toUpperCase());
 ---
 
@@ -35,9 +42,13 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
         </a>
         {!splashMode && <span class="rail-sep mono">/</span>}
         {!splashMode && <span class="rail-crumb mono" id="xb-crumb">{activePathLabel}</span>}
-        {splashMode && <span class="rail-sep mono">·</span>}
-        {splashMode && <span class="rail-crumb mono" id="xb-crumb">FOUNDER &amp; OPERATIONS ENGINEER</span>}
       </div>
+
+      <nav class="rail-nav" aria-label="Main">
+        {RAIL_LINKS.map((l) => (
+          <a href={l.href} aria-current={path.startsWith(l.href) ? 'page' : undefined}>{l.label}</a>
+        ))}
+      </nav>
 
       <form class="tcode-form" id="xb-tcode-form" autocomplete="off">
         <label class="visually-hidden" for="xb-tcode-input">Transaction code</label>
@@ -78,92 +89,83 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
       </div>
     )}
 
-    <footer class="xb-foot" aria-label="Site footer">
-      <div class="xb-foot-stripe" aria-hidden="true"></div>
-      <div class="xb-foot-inner">
-        <div class="xb-foot-brand-zone">
-          <FooterMark3D />
-          <div class="xb-foot-identity">
-            <div class="xb-foot-title">{SITE_BRAND}</div>
-            <p class="xb-foot-desc">Founder &amp; Operations Engineer</p>
-          </div>
-        </div>
-
-        <div class="xb-foot-links-zone">
-          <div class="xb-foot-col">
-            <div class="xb-foot-kicker mono">INDEX</div>
-            <ul class="xb-foot-list mono">
-              <li><a href="/#thesis">How I Work</a></li>
-              <li><a href="/experience/">Where I've Been</a></li>
-              <li><a href="/?spec=rcd3">Specimens</a></li>
-              <li><a href="/portfolio/">System Ledger</a></li>
-              <li><a href="/journal/">Media Archive</a></li>
-              <li><a href="/tracks/">DevOps Tracks</a></li>
-              <li><a href="/notes/">Journal</a></li>
-            </ul>
+    {!splashMode && (
+      <footer class="xb-foot" aria-label="Site footer">
+        <div class="xb-foot-stripe" aria-hidden="true"></div>
+        <div class="xb-foot-inner">
+          <div class="xb-foot-brand-zone">
+            <FooterMark3D />
+            <div class="xb-foot-identity">
+              <div class="xb-foot-title">{SITE_BRAND}</div>
+              <p class="xb-foot-desc">Founder &amp; Operations Engineer</p>
+            </div>
           </div>
 
-          <div class="xb-foot-col">
-            <div class="xb-foot-kicker mono">CHANNELS</div>
-            <ul class="xb-foot-list mono">
-              {SOCIAL_PROFILES.map((s) => (
-                <li>
-                  {s.href ? (
-                    <a href={s.href} target="_blank" rel="noopener noreferrer">
+          <div class="xb-foot-links-zone">
+            <div class="xb-foot-col">
+              <div class="xb-foot-kicker mono">INDEX</div>
+              <ul class="xb-foot-list mono">
+                <li><a href="/method/">My Method</a></li>
+                <li><a href="/experience/">Where I've Been</a></li>
+                <li><a href="/?spec=rcd3">Specimens</a></li>
+                <li><a href="/portfolio/">System Ledger</a></li>
+                <li><a href="/journal/">Media Archive</a></li>
+                <li><a href="/tracks/">DevOps Tracks</a></li>
+                <li><a href="/notes/">Journal</a></li>
+              </ul>
+            </div>
+
+            <div class="xb-foot-col">
+              <div class="xb-foot-kicker mono">CHANNELS</div>
+              <ul class="xb-foot-list mono">
+                {SOCIAL_PROFILES.map((s) => (
+                  <li>
+                    {s.href ? (
+                      <a href={s.href} target="_blank" rel="noopener noreferrer">
+                        <span>{s.label}</span>
+                        <span class="xb-foot-ext" aria-hidden="true">↗</span>
+                      </a>
+                    ) : (
+                      <span class="xb-foot-pending">
+                        <span>{s.label}</span>
+                        <span class="xb-foot-dash" aria-hidden="true">—</span>
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div class="xb-foot-col">
+              <div class="xb-foot-kicker mono">DIRECT</div>
+              <ul class="xb-foot-list mono">
+                {SOCIALS.map((s) => (
+                  <li>
+                    <a
+                      href={s.href}
+                      target={s.href.startsWith('http') ? '_blank' : undefined}
+                      rel={s.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                    >
                       <span>{s.label}</span>
-                      <span class="xb-foot-ext" aria-hidden="true">↗</span>
+                      <span class="xb-foot-meta">{s.handle}</span>
                     </a>
-                  ) : (
-                    <span class="xb-foot-pending">
-                      <span>{s.label}</span>
-                      <span class="xb-foot-dash" aria-hidden="true">—</span>
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div class="xb-foot-col">
-            <div class="xb-foot-kicker mono">DIRECT</div>
-            <ul class="xb-foot-list mono">
-              {SOCIALS.map((s) => (
-                <li>
-                  <a
-                    href={s.href}
-                    target={s.href.startsWith('http') ? '_blank' : undefined}
-                    rel={s.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                  >
-                    <span>{s.label}</span>
-                    <span class="xb-foot-meta">{s.handle}</span>
-                  </a>
-                </li>
-              ))}
-              <li><a href="/links/">Live Endpoints</a></li>
-              <li><a href="/about/">About</a></li>
-              <li><a href="/contact/">Contact</a></li>
-              <li><a href="/privacy/">Privacy</a></li>
-              <li><a href="/mcp/">MCP Server</a></li>
-            </ul>
+                  </li>
+                ))}
+                <li><a href="/links/">Live Endpoints</a></li>
+                <li><a href="/about/">About</a></li>
+                <li><a href="/contact/">Contact</a></li>
+                <li><a href="/privacy/">Privacy</a></li>
+                <li><a href="/mcp/">MCP Server</a></li>
+              </ul>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="xb-foot-base mono">
-        <span>{SITE_BRAND}</span>
-        <nav class="xb-foot-brands" aria-label="Ventures">
-          <a href="/experience/#reduced" aria-label="Reduced">
-            <img src="/brands/reduced/wordmark-pearl.svg" alt="Reduced" class="xb-fb-logo xb-fb-red" />
-          </a>
-          <a href="/experience/#rosecloud-design" aria-label="RoseCloud Design">
-            <img src="/brands/rosecloud/rcd-wordmark-line-vermilion.png" alt="RoseCloud Design" class="xb-fb-logo xb-fb-rcd" />
-          </a>
-          <a href="/experience/#antlerthorne" aria-label="Antlerthorne">
-            <img src="/brands/antlerthorne/wordmark-gilt.png" alt="Antlerthorne" class="xb-fb-logo xb-fb-ath" />
-          </a>
-        </nav>
-      </div>
-    </footer>
+        <div class="xb-foot-base mono">
+          <span>{SITE_BRAND}</span>
+        </div>
+      </footer>
+    )}
 
     <!-- BOTTOM TELEMETRY STATUS BAR (ZERO FAKE LED DOTS) -->
     <div class="telemetry-bar mono" role="status" aria-live="polite">
@@ -183,6 +185,11 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
 
     <script>
       import { isSfxEnabled, playKey, playLatch, setSfxEnabled, setTelemetryStatus } from '@/lib/kinetic';
+
+      // A tapped link in the top bar stays lit until its page arrives.
+      const railLinks = document.querySelectorAll<HTMLAnchorElement>('.rail-nav a');
+      railLinks.forEach((a) => a.addEventListener('click', () => a.classList.add('is-lit')));
+      window.addEventListener('pageshow', () => railLinks.forEach((a) => a.classList.remove('is-lit')));
 
       // 1. SFX Toggle
       const sfxBtn = document.getElementById('xb-sfx-btn');
@@ -280,9 +287,9 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     z-index: 70;
     height: var(--rail-h);
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(180px, 340px) auto;
+    grid-template-columns: minmax(0, 1fr) auto minmax(150px, 280px) auto;
     align-items: center;
-    gap: 10px;
+    gap: 10px 28px;
     padding-inline: 16px;
     background: rgba(11, 12, 14, 0.88);
     backdrop-filter: blur(18px);
@@ -328,6 +335,79 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+  }
+
+  /* On the landing screen the bar has no edge: its words sit in the scene. */
+  :global(body.is-splash-mode) .top-rail {
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-bottom-color: transparent;
+    box-shadow: none;
+  }
+
+  /* Plain words that warm up like the sun at the waist of the glass */
+  .rail-nav {
+    display: flex;
+    align-items: center;
+    gap: clamp(14px, 2vw, 30px);
+  }
+
+  .rail-nav a {
+    position: relative;
+    padding-block: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: rgba(244, 245, 247, 0.62);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.35s var(--snap), text-shadow 0.5s var(--snap);
+  }
+
+  .rail-nav a::before {
+    content: '';
+    position: absolute;
+    inset: -14px -26px;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgba(255, 190, 110, 0.42), rgba(242, 107, 31, 0.17) 48%, transparent);
+    opacity: 0;
+    transform: scale(0.6);
+    transition: opacity 0.5s var(--snap), transform 0.6s var(--snap);
+    pointer-events: none;
+  }
+
+  .rail-nav a:hover,
+  .rail-nav a:focus-visible,
+  .rail-nav a[aria-current] {
+    color: #ffe3bd;
+    text-shadow: 0 0 14px rgba(255, 170, 80, 0.55);
+  }
+
+  .rail-nav a:hover::before,
+  .rail-nav a:focus-visible::before,
+  .rail-nav a[aria-current]::before {
+    opacity: 0.6;
+    transform: none;
+  }
+
+  .rail-nav a:active,
+  .rail-nav a.is-lit {
+    color: #fff4e2;
+    text-shadow: 0 0 10px rgba(255, 214, 150, 0.95), 0 0 26px rgba(255, 140, 50, 0.75);
+  }
+
+  .rail-nav a:active::before,
+  .rail-nav a.is-lit::before {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rail-nav a,
+    .rail-nav a::before {
+      transition: none;
+    }
   }
 
   .tcode-form {
@@ -455,13 +535,8 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     letter-spacing: 0.08em;
   }
 
-  /* The landing scene is one screen tall and the page goes on below it. */
-  :global(html:has(body.is-splash-mode)) {
-    scrollbar-gutter: stable;
-  }
-
-  /* An open section covers the page, so the page under it holds still. */
-  :global(html:has(.sp-lens-overlay:not([hidden]))) {
+  :global(body.is-splash-mode) {
+    height: 100dvh;
     overflow: hidden;
   }
 
@@ -469,6 +544,8 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     position: relative;
     z-index: 1;
     width: 100%;
+    height: calc(100dvh - var(--rail-h) - var(--status-h));
+    overflow: hidden;
   }
 
   /* WORKBENCH SHELL */
@@ -650,43 +727,6 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     color: var(--muted);
   }
 
-  .xb-foot-brands {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 16px 26px;
-  }
-
-  .xb-foot-brands a {
-    display: inline-flex;
-    align-items: center;
-    opacity: 0.78;
-    transition: opacity 0.22s var(--snap), transform 0.22s var(--snap);
-  }
-
-  .xb-foot-brands a:hover {
-    opacity: 1;
-    transform: translateY(-1px);
-  }
-
-  .xb-fb-logo {
-    display: block;
-    width: auto;
-    object-fit: contain;
-  }
-
-  .xb-fb-red {
-    height: 13px;
-  }
-
-  .xb-fb-rcd {
-    height: 13px;
-  }
-
-  .xb-fb-ath {
-    height: 15px;
-  }
-
   /* BOTTOM TELEMETRY BAR */
   .telemetry-bar {
     position: fixed;
@@ -736,7 +776,7 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
 
   @media (width <= 960px) {
     .top-rail {
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr) auto auto;
     }
 
     .tcode-form {
@@ -778,6 +818,37 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     .t-coord,
     .t-route {
       display: none;
+    }
+  }
+
+  /* Phones: the links take a second row under the name. */
+  @media (width <= 720px) {
+    .top-rail {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: 48px 34px;
+      row-gap: 0;
+      align-content: start;
+    }
+
+    .rail-nav {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .rail-nav a {
+      padding-block: 7px 10px;
+    }
+
+    .rail-nav a::before {
+      inset: -8px -16px;
+    }
+  }
+
+  @media (width <= 350px) {
+    .rail-nav a {
+      font-size: 12.5px;
     }
   }
 

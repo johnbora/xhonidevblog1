@@ -95,19 +95,6 @@ const { rings } = Astro.props;
         Controls
       </button>
     </div>
-
-    <!-- Bottom Company Wordmark Strip (from removed side menu) -->
-    <nav class="sp-brands" aria-label="Operating ventures">
-      <a href="/experience/#reduced" class="sp-brand-link" aria-label="Reduced">
-        <img src="/brands/reduced/wordmark-pearl.svg" alt="Reduced" class="sp-bl-logo sp-bl-red" />
-      </a>
-      <a href="/experience/#rosecloud-design" class="sp-brand-link" aria-label="RoseCloud Design">
-        <img src="/brands/rosecloud/rcd-wordmark-line-vermilion.png" alt="RoseCloud Design" class="sp-bl-logo sp-bl-rcd" />
-      </a>
-      <a href="/experience/#antlerthorne" class="sp-brand-link" aria-label="Antlerthorne">
-        <img src="/brands/antlerthorne/wordmark-gilt.png" alt="Antlerthorne" class="sp-bl-logo sp-bl-ath" />
-      </a>
-    </nav>
   </div>
 
   <!-- Accessible keyboard & screen-reader ring triggers (visually hidden) -->
@@ -192,15 +179,12 @@ const { rings } = Astro.props;
   }
 
   .sp-stage {
-    /* Bottom band kept clear of the rings for the wordmark strip (set from the script on portrait screens) */
-    --sp-reserve: 0px;
     container-type: size;
     position: absolute;
     inset: 0;
     z-index: 1;
     display: grid;
     place-items: center;
-    padding-bottom: var(--sp-reserve);
   }
 
   .sp-fallback {
@@ -208,10 +192,10 @@ const { rings } = Astro.props;
        height, or its width on screens narrower than 0.78 to 1. */
     position: absolute;
     left: 50%;
-    top: calc((100% - var(--sp-reserve)) / 2);
+    top: 50%;
     width: auto;
     max-width: none;
-    height: min(calc((100cqh - var(--sp-reserve)) * 0.925), calc(100cqw * 1.183));
+    height: min(92.5cqh, calc(100cqw * 1.183));
     aspect-ratio: 1;
     transform: translate(-50%, -50%);
     pointer-events: none;
@@ -267,9 +251,9 @@ const { rings } = Astro.props;
 
   .sp-canvas {
     position: absolute;
-    inset: 0 0 var(--sp-reserve) 0;
+    inset: 0;
     width: 100%;
-    height: calc(100% - var(--sp-reserve));
+    height: 100%;
     display: block;
     opacity: 0;
     touch-action: none;
@@ -399,7 +383,7 @@ const { rings } = Astro.props;
   /* STEPPED HALF CIRCLE MENU */
   .sp-menu {
     position: absolute;
-    inset: 0 0 var(--sp-reserve) 0;
+    inset: 0;
     z-index: 4;
     pointer-events: none;
     opacity: 0;
@@ -469,7 +453,7 @@ const { rings } = Astro.props;
   .sp-controls {
     position: absolute;
     left: clamp(10px, 2vw, 24px);
-    bottom: calc(var(--sp-reserve) + clamp(8px, 2vh, 20px));
+    bottom: clamp(8px, 2vh, 20px);
     z-index: 5;
     display: flex;
     flex-direction: column;
@@ -585,51 +569,6 @@ const { rings } = Astro.props;
   }
 
   /* BOTTOM COMPANY WORDMARK STRIP */
-  .sp-brands {
-    position: absolute;
-    left: 50%;
-    bottom: clamp(14px, 2.2vh, 24px);
-    transform: translateX(-50%);
-    z-index: 4;
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 14px 28px;
-    padding: 8px 20px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    max-width: calc(100vw - 24px);
-  }
-
-  .sp-brand-link {
-    display: inline-flex;
-    align-items: center;
-    opacity: 0.78;
-    transition: opacity 0.22s var(--snap), transform 0.22s var(--snap);
-  }
-
-  .sp-brand-link:hover {
-    opacity: 1;
-    transform: translateY(-1px);
-  }
-
-  .sp-bl-logo {
-    display: block;
-    width: auto;
-    object-fit: contain;
-  }
-
-  .sp-bl-red {
-    height: 14px;
-  }
-
-  .sp-bl-rcd {
-    height: 13px;
-  }
-
-  .sp-bl-ath {
-    height: 16px;
-  }
 
   /* TRANSIENT OPTICAL LENS RING FLASH */
   .sp-lens-rim {
@@ -795,25 +734,6 @@ const { rings } = Astro.props;
     }
     .sp-lens-rim {
       display: none;
-    }
-  }
-
-  @media (width <= 560px) {
-    .sp-brands {
-      gap: 10px 20px;
-      padding: 6px 14px;
-    }
-
-    .sp-bl-red {
-      height: 12px;
-    }
-
-    .sp-bl-rcd {
-      height: 11px;
-    }
-
-    .sp-bl-ath {
-      height: 14px;
     }
   }
 
@@ -1215,22 +1135,6 @@ const { rings } = Astro.props;
     } else if (initSpec) {
       showLensPane('specimens', false, true);
     }
-
-    // Portrait and short landscape screens: the wordmark strip would sit on
-    // the bottom ring. Frame the rings in the band above it. Set before the
-    // scene loads, so the still and the live scene sit in the same place.
-    function setReserve() {
-      const brandsEl = stageEl!.querySelector<HTMLElement>('.sp-brands');
-      const cramped = stageEl!.clientWidth < stageEl!.clientHeight * 1.1 || stageEl!.clientHeight < 600;
-      const reserve =
-        cramped && brandsEl
-          ? Math.ceil(brandsEl.offsetHeight + parseFloat(getComputedStyle(brandsEl).bottom || '0') + 8)
-          : 0;
-      stageEl!.style.setProperty('--sp-reserve', `${reserve}px`);
-      return reserve;
-    }
-    setReserve();
-    window.addEventListener('resize', setReserve, { passive: true });
 
     // ---------------- THREE.JS FULL-VIEWPORT 6-RING ENGINE ----------------
     Promise.all([
@@ -2576,9 +2480,8 @@ const { rings } = Astro.props;
 
         function resize() {
           if (!stageEl) return;
-          const reserve = setReserve();
           const w = Math.max(stageEl.clientWidth, 1);
-          const h = Math.max(stageEl.clientHeight - reserve, 1);
+          const h = Math.max(stageEl.clientHeight, 1);
           camera.aspect = w / h;
           viewW = w;
           viewH = h;
@@ -3180,8 +3083,7 @@ const { rings } = Astro.props;
         let looping = false;
         function animate(now: number) {
           if (looping) requestAnimationFrame(animate);
-          // Paused in a hidden tab, and while the visitor reads further down.
-          if (document.hidden || stageEl!.dataset.offscreen === 'true') {
+          if (document.hidden) {
             prevTime = now;
             governor.reset(now);
             return;

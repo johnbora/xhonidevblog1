@@ -1,8 +1,7 @@
 ---
 /**
  * The site's argument in seven chapters: what I do, companies, method, case
- * files, working tools, roadmap, ways to work together. Self-contained, so it
- * can sit on its own page or inside another one.
+ * files, working tools, roadmap, ways to work together. Shown at /method/.
  */
 import { CONTACT_EMAIL } from '@/consts';
 import { CASE_FILES, CHAPTERS, DOORS, HARD_PART, METHOD_CASES, METHOD_STEPS, ROADMAP, ROADMAP_COLUMNS, TOOLS } from '@/data/story';
@@ -30,7 +29,7 @@ const mailto = (subject: string) => `mailto:${CONTACT_EMAIL}?subject=${encodeURI
   <div class="st-body">
     <section id="thesis" class="ch ch-thesis" data-chapter>
       <p class="st-role mono">Forward deployed engineer, founder, operator</p>
-      <h2 class="thesis">I embed in operating businesses, find the binding constraint, and ship the system that removes it.</h2>
+      <h1>I embed in operating businesses, find the binding constraint, and ship the system that removes it.</h1>
       <p class="st-lead">
         I run field service, real estate, design and commerce companies. The systems on this site were built inside them,
         for problems those companies had.
@@ -263,7 +262,7 @@ const mailto = (subject: string) => `mailto:${CONTACT_EMAIL}?subject=${encodeURI
     color: var(--accent);
   }
 
-  .ch h2.thesis {
+  h1 {
     max-width: 21ch;
     font-size: clamp(32px, 4.9vw, 64px);
     line-height: 1.06;
