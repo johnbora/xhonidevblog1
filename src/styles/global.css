@@ -1,28 +1,29 @@
 /* ============================================================================
- * XHONI BORA v3 — KINETIC SPECIALIST WORKBENCH (IOSEVKA + INTER VARIABLE)
- * Crisp Retina/high-DPI typography, 1px hairlines, zero fake status LEDs.
+ * Site foundation: type, colour, motion, and plain text controls.
+ * The glass surfaces, folders, fields and buttons are in glass.css.
  * ============================================================================ */
 
 :root {
-  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --font-mono: "Monaspace Argon", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  /* Code and drawing lettering only. Labels, dates and counts use the sans. */
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --bg: #0b0c0e;
-  --bg-elevated: rgba(17, 19, 23, 0.82);
-  --surface: rgba(22, 26, 32, 0.78);
-  --surface-hover: rgba(30, 36, 45, 0.88);
+  --bg-elevated: rgba(20, 22, 26, 0.72);
+  --surface: rgba(28, 31, 36, 0.72);
+  --surface-hover: rgba(40, 44, 51, 0.8);
   --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(255, 255, 255, 0.11);
   --ink: #f4f5f7;
-  --ink-secondary: rgba(244, 245, 247, 0.72);
-  --muted: rgba(244, 245, 247, 0.46);
+  --ink-secondary: rgba(244, 245, 247, 0.74);
+  --muted: rgba(244, 245, 247, 0.6);
 
-  --accent: #5fd3f3;          /* Data Cyan */
-  --accent-deep: #2e606e;     /* Deep Teal */
-  --accent-spectral: #8b7cf6; /* Iridescent Violet */
-  --accent-2: #1aa3a3;        /* Vertical Teal (pass / verified) */
-  --accent-3: #f2e6a6;        /* Essay Yellow */
-  --err: #ff4f2e;             /* Alert Orange (fault / warning) */
+  --accent: #5fd3f3;
+  --accent-deep: #2e606e;
+  --accent-spectral: #8b7cf6;
+  --accent-2: #2cc4c4;
+  --accent-3: #f2e6a6;
+  --err: #ff6a4d;
   --warn: #f2e6a6;
 
   --accent-soft: rgba(95, 211, 243, 0.12);
@@ -33,17 +34,31 @@
   --grad-spectral: linear-gradient(90deg, #5fd3f3 0%, #8b7cf6 54%, rgba(244, 245, 247, 0.14) 100%);
   --glow-spectral: 0 0 28px rgba(95, 211, 243, 0.18), 0 0 56px rgba(139, 124, 246, 0.1);
   --rim-top: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --grad-run: linear-gradient(90deg, #5fd3f3 0%, #8b7cf6 50%, #5fd3f3 100%);
 
+  /* Corners are soft but never a capsule. */
   --radius-xs: 6px;
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 20px;
   --radius-pill: 0;
-  --grad-run: linear-gradient(90deg, #5fd3f3 0%, #8b7cf6 50%, #5fd3f3 100%);
 
-  --rail-h: 50px;
-  --status-h: 26px;
+  --rail-h: 56px;
   --tree-w: 248px;
+
+  /* Motion. Exits are shorter than entries; only transform and opacity move. */
+  --dur-press: 100ms;
+  --dur-hover: 150ms;
+  --dur-exit: 90ms;
+  --dur-indicator: 200ms;
+  --dur-panel: 260ms;
+  --dur-reveal: 400ms;
+  --stagger: 30ms;
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-panel: cubic-bezier(0.2, 0.4, 0.2, 1);
+  /* A spring that arrives in 0.4 s with a small overshoot (bounce 0.15). */
+  --dur-spring: 615ms;
+  --ease-spring: linear(0, 0.047, 0.154, 0.286, 0.422, 0.548, 0.657, 0.748, 0.821, 0.878, 0.92, 0.951, 0.972, 0.987, 0.996, 1.002, 1.005, 1.006, 1.006, 1.006, 1.005, 1.004, 1.003, 1.003, 1);
   --snap: cubic-bezier(0.19, 1, 0.22, 1);
   --ease-ui: cubic-bezier(0.32, 0.72, 0, 1);
 
@@ -67,10 +82,8 @@ html {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.55;
-  font-optical-sizing: auto;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-size: 16px;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -78,7 +91,6 @@ html {
 
 body {
   min-height: 100vh;
-  padding-bottom: var(--status-h);
   background: transparent;
   color: var(--ink);
 }
@@ -93,7 +105,7 @@ h2,
 h3,
 h4 {
   font-family: var(--font-sans);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
   line-height: 1.22;
   letter-spacing: -0.025em;
@@ -121,9 +133,13 @@ video {
 
 code,
 pre,
-kbd,
-.mono {
+kbd {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Figures that line up in columns: dates, counts, sizes. */
+.mono {
   font-variant-numeric: tabular-nums;
 }
 
@@ -135,12 +151,11 @@ kbd,
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 7px 2px;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  padding: 8px 2px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
   text-decoration: none;
   color: var(--ink-secondary);
   background: none;
@@ -148,7 +163,7 @@ kbd,
   border-radius: 0;
   cursor: pointer;
   user-select: none;
-  transition: color 0.24s var(--snap), transform 0.18s var(--ease-ui);
+  transition: color var(--dur-hover) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
 
 .btn::after,
@@ -163,7 +178,7 @@ kbd,
   background-size: 200% 100%;
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 0.32s var(--snap);
+  transition: transform var(--dur-indicator) var(--ease-panel);
   animation: xb-grad-run 2.4s linear infinite;
   pointer-events: none;
 }
@@ -182,7 +197,7 @@ kbd,
 }
 
 .btn:active {
-  transform: translateY(1px);
+  transform: scale(0.97);
 }
 
 .btn-primary {
@@ -207,10 +222,7 @@ kbd,
   display: inline-flex;
   align-items: center;
   padding: 0;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 13px;
   color: var(--ink-secondary);
   background: none;
   border: 0;
@@ -234,11 +246,8 @@ kbd,
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--accent);
 }
 
@@ -302,7 +311,7 @@ kbd,
 .prose {
   max-width: 74ch;
   color: var(--ink-secondary);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.7;
 
   --astro-code-background: var(--bg-elevated);
@@ -325,23 +334,21 @@ kbd,
 .prose h2 {
   margin-block: 2em 0.65em;
   padding-bottom: 5px;
-  font-size: 16px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 20px;
   border-bottom: 1px solid var(--border);
   scroll-margin-top: calc(var(--rail-h) + 20px);
 }
 
 .prose h3 {
   margin-block: 1.45em 0.45em;
-  font-size: 14px;
-  color: var(--accent);
+  font-size: 16px;
+  color: var(--ink);
   scroll-margin-top: calc(var(--rail-h) + 20px);
 }
 
 .prose strong {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .prose ul,
@@ -404,10 +411,8 @@ kbd,
 }
 
 .prose th {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
   background: var(--bg-elevated);
 }
@@ -418,8 +423,8 @@ kbd,
 }
 
 /* Slower graphics (set by the 3D scene, see src/lib/gfx-tier.ts): a blur
-   behind a bar is redrawn every frame the scene under it moves. The bars are
-   near-opaque already, so they lose nothing without it. */
+   behind a surface is redrawn every frame the scene under it moves. Those
+   machines get no blur; glass.css gives them a denser fill instead. */
 html[data-gfx='low'] *,
 html[data-gfx='low'] *::before,
 html[data-gfx='low'] *::after,

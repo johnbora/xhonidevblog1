@@ -1,0 +1,490 @@
+/* ============================================================================
+ * The glass kit: one surface, and the parts made from it.
+ *
+ *   .glass          a frosted pane with a lit top edge
+ *   .gf             a folder with papers in a glass pocket (GlassFolder.astro)
+ *   .g-field        text input, select or textarea
+ *   .g-btn          boxed button for forms (.is-solid for the one main action)
+ *   .g-tabs         a row of words with an underline that slides
+ *   .tool-*         the bars, panes and tables of a working tool
+ *
+ * Rules: corners stay under --radius-lg and never close into a capsule.
+ * Plain navigation words are not boxed. Only transform and opacity animate.
+ * ============================================================================ */
+
+:root {
+  --glass-fill: rgb(22 24 28 / 0.62);
+  --glass-blur: blur(14px) saturate(1.5);
+  --glass-edge:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    inset 0 0 0 1px rgb(255 255 255 / 0.09);
+  --glass-drop: 0 8px 24px rgb(0 0 0 / 0.32);
+  --paper: #f3f2ee;
+  --paper-ink: #1b1d21;
+}
+
+/* No blur on slower graphics or in a browser without it: a denser pane. */
+html[data-gfx='low'],
+html[data-gfx='min'] {
+  --glass-fill: rgb(22 24 28 / 0.94);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-fill: rgb(22 24 28 / 0.94);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-fill: rgb(22 24 28 / 0.97);
+    --glass-blur: none;
+  }
+}
+
+.glass {
+  border-radius: var(--radius-md);
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), var(--glass-drop);
+}
+
+/* ---------------------------------------------------------------- Folder --- */
+
+.gf {
+  --tint: #6b6863;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* The drawing. Everything in it is sized from its own width. */
+.gf-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 320 / 240;
+  container-type: inline-size;
+  transform-origin: 50% 100%;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.gf-back {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  color: color-mix(in oklab, var(--tint) 74%, #14161a);
+  filter: drop-shadow(0 10px 22px rgb(0 0 0 / 0.3));
+}
+
+.gf-sheet {
+  position: absolute;
+  left: 50%;
+  top: 15%;
+  width: 34%;
+  height: 66%;
+  padding: 3.4cqw 2.6cqw;
+  overflow: hidden;
+  border-radius: 3cqw;
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-size: max(9.5px, 4cqw);
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  text-align: left;
+  overflow-wrap: break-word;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.34);
+  transform: translate(calc(-50% + var(--x)), var(--y)) rotate(var(--r));
+  transition: transform var(--dur-spring) var(--ease-spring);
+}
+
+/* The middle paper lies on top. The other two keep their words clear of it. */
+.gf-sheet:nth-child(1) { --x: -28cqw; --y: -0.4cqw; --r: -8deg; padding-right: 7cqw; transition-delay: var(--stagger); }
+.gf-sheet:nth-child(2) { --x: 0cqw; --y: -2.4cqw; --r: 0deg; padding-inline: 2.2cqw; z-index: 1; }
+.gf-sheet:nth-child(3) { --x: 28cqw; --y: 0.2cqw; --r: 7deg; padding-left: 8cqw; transition-delay: var(--stagger); }
+
+.gf-sheet > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A sheet that carries a company mark is dark, so the light marks read. */
+.gf-sheet.is-mark {
+  padding: 0;
+  background: #14161a;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), 0 4px 10px rgb(0 0 0 / 0.34);
+}
+
+.gf-sheet.is-mark > img {
+  inset: 9% 14% auto;
+  width: 72%;
+  height: 26%;
+  object-fit: contain;
+}
+
+/* A sheet with nothing written on it, or too small to read: ruled lines. */
+.gf-sheet::before {
+  content: '';
+  position: absolute;
+  inset: 4cqw 4cqw auto;
+  height: 14cqw;
+  background:
+    linear-gradient(#55575c, #55575c) 0 0 / 52% 1.4cqw no-repeat,
+    repeating-linear-gradient(#cfcdc7 0 0.9cqw, transparent 0.9cqw 3.8cqw) 0 4.4cqw / 100% 100% no-repeat;
+  border-radius: 1px;
+  opacity: 0;
+}
+
+.gf-sheet.is-blank::before { opacity: 1; }
+
+@container (width < 210px) {
+  .gf-sheet { font-size: 0; }
+  .gf-sheet:not(.is-mark)::before { opacity: 1; }
+}
+
+.gf-papers {
+  isolation: isolate;
+}
+
+.gf-pocket {
+  position: absolute;
+  inset: 40% 0 0;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  padding: 5cqw;
+  color: var(--ink);
+  font-size: clamp(12px, 4.7cqw, 15px);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+/* The pane is apart from its words, so it can lean without bending them.
+   It leans with a flat scale: a blur under a 3D turn is cut off in Chrome. */
+.gf-pocket::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 3cqw 3cqw 7.5cqw 7.5cqw;
+  background:
+    linear-gradient(transparent 20%, rgb(12 13 16 / 0.42)),
+    linear-gradient(color-mix(in oklab, var(--tint) 26%, transparent), color-mix(in oklab, var(--tint) 14%, transparent)),
+    var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), var(--glass-drop);
+  transform-origin: 50% 100%;
+  transition: transform var(--dur-spring) var(--ease-spring);
+}
+
+.gf-caption {
+  display: grid;
+  gap: 2px;
+  padding-inline: 2px;
+}
+
+.gf-name {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+/* The name's link covers the whole folder. */
+.gf-name > a {
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+}
+
+.gf-name > a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.gf-meta {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.gf-more {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 18px;
+  width: max-content;
+  max-width: 100%;
+}
+
+.gf-more .btn {
+  min-height: 32px;
+  padding-block: 6px;
+  font-size: 13px;
+}
+
+.gf:has(.gf-name > a:focus-visible) .gf-art {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+  border-radius: 5cqw;
+}
+
+/* Open: the middle paper leads, the outer two follow; the pocket leans out. */
+.gf:has(.gf-name > a:focus-visible),
+.gf.is-open {
+  .gf-sheet:nth-child(1) { --x: -31cqw; --y: -8cqw; --r: -13deg; }
+  .gf-sheet:nth-child(2) { --y: -11.5cqw; }
+  .gf-sheet:nth-child(3) { --x: 31cqw; --y: -7cqw; --r: 12deg; }
+  .gf-pocket::before { transform: scale(1.035, 0.93); }
+}
+
+@media (hover: hover) {
+  .gf:hover {
+    .gf-sheet:nth-child(1) { --x: -31cqw; --y: -8cqw; --r: -13deg; }
+    .gf-sheet:nth-child(2) { --y: -11.5cqw; }
+    .gf-sheet:nth-child(3) { --x: 31cqw; --y: -7cqw; --r: 12deg; }
+    .gf-pocket::before { transform: scale(1.035, 0.93); }
+  }
+}
+
+.gf:has(.gf-name > a:active) .gf-art {
+  transform: scale(0.97);
+}
+
+/* No pointer to hover with: the papers stand higher, so they can be read. */
+@media (hover: none) {
+  .gf-sheet:nth-child(1) { --y: -3.4cqw; }
+  .gf-sheet:nth-child(2) { --y: -6cqw; }
+  .gf-sheet:nth-child(3) { --y: -2.8cqw; }
+}
+
+.gf-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  gap: 40px 28px;
+}
+
+.gf-grid > [hidden] {
+  display: none;
+}
+
+@media (width <= 1080px) {
+  .gf-grid { --cols: 3 !important; }
+}
+
+@media (width <= 760px) {
+  .gf-grid { --cols: 2 !important; gap: 28px 16px; }
+}
+
+@media (width <= 560px) {
+  .gf-grid { --cols: var(--cols-phone, 2) !important; }
+}
+
+/* ----------------------------------------------------------------- Tools --- */
+
+/* A working tool inside a glass pane: a title row, panes of controls, a table. */
+.tool-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tool-bar h3,
+.tool-head h4 {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  color: var(--ink);
+}
+
+.tool-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.tool-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 20px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.tool-pane + .tool-pane { border-left: 1px solid var(--border); }
+
+.tool-group { display: grid; gap: 8px; }
+.tool-label { color: var(--muted); }
+
+.tool-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+}
+
+.tool-row .val {
+  color: var(--ink);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.tool-pane input[type='range'] {
+  width: 100%;
+  height: 20px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.tool-table > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.tool-table > div:last-child { border-bottom: 0; }
+.tool-table dt { color: var(--muted); }
+
+.tool-table dd {
+  color: var(--ink);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.tool-table dd.pass { color: var(--accent-2); }
+.tool-table dd.fail { color: var(--err); }
+
+@media (width <= 860px) {
+  .tool-pane + .tool-pane { border-left: 0; border-top: 1px solid var(--border); }
+}
+
+/* ---------------------------------------------------------------- Fields --- */
+
+.g-label {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.g-field {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 14px;
+  border: 1px solid rgb(255 255 255 / 0.11);
+  border-radius: var(--radius-sm);
+  background: rgb(255 255 255 / 0.04);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 20px;
+  transition: border-color var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out);
+}
+
+.g-field::placeholder { color: var(--muted); }
+.g-field:hover { border-color: rgb(255 255 255 / 0.2); }
+.g-field:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; background: rgb(255 255 255 / 0.06); }
+.g-field[aria-invalid='true'] { border-color: var(--err); }
+textarea.g-field { min-height: 120px; line-height: 1.5; resize: vertical; }
+
+.g-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: var(--glass-edge);
+  color: var(--ink);
+  font: 500 14px/20px var(--font-sans);
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-hover) var(--ease-out);
+}
+
+.g-btn:hover { background: rgb(255 255 255 / 0.13); color: var(--ink); }
+.g-btn:active { transform: scale(0.97); }
+.g-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.g-btn:disabled { opacity: 0.5; cursor: default; transform: none; }
+
+.g-btn.is-solid { background: var(--ink); color: var(--bg); box-shadow: none; }
+.g-btn.is-solid:hover { background: #fff; color: var(--bg); }
+
+/* ------------------------------------------------------------------ Tabs --- */
+
+.g-tabs {
+  position: relative;
+  display: flex;
+  gap: 4px 24px;
+}
+
+.g-tab {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 500 14px/20px var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--dur-hover) var(--ease-out);
+}
+
+.g-tab:hover,
+.g-tab.is-active { color: var(--ink); }
+
+.g-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 2px; }
+
+/* One line for the whole row. glass-tabs.ts places it under the active word. */
+.g-tabs-line {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100px;
+  height: 2px;
+  background: var(--grad-run);
+  opacity: 0;
+  transform: translate(var(--lx, 0), var(--ly, 0)) scaleX(var(--lw, 0));
+  transform-origin: 0 50%;
+  transition: transform var(--dur-indicator) var(--ease-panel);
+  pointer-events: none;
+}
+
+.g-tabs-line.is-placed { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gf-art,
+  .gf-sheet,
+  .gf-pocket::before,
+  .g-tabs-line,
+  .g-btn { transition: none; }
+}

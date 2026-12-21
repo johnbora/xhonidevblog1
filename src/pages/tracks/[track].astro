@@ -14,14 +14,13 @@ const notes = await getTrackNotes(track.id);
 
 <BaseLayout
   title={`${track.label} Track`}
-  breadcrumb={`/06_DEVOPS/VOL${track.volume}/${track.code}`}
   headProps={{
     title: `${track.label} Track`,
     description: `DevOps Vol. ${track.volume} · ${track.label}: ${track.blurb}`,
   }}
 >
   <header class="head-bar" style={`border-bottom-color: ${track.color}`}>
-    <div class="mono code" style={`color: ${track.color}`}>[{track.done ? 'x' : ' '}] VOL. {track.volume} // {track.code}</div>
+    <div class="mono code" style={`color: ${track.color}`}>Volume {track.volume}</div>
     <h1>{track.label}</h1>
     <p class="lead">{track.blurb}</p>
   </header>
@@ -60,13 +59,12 @@ const notes = await getTrackNotes(track.id);
   }
 
   h1 {
-    font-size: 22px;
-    text-transform: uppercase;
+    font-size: clamp(26px, 2.6vw, 34px);
     margin-bottom: 6px;
   }
 
   .lead {
-    font-size: 13.5px;
+    font-size: 16px;
     color: var(--ink-secondary);
   }
 

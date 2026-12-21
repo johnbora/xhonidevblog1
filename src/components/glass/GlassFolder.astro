@@ -1,0 +1,32 @@
+---
+/**
+ * A record shown as a folder. The whole tile opens the record; anything in
+ * the default slot (a second link, a button) sits below and is pressed on
+ * its own.
+ */
+import FolderArt, { type Sheet } from './FolderArt.astro';
+
+export interface Props {
+  href: string;
+  name: string;
+  meta?: string;
+  /** Read out with the name; use it for facts shown only on the papers. */
+  detail?: string;
+  tint?: string;
+  sheets?: Sheet[];
+  note?: string;
+  [data: `data-${string}`]: string | undefined;
+}
+
+const { href, name, meta, detail, tint, sheets, note, ...rest } = Astro.props;
+---
+
+<article class="gf" style={tint ? `--tint: ${tint}` : undefined} {...rest}>
+  <FolderArt sheets={sheets} note={note} />
+  <div class="gf-caption">
+    <h3 class="gf-name"><a href={href}>{name}</a></h3>
+    {meta && <p class="gf-meta">{meta}</p>}
+    {(detail || note) && <p class="visually-hidden">{[note, detail].filter(Boolean).join('. ')}</p>}
+    {Astro.slots.has('default') && <div class="gf-more"><slot /></div>}
+  </div>
+</article>

@@ -1,13 +1,15 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import SplashRingsPortal, { type RingDef } from '@/components/SplashRingsPortal.astro';
+import FolderArt from '@/components/glass/FolderArt.astro';
+import GlassFolder from '@/components/glass/GlassFolder.astro';
 import LoudounDeckCad from '@/components/specimens/LoudounDeckCad.astro';
 import ThreeViewport from '@/components/specimens/ThreeViewport.astro';
 import SwitchgearTerminal from '@/components/specimens/SwitchgearTerminal.astro';
 import linkGroups from '@/data/links.json';
 import { CONTACT_EMAIL, GITHUB_URL, PROJECT_PILLARS, SITE_BRAND, SITE_DESCRIPTION, SITE_ROLE, SITE_URL, SPECIMENS, TRACKS } from '@/consts';
 import { buildHomeJsonLd, HOME_KNOWS_ABOUT } from '@/lib/agent/structured-data';
-import { formatMonth, formatStamp } from '@/lib/date';
+import { formatMonth } from '@/lib/date';
 import { getCompanies } from '@/lib/companies';
 import { getProjects } from '@/lib/projects';
 import { getNotes } from '@/lib/notes';
@@ -34,54 +36,56 @@ const jsonLd = buildHomeJsonLd({
   organizations: companies.map((c) => ({ name: c.data.name, url: c.data.liveUrl })),
 });
 
+/** Folder colour for each company. The two without a brand colour use warm ember and plain silver. */
+const COMPANY_TINT: Record<string, string> = {
+  'mcleans-hearth': '#d9743f',
+  'silver-properties-group': '#8b93a3',
+  reduced: '#75ccbc',
+  'rosecloud-design': '#eb6747',
+  antlerthorne: '#b09d68',
+  'agency-interregnum': '#5773e0',
+};
+
+const COMPANY_MARK: Record<string, string> = {
+  reduced: '/brands/reduced/shell-r-pearl.svg',
+  'rosecloud-design': '/brands/rosecloud/rcd-crest-bone.png',
+  antlerthorne: '/brands/antlerthorne/monogram-gilt.png',
+};
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Three papers, with the longest words on the middle one, which has the most room. */
+const papers = (words: string[]) => {
+  const [a, b, c] = words.slice(0, 3).map(cap);
+  if (!a || !b || !c) return [a, b].filter(Boolean).map((text) => ({ text }));
+  const order = a.length > b.length && a.length >= c.length ? [b, a, c] : c.length > b.length ? [a, c, b] : [a, b, c];
+  return order.map((text) => ({ text }));
+};
+
+/** A company's trades, with its mark in the middle where it has one. */
+const trades = (id: string, industry: string) => {
+  const words = industry.split(/,\s*| & /);
+  const mark = COMPANY_MARK[id];
+  return mark ? [{ text: words[0] }, { mark }, words[1] ? { text: words[1] } : {}] : papers(words);
+};
+
+const pillars = PROJECT_PILLARS.map((p) => ({
+  ...p,
+  count: projects.filter((x) => x.data.pillar === p.id).length,
+})).filter((p) => p.count > 0);
+
 const rings: RingDef[] = [
-  {
-    id: 'work',
-    num: '01',
-    label: 'My Work',
-    sub: `${projects.length} engineered systems & architecture dossiers`,
-    href: '/portfolio/',
-    countLabel: `${projects.length} SYSTEMS`,
-  },
-  {
-    id: 'experience',
-    num: '02',
-    label: "Where I've Been",
-    sub: `${companies.length} companies & active operating roles`,
-    href: '/experience/',
-    countLabel: `${companies.length} COMPANIES`,
-  },
-  {
-    id: 'specimens',
-    num: '03',
-    label: 'Specimens',
-    sub: 'Live CAD planner, 3D inspector & quote terminal',
-    href: '/?spec=rcd3',
-    countLabel: `${SPECIMENS.length} LIVE TOOLS`,
-  },
-  {
-    id: 'media',
-    num: '04',
-    label: 'Media Archive',
-    sub: `${journal.length} 3D renders, shaders & visual plates`,
-    href: '/journal/',
-    countLabel: `${journal.length} PLATES`,
-  },
-  {
-    id: 'devops',
-    num: '05',
-    label: 'DevOps & Endpoints',
-    sub: `${TRACKS.length} infrastructure tracks & live deployments`,
-    href: '/tracks/',
-    countLabel: `${TRACKS.length} TRACKS`,
-  },
+  { id: 'work', num: '01', label: 'My Work', sub: `${projects.length} working systems`, href: '/portfolio/' },
+  { id: 'experience', num: '02', label: "Where I've Been", sub: `${companies.length} companies I run or work in`, href: '/experience/' },
+  { id: 'specimens', num: '03', label: 'Specimens', sub: `${SPECIMENS.length} tools you can use here`, href: '/?spec=rcd3' },
+  { id: 'media', num: '04', label: 'Media Archive', sub: `${journal.length} renders and light studies`, href: '/journal/' },
+  { id: 'devops', num: '05', label: 'DevOps & Endpoints', sub: `${TRACKS.length} study tracks and the live sites`, href: '/tracks/' },
   {
     id: 'writing',
     num: '06',
     label: 'Journal',
-    sub: notes.length > 0 ? `${notes.length} essays & engineering notes` : 'Engineering essays & notes',
+    sub: notes.length > 0 ? `${notes.length} essays and notes` : 'Essays and field notes',
     href: '/notes/',
-    countLabel: notes.length > 0 ? `${notes.length} ENTRIES` : 'FORTHCOMING',
   },
 ];
 ---
@@ -93,225 +97,154 @@ const rings: RingDef[] = [
 >
   <h1 class="visually-hidden">{SITE_BRAND}: {SITE_ROLE}</h1>
   <SplashRingsPortal rings={rings}>
-    <!-- RING 01 LENS: MY WORK (SYSTEM LEDGER) -->
+    <!-- My Work -->
     <div slot="work" class="lens-sec">
       <header class="lens-head">
         <div>
-          <div class="kicker">01 // MY WORK</div>
-          <h2>System Ledger ({projects.length})</h2>
+          <h2>My Work</h2>
           <p class="lens-sub">Working systems for each business: websites, quoting tools, record keeping, 3D tools and automation.</p>
         </div>
-        <div class="lens-filters mono" role="toolbar" aria-label="Filter work by domain">
-          <button type="button" class="btn is-active" data-lfilter="all" aria-pressed="true">ALL ({projects.length})</button>
-          {PROJECT_PILLARS.map((pillar) => {
-            const count = projects.filter((p) => p.data.pillar === pillar.id).length;
-            return (
-              <button type="button" class="btn" data-lfilter={pillar.id} aria-pressed="false">
-                {pillar.short} ({count})
-              </button>
-            );
-          })}
+        <div class="g-tabs" id="xb-work-filter" role="group" aria-label="Filter work">
+          <button type="button" class="g-tab is-active" data-lfilter="all" aria-pressed="true">All {projects.length}</button>
+          {pillars.map((p) => (
+            <button type="button" class="g-tab" data-lfilter={p.id} aria-pressed="false">{p.label} {p.count}</button>
+          ))}
         </div>
       </header>
 
-      <div class="lens-table-wrap">
-        <table class="lens-tbl" id="xb-lens-ledger">
-          <thead>
-            <tr class="mono">
-              <th>DOC</th>
-              <th>SYSTEM</th>
-              <th>COMPANY</th>
-              <th>DOMAIN</th>
-              <th>SUMMARY</th>
-              <th>ACTION</th>
-            </tr>
-          </thead>
-          <tbody>
-            {projects.map((p) => {
-              const pillarObj = PROJECT_PILLARS.find((x) => x.id === p.data.pillar);
-              const comp = p.data.company ? companyMap.get(p.data.company) : undefined;
-              return (
-                <tr data-lpillar={p.data.pillar}>
-                  <td class="mono muted">{p.data.docCode ?? String(p.data.order).padStart(2, '0')}</td>
-                  <td class="lt-name">
-                    <a href={`/portfolio/${p.id}/`}>{p.data.title}</a>
-                    <span class="lt-stack mono">{p.data.stack.slice(0, 4).join(' · ')}</span>
-                  </td>
-                  <td class="mono lt-comp">
-                    {comp ? <a href={`/experience/#${comp.id}`}>{comp.data.name}</a> : <span class="muted">—</span>}
-                  </td>
-                  <td class="mono muted">{pillarObj?.short ?? p.data.pillar}</td>
-                  <td class="lt-proof">{p.data.impact ?? p.data.description}</td>
-                  <td class="mono lt-act">
-                    {p.data.specimenId ? (
-                      <button type="button" class="inline-cmd" data-jump-spec={p.data.specimenId}>[MOUNT]</button>
-                    ) : null}
-                    {p.data.url ? (
-                      <a href={p.data.url} data-preview-url={p.data.url} data-preview-title={p.data.title}>PREVIEW ↗</a>
-                    ) : (
-                      <a href={`/portfolio/${p.id}/`}>DOSSIER →</a>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- RING 02 LENS: WHERE I'VE BEEN (OPERATING RECORD) -->
-    <div slot="experience" class="lens-sec">
-      <header class="lens-head">
-        <div>
-          <div class="kicker">02 // OPERATING RECORD</div>
-          <h2>Where I've Been ({companies.length} Companies)</h2>
-          <p class="lens-sub">Owner, operator, broker, and principal across physical trades, real estate, studios, and commerce.</p>
-        </div>
-        <a class="btn" href="/experience/">Full operating sheets →</a>
-      </header>
-
-      <div class="exp-cards">
-        {companies.map((c) => {
-          const brandClass =
-            c.id === 'reduced'
-              ? 'ec-reduced'
-              : c.id === 'rosecloud-design'
-                ? 'ec-rosecloud'
-                : c.id === 'antlerthorne'
-                  ? 'ec-antlerthorne'
-                  : '';
+      <div class="gf-grid" id="xb-work-grid" style="--cols: 4; --cols-phone: 1">
+        {projects.map((p) => {
+          const comp = p.data.company ? companyMap.get(p.data.company) : undefined;
           return (
-            <a class:list={['exp-card', brandClass]} href={`/experience/#${c.id}`}>
-              {c.id === 'reduced' && <div class="ec-red-stripe" aria-hidden="true"></div>}
-              <div class="ec-top mono">
-                <span class="ec-code">{c.data.code}</span>
-                <span class="ec-stage">{c.data.stage}</span>
-              </div>
-              <div class="ec-brand-row">
-                {c.id === 'reduced' && (
-                  <img src="/brands/reduced/shell-r-pearl.svg" alt="" width="24" height="24" />
-                )}
-                {c.id === 'rosecloud-design' && (
-                  <img src="/brands/rosecloud/rcd-crest-bone.png" alt="" class="ec-rcd-crest" />
-                )}
-                {c.id === 'antlerthorne' ? (
-                  <h3 class={`brand-name-${c.id} ec-ath-head`}>
-                    <img src="/brands/antlerthorne/wordmark-gilt.png" alt="Antlerthorne" class="ec-ath-wordmark" />
-                    <span class="visually-hidden">{c.data.name}</span>
-                  </h3>
-                ) : (
-                  <h3 class={`brand-name-${c.id}`}>{c.data.name}</h3>
-                )}
-              </div>
-              <div class="ec-role">{c.data.role}</div>
-              <p class="ec-sum">{c.data.summary}</p>
-              <div class="ec-foot mono">
-                <span>{c.data.industry}</span>
-                <span>OPEN SHEET →</span>
-              </div>
-            </a>
+            <GlassFolder
+              href={`/portfolio/${p.id}/`}
+              name={p.data.title}
+              meta={comp?.data.name}
+              note={p.data.subtitle}
+              detail={p.data.impact}
+              tint={COMPANY_TINT[p.data.company ?? '']}
+              sheets={papers((p.data.impact ?? '').split(' · '))}
+              data-lpillar={p.data.pillar}
+            >
+              {p.data.specimenId ? (
+                <button type="button" class="btn" data-jump-spec={p.data.specimenId}>Try it here</button>
+              ) : null}
+              {p.data.url ? (
+                <a class="btn" href={p.data.url} data-preview-url={p.data.url} data-preview-title={p.data.title}>Live site</a>
+              ) : null}
+            </GlassFolder>
           );
         })}
       </div>
     </div>
 
-    <!-- RING 03 LENS: SPECIMENS (INTERACTIVE WORKBENCH) -->
-    <div slot="specimens" class="lens-sec">
+    <!-- Where I've Been -->
+    <div slot="experience" class="lens-sec">
       <header class="lens-head">
         <div>
-          <div class="kicker">03 // INTERACTIVE SPECIMENS</div>
-          <h2>Live Systems In-Form</h2>
-          <p class="lens-sub">A deck framing planner, a 3D model viewer and a hauling quote calculator. Each one works on this page.</p>
+          <h2>Where I've Been</h2>
+          <p class="lens-sub">Owner, operator, broker and principal across physical trades, real estate, studios and commerce.</p>
         </div>
       </header>
 
-      <div class="cart-tabs mono" role="tablist" aria-label="Mountable specimens">
-        {SPECIMENS.map((s, i) => (
-          <button
-            type="button"
-            role="tab"
-            class:list={['cart-tab', { 'is-mounted': i === 0 }]}
-            data-spec-tab={s.id}
-            aria-selected={i === 0 ? 'true' : 'false'}
-          >
-            <span class="ct-top">
-              <span class="ct-code">[{s.code}]</span>
-              <span class="ct-rev">{s.rev}</span>
-            </span>
-            <span class="ct-title">{s.label}</span>
-            <span class="ct-sub">{s.discipline}</span>
-          </button>
+      <div class="gf-grid" style="--cols: 3; --cols-phone: 1">
+        {companies.map((c) => (
+          <GlassFolder
+            href={`/experience/#${c.id}`}
+            name={c.data.name}
+            meta={c.data.role}
+            detail={c.data.industry}
+            note={c.data.summary.split(/[:;]|\. /)[0]}
+            tint={COMPANY_TINT[c.id]}
+            sheets={trades(c.id, c.data.industry)}
+          />
         ))}
       </div>
+    </div>
 
-      <div class="cart-stage" id="xb-cart-stage">
-        <div class="cart-slot" data-spec-panel="rcd3">
+    <!-- Specimens -->
+    <div slot="specimens" class="lens-sec">
+      <header class="lens-head">
+        <div>
+          <h2>Specimens</h2>
+          <p class="lens-sub">A deck framing planner, a 3D model viewer and a hauling quote calculator. Each one works on this page.</p>
+        </div>
+        <div class="g-tabs" id="xb-spec-tabs" role="tablist" aria-label="Specimens">
+          {SPECIMENS.map((s, i) => (
+            <button
+              type="button"
+              role="tab"
+              id={`xb-spec-tab-${s.id}`}
+              aria-controls={`xb-spec-panel-${s.id}`}
+              class:list={['g-tab', { 'is-active': i === 0 }]}
+              data-spec-tab={s.id}
+              aria-selected={i === 0 ? 'true' : 'false'}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <div class="cart-stage glass" id="xb-cart-stage">
+        <div class="cart-slot" role="tabpanel" id="xb-spec-panel-rcd3" aria-labelledby="xb-spec-tab-rcd3" data-spec-panel="rcd3">
           <LoudounDeckCad />
         </div>
-        <div class="cart-slot" data-spec-panel="3d" hidden>
+        <div class="cart-slot" role="tabpanel" id="xb-spec-panel-3d" aria-labelledby="xb-spec-tab-3d" data-spec-panel="3d" hidden>
           <ThreeViewport />
         </div>
-        <div class="cart-slot" data-spec-panel="term" hidden>
+        <div class="cart-slot" role="tabpanel" id="xb-spec-panel-term" aria-labelledby="xb-spec-tab-term" data-spec-panel="term" hidden>
           <SwitchgearTerminal />
         </div>
       </div>
     </div>
 
-    <!-- RING 06 LENS: JOURNAL (WRITING) -->
+    <!-- Journal -->
     <div slot="writing" class="lens-sec">
       <header class="lens-head">
         <div>
-          <div class="kicker">06 // JOURNAL</div>
           <h2>Journal</h2>
           <p class="lens-sub">Long-form essays and field notes.</p>
         </div>
-        <a class="btn" href="/notes/">Open journal index →</a>
       </header>
 
       {notes.length > 0 ? (
-        <ol class="lens-notes">
+        <ol class="lens-notes glass">
           {notes.map((n) => (
             <li>
               <a href={`/notes/${n.id}/`}>
-                <span class="mono muted">{formatMonth(n.data.pubDate)}</span>
-                <span class="mono tag">{n.data.cipherBigram ? `${n.data.cipherSeries}:${n.data.cipherBigram}` : (n.data.kicker ?? 'NOTE')}</span>
                 <span class="ln-title">{n.data.title}</span>
+                <span class="ln-date mono">{formatMonth(n.data.pubDate)}</span>
               </a>
             </li>
           ))}
         </ol>
       ) : (
-        <div class="lens-empty mono">Written content is forthcoming.</div>
+        <div class="lens-empty gf">
+          <FolderArt />
+          <p>Written content is forthcoming.</p>
+        </div>
       )}
     </div>
 
-    <!-- RING 04 LENS: MEDIA ARCHIVE -->
+    <!-- Media Archive -->
     <div slot="media" class="lens-sec">
       <header class="lens-head">
         <div>
-          <div class="kicker">04 // MEDIA ARCHIVE</div>
-          <h2>Visual Plates ({journal.length})</h2>
+          <h2>Media Archive</h2>
           <p class="lens-sub">3D studies, lighting and surface tests.</p>
         </div>
-        <a class="btn" href="/journal/">Open full archive →</a>
       </header>
 
       <div class="lens-media-grid">
         {journal.map((entry) => (
           <a class="lm-card" href={`/journal/${entry.id}/`}>
-            <div class="lm-frame" style={`aspect-ratio: ${entry.data.aspect.replace('/', ' / ')}`}>
-              {entry.data.video ? (
-                <video src={entry.data.video} poster={entry.data.poster} muted loop playsinline autoplay preload="metadata" />
-              ) : entry.data.image ? (
-                <img src={entry.data.image} alt={entry.data.imageAlt ?? entry.data.title} loading="lazy" decoding="async" />
-              ) : null}
-            </div>
-            <div class="lm-meta">
-              <div class="lm-top mono">
-                <span class="tag tag-amber">{entry.data.kind}</span>
-                <time datetime={entry.data.date.toISOString()}>{formatStamp(entry.data.date)}</time>
-              </div>
+            {entry.data.video ? (
+              <video src={entry.data.video} poster={entry.data.poster} muted loop playsinline autoplay preload="metadata" />
+            ) : entry.data.image ? (
+              <img src={entry.data.image} alt={entry.data.imageAlt ?? entry.data.title} loading="lazy" decoding="async" />
+            ) : null}
+            <div class="lm-pane glass">
               <h3>{entry.data.title}</h3>
               <p>{entry.data.summary}</p>
             </div>
@@ -320,64 +253,63 @@ const rings: RingDef[] = [
       </div>
     </div>
 
-    <!-- RING 05 LENS: DEVOPS & ENDPOINTS -->
+    <!-- DevOps & Endpoints -->
     <div slot="devops" class="lens-sec">
       <header class="lens-head">
         <div>
-          <div class="kicker">05 // INFRASTRUCTURE &amp; ENDPOINTS</div>
-          <h2>DevOps Tracks &amp; Live Deployments</h2>
-          <p class="lens-sub">Cloud infrastructure curriculum across {TRACKS.length} domains plus live production deployments.</p>
-        </div>
-        <div class="lens-filters">
-          <a class="btn" href="/tracks/">All tracks →</a>
-          <a class="btn" href="/links/">Endpoints →</a>
+          <h2>DevOps &amp; Endpoints</h2>
+          <p class="lens-sub">Cloud study tracks in two volumes, and the sites that are live now.</p>
         </div>
       </header>
 
-      <div class="devops-grid">
+      <div class="gf-grid" style="--cols: 5">
         {TRACKS.map((t) => (
-          <a class="dv-card" href={`/tracks/${t.id}/`}>
-            <div class="dv-top mono">
-              <span style={`color: ${t.color}`}>[{t.done ? 'x' : ' '}] {t.code}</span>
-              <span class="muted">VOL {t.volume}</span>
-            </div>
-            <div class="dv-title">{t.label}</div>
-            <p class="dv-blurb">{t.blurb}</p>
-          </a>
+          <GlassFolder
+            href={`/tracks/${t.id}/`}
+            name={t.label}
+            meta={`Volume ${t.volume}`}
+            detail={t.blurb}
+            tint={t.color}
+            sheets={papers(t.blurb.replace(/\.$/, '').split(/, | and | across /))}
+          />
         ))}
       </div>
 
-      <div class="ep-section">
-        <div class="kicker" style="margin-bottom: 12px;">LIVE DEPLOYMENTS</div>
-        <div class="ep-grid">
+      <section class="ep">
+        <h3>Live sites</h3>
+        <ul class="ep-list glass">
           {linkGroups.flatMap((g) => g.items).slice(0, 8).map((item) => {
             const isWebDeploy = item.url.startsWith('https://') && !item.url.includes('github.com/johnbora');
             return (
-              <a
-                class="ep-card"
-                href={item.url}
-                data-preview-url={isWebDeploy ? item.url : undefined}
-                data-preview-title={isWebDeploy ? item.name : undefined}
-                target={!isWebDeploy && item.url.startsWith('http') ? '_blank' : undefined}
-                rel={!isWebDeploy && item.url.startsWith('http') ? 'noopener noreferrer' : undefined}
-              >
-                <span class="ep-name">{item.name}</span>
-                <span class="ep-url mono">{item.url.replace(/^https?:\/\//, '')} ↗</span>
-              </a>
+              <li>
+                <a
+                  href={item.url}
+                  data-preview-url={isWebDeploy ? item.url : undefined}
+                  data-preview-title={isWebDeploy ? item.name : undefined}
+                  target={!isWebDeploy && item.url.startsWith('http') ? '_blank' : undefined}
+                  rel={!isWebDeploy && item.url.startsWith('http') ? 'noopener noreferrer' : undefined}
+                >
+                  <span class="ep-name">{item.name}</span>
+                  <span class="ep-url">{item.url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</span>
+                </a>
+              </li>
             );
           })}
-        </div>
-      </div>
+        </ul>
+      </section>
     </div>
   </SplashRingsPortal>
 </BaseLayout>
 
 <script>
-  import { loadMemory, playKey, playLatch, saveMemory, setTelemetryStatus } from '@/lib/kinetic';
+  import { slideTabs } from '@/lib/glass-tabs';
+  import { loadMemory, playKey, playLatch, saveMemory } from '@/lib/kinetic';
 
-  // Ring 01 Ledger pillar filter
+  // My Work: filter the folders
   const lBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-lfilter]')];
-  const lRows = [...document.querySelectorAll<HTMLTableRowElement>('#xb-lens-ledger tbody tr')];
+  const lItems = [...document.querySelectorAll<HTMLElement>('#xb-work-grid > [data-lpillar]')];
+  const workFilter = document.getElementById('xb-work-filter');
+  const placeWorkLine = workFilter ? slideTabs(workFilter) : () => {};
   lBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       playKey();
@@ -387,24 +319,28 @@ const rings: RingDef[] = [
         b.classList.toggle('is-active', on);
         b.setAttribute('aria-pressed', String(on));
       });
-      lRows.forEach((r) => {
-        r.hidden = target !== 'all' && r.dataset.lpillar !== target;
+      placeWorkLine();
+      lItems.forEach((el) => {
+        el.hidden = target !== 'all' && el.dataset.lpillar !== target;
       });
     });
   });
 
-  // Ring 03 Specimens tab switcher
+  // Specimens: one at a time
   const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-spec-tab]')];
   const panels = [...document.querySelectorAll<HTMLElement>('[data-spec-panel]')];
   const stage = document.getElementById('xb-cart-stage');
+  const specTabs = document.getElementById('xb-spec-tabs');
+  const placeSpecLine = specTabs ? slideTabs(specTabs) : () => {};
 
   function mountSpec(spec: string, silent = false) {
     const valid = ['rcd3', '3d', 'term'].includes(spec) ? spec : 'rcd3';
     tabs.forEach((t) => {
       const on = t.dataset.specTab === valid;
-      t.classList.toggle('is-mounted', on);
+      t.classList.toggle('is-active', on);
       t.setAttribute('aria-selected', String(on));
     });
+    placeSpecLine();
     panels.forEach((p) => {
       p.hidden = p.dataset.specPanel !== valid;
     });
@@ -413,7 +349,6 @@ const rings: RingDef[] = [
       stage?.classList.remove('mount-snap');
       void stage?.offsetWidth;
       stage?.classList.add('mount-snap');
-      setTelemetryStatus(`MOUNTED SPECIMEN · ${valid.toUpperCase()}`);
     }
     saveMemory({ spec: valid });
     window.dispatchEvent(new CustomEvent('xb-spec-visible', { detail: { spec: valid } }));
@@ -447,7 +382,7 @@ const rings: RingDef[] = [
 <style>
   .lens-sec {
     display: grid;
-    gap: 22px;
+    gap: clamp(28px, 4vw, 48px);
   }
 
   .lens-head {
@@ -455,494 +390,197 @@ const rings: RingDef[] = [
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 16px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--border-strong);
+    gap: 20px 48px;
   }
 
   .lens-head h2 {
-    font-size: clamp(22px, 2.6vw, 30px);
-    margin: 6px 0 6px;
+    font-size: clamp(30px, 3.4vw, 44px);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
   }
 
   .lens-sub {
-    max-width: 64ch;
-    font-size: 13.5px;
+    max-width: 52ch;
+    margin-top: 10px;
+    font-size: 16px;
+    line-height: 1.55;
     color: var(--ink-secondary);
+    text-wrap: pretty;
   }
 
-  .lens-filters {
-    display: flex;
+  .g-tabs {
     flex-wrap: wrap;
-    gap: 6px 18px;
   }
 
-  /* RING 01 LEDGER TABLE */
-  .lens-table-wrap {
-    overflow-x: auto;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--bg-elevated);
-    box-shadow: 0 18px 54px rgba(0, 0, 0, 0.35), var(--rim-top);
+  /* Specimens */
+  .cart-stage {
+    overflow: hidden;
   }
 
-  .lens-tbl {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12.5px;
-  }
-
-  .lens-tbl th,
-  .lens-tbl td {
-    padding: 10px 12px;
-    text-align: left;
-    border-bottom: 1px solid var(--border);
-    border-right: 1px solid var(--border);
-    vertical-align: top;
-  }
-
-  .lens-tbl th:last-child,
-  .lens-tbl td:last-child {
-    border-right: 0;
-  }
-
-  .lens-tbl tbody tr:last-child td {
-    border-bottom: 0;
-  }
-
-  .lens-tbl tbody tr[hidden] {
+  .cart-slot[hidden] {
     display: none;
   }
 
-  .lens-tbl th {
-    font-size: 10px;
-    letter-spacing: 0.1em;
-    color: var(--muted);
-    background: rgba(255, 255, 255, 0.025);
-  }
-
-  .lens-tbl tbody tr:hover {
-    background: rgba(95, 211, 243, 0.05);
-  }
-
-  .lt-name {
-    min-width: 190px;
-  }
-
-  .lt-name a {
-    display: block;
-    font-weight: 600;
-    color: var(--ink);
-    text-decoration: none;
-  }
-
-  .lt-stack {
-    display: block;
-    font-size: 10.5px;
-    color: var(--muted);
-    margin-top: 2px;
-  }
-
-  .lt-comp {
-    white-space: nowrap;
-    font-size: 11px;
-  }
-
-  .lt-comp a {
-    color: var(--ink-secondary);
-    text-decoration: none;
-  }
-
-  .lt-proof {
-    color: var(--ink-secondary);
-    min-width: 240px;
-  }
-
-  .lt-act {
-    white-space: nowrap;
-    font-size: 11px;
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
-
-  .lt-act a {
-    color: var(--accent);
-    text-decoration: none;
-  }
-
-  .inline-cmd {
-    border: 0;
-    border-radius: 0;
-    background: var(--grad-run) left bottom / 200% 1px no-repeat;
-    color: var(--accent);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    padding: 2px 0;
-    cursor: pointer;
-    transition: background-size 0.3s var(--snap);
-  }
-
-  .inline-cmd:hover,
-  .inline-cmd:focus-visible {
-    background-size: 200% 2px;
-    animation: xb-grad-run 2.4s linear infinite;
-  }
-
-  /* RING 02 EXPERIENCE CARDS */
-  .exp-cards {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-  }
-
-  .exp-card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 18px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--bg-elevated);
-    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.3), var(--rim-top);
-    text-decoration: none;
-    overflow: hidden;
-    transition: border-color 0.28s var(--snap), transform 0.28s var(--snap), box-shadow 0.34s var(--snap);
-  }
-
-  .exp-card:hover {
-    border-color: rgba(95, 211, 243, 0.5);
-    transform: translateY(-2px);
-    box-shadow: 0 20px 54px rgba(0, 0, 0, 0.4), 0 0 28px rgba(95, 211, 243, 0.1);
-  }
-
-  .ec-red-stripe {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: var(--red-nacre-stripe);
-  }
-
-  .ec-reduced {
-    background: #0c1822;
-    border-color: var(--red-line);
-  }
-
-  .ec-reduced .ec-code { color: var(--red-seaglass); }
-  .ec-reduced h3 { color: var(--red-pearl); }
-
-  .ec-rosecloud {
-    background: var(--rcd-charcoal);
-    border-color: var(--rcd-rule);
-    box-shadow: inset 0 2px 0 var(--rcd-vermilion);
-  }
-
-  .ec-rosecloud .ec-code { color: var(--rcd-vermilion); }
-  .ec-rosecloud h3 { color: var(--rcd-bone); font-size: 20px; font-weight: 400; }
-
-  .ec-antlerthorne {
-    background: var(--ath-nightfall);
-    border-color: rgba(198, 180, 129, 0.45);
-    box-shadow: inset 0 2px 0 var(--ath-gilt);
-  }
-
-  .ec-antlerthorne .ec-code { color: var(--ath-gilt); }
-  .ec-antlerthorne h3 { color: var(--ath-bone); letter-spacing: 0.08em; text-transform: uppercase; }
-
-  .ec-top {
-    display: flex;
-    justify-content: space-between;
-    font-size: 10px;
-    letter-spacing: 0.08em;
-  }
-
-  .ec-code {
-    color: var(--accent);
-    font-weight: 600;
-  }
-
-  .ec-stage {
-    color: var(--muted);
-  }
-
-  .ec-brand-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .ec-rcd-crest {
-    height: 24px;
-    width: auto;
-    object-fit: contain;
-  }
-
-  .ec-ath-head {
-    display: inline-flex;
-    align-items: center;
-  }
-
-  .ec-ath-wordmark {
-    height: 17px;
-    width: auto;
-    display: block;
-    object-fit: contain;
-  }
-
-  .exp-card h3 {
-    font-size: 16px;
-    color: var(--ink);
-  }
-
-  .ec-role {
-    font-size: 12.5px;
-    font-weight: 500;
-    color: var(--ink-secondary);
-  }
-
-  .ec-sum {
-    font-size: 12.5px;
-    line-height: 1.5;
-    color: var(--muted);
-    flex: 1;
-  }
-
-  .ec-foot {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    padding-top: 10px;
-    border-top: 1px solid var(--border);
-    font-size: 10px;
-    color: var(--accent);
-  }
-
-  /* RING 03 SPECIMENS */
-  .cart-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border: 1px solid var(--border-strong);
-    border-bottom: 0;
-    border-radius: var(--radius-md) var(--radius-md) 0 0;
-    background: var(--bg);
-    overflow: hidden;
-  }
-
-  .cart-tab {
-    padding: 10px 14px;
-    text-align: left;
-    border: 0;
-    border-right: 1px solid var(--border);
-    border-top: 2px solid transparent;
-    background: var(--bg-elevated);
-    color: var(--muted);
-    font-family: var(--font-mono);
-    cursor: pointer;
-    display: grid;
-    gap: 2px;
-    transition: background-color 0.22s var(--snap), border-color 0.22s var(--snap);
-  }
-
-  .cart-tab:last-child { border-right: 0; }
-  .cart-tab:hover { background: var(--surface); color: var(--ink); }
-  .cart-tab.is-mounted { background: var(--surface); color: var(--ink); border-top-color: var(--accent); }
-  .ct-top { display: flex; justify-content: space-between; font-size: 10px; }
-  .ct-code { color: var(--accent); font-weight: 600; }
-  .ct-rev { color: var(--muted); }
-  .ct-title { font-size: 12px; font-weight: 600; color: var(--ink); }
-  .ct-sub { font-size: 10px; color: var(--muted); }
-  .cart-slot[hidden] { display: none; }
-
-  /* RING 04 WRITING */
+  /* Journal */
   .lens-notes {
+    padding: 6px;
     list-style: none;
-    padding: 0;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--bg-elevated);
-    overflow: hidden;
   }
 
-  .lens-notes li a {
-    display: grid;
-    grid-template-columns: 82px auto minmax(0, 1fr);
-    gap: 12px;
+  .lens-notes a {
+    display: flex;
     align-items: baseline;
-    padding: 12px 14px;
-    border-bottom: 1px solid var(--border);
+    justify-content: space-between;
+    gap: 24px;
+    padding: 14px;
+    border-radius: var(--radius-sm);
     text-decoration: none;
+    transition: background-color var(--dur-hover) var(--ease-out);
   }
 
-  .lens-notes li:last-child a { border-bottom: 0; }
-  .lens-notes li a:hover { background: var(--surface); }
-  .ln-title { font-weight: 500; color: var(--ink); }
+  .lens-notes a:hover {
+    background: rgb(255 255 255 / 0.06);
+  }
+
+  .ln-title {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .ln-date {
+    flex-shrink: 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
 
   .lens-empty {
-    padding: 28px 20px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--bg-elevated);
-    color: var(--muted);
-    font-size: 12.5px;
+    width: min(260px, 70vw);
+    margin: 4vh auto 0;
+    gap: 20px;
+    text-align: center;
+    color: var(--ink-secondary);
   }
 
-  /* RING 05 MEDIA */
+  /* Media: the picture is the card; its words sit on a pane of glass. */
   .lens-media-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    gap: 24px;
   }
 
   .lm-card {
+    position: relative;
     display: flex;
-    flex-direction: column;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--bg-elevated);
+    align-items: flex-end;
+    aspect-ratio: 16 / 10;
+    padding: 12px;
     overflow: hidden;
+    border-radius: var(--radius-lg);
     text-decoration: none;
-    transition: border-color 0.28s var(--snap), transform 0.28s var(--snap);
   }
 
-  .lm-card:hover {
-    border-color: rgba(95, 211, 243, 0.5);
-    transform: translateY(-2px);
-  }
-
-  .lm-frame {
-    background: #060709;
-    border-bottom: 1px solid var(--border);
-    overflow: hidden;
-  }
-
-  .lm-frame img,
-  .lm-frame video {
+  .lm-card > img,
+  .lm-card > video {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transition: transform var(--dur-spring) var(--ease-spring);
   }
 
-  .lm-meta {
-    padding: 14px;
-    display: grid;
-    gap: 6px;
+  .lm-card:hover > img,
+  .lm-card:hover > video {
+    transform: scale(1.025);
   }
 
-  .lm-top {
-    display: flex;
-    justify-content: space-between;
-    font-size: 10.5px;
-    color: var(--muted);
+  .lm-card:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 4px;
   }
 
-  .lm-meta h3 {
-    font-size: 14.5px;
+  .lm-pane {
+    --glass-fill: rgb(22 24 28 / 0.76);
+    position: relative;
+    width: 100%;
+    padding: 12px 16px 14px;
+  }
+
+  .lm-pane h3 {
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .lm-pane p {
+    margin-top: 2px;
+    font-size: 14px;
+    line-height: 1.45;
     color: var(--ink);
   }
 
-  .lm-meta p {
-    font-size: 12.5px;
-    color: var(--ink-secondary);
-  }
-
-  /* RING 06 DEVOPS & ENDPOINTS */
-  .devops-grid {
+  /* Live sites */
+  .ep {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 10px;
+    gap: 14px;
   }
 
-  .dv-card {
+  .ep h3 {
+    font-size: 20px;
+  }
+
+  .ep-list {
     display: grid;
-    align-content: start;
-    gap: 6px;
-    padding: 12px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--bg-elevated);
-    text-decoration: none;
-    transition: border-color 0.24s var(--snap), background-color 0.24s var(--snap);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 6px;
+    list-style: none;
   }
 
-  .dv-card:hover {
-    border-color: rgba(95, 211, 243, 0.48);
-    background: var(--surface);
-  }
-
-  .dv-top {
+  .ep-list a {
     display: flex;
+    align-items: baseline;
     justify-content: space-between;
-    font-size: 10px;
-  }
-
-  .dv-title {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--ink);
-  }
-
-  .dv-blurb {
-    font-size: 11.5px;
-    line-height: 1.4;
-    color: var(--muted);
-  }
-
-  .ep-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  .ep-card {
-    display: grid;
-    gap: 4px;
-    padding: 12px;
-    border: 1px solid var(--border);
+    gap: 20px;
+    padding: 12px 14px;
     border-radius: var(--radius-sm);
-    background: var(--bg-elevated);
+    font-size: 14px;
     text-decoration: none;
-    transition: border-color 0.24s var(--snap), background-color 0.24s var(--snap);
+    transition: background-color var(--dur-hover) var(--ease-out);
   }
 
-  .ep-card:hover {
-    border-color: rgba(95, 211, 243, 0.48);
-    background: var(--surface);
+  .ep-list a:hover {
+    background: rgb(255 255 255 / 0.06);
   }
 
   .ep-name {
-    font-size: 13px;
-    font-weight: 600;
+    flex-shrink: 0;
+    font-weight: 500;
     color: var(--ink);
   }
 
   .ep-url {
-    font-size: 10.5px;
-    color: var(--accent);
     overflow: hidden;
+    color: var(--muted);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .muted {
-    color: var(--muted);
-  }
-
-  @media (width <= 1040px) {
-    .exp-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .devops-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .ep-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-
-  @media (width <= 680px) {
-    .exp-cards,
+  @media (width <= 760px) {
     .lens-media-grid,
-    .cart-tabs,
-    .devops-grid,
-    .ep-grid {
+    .ep-list {
       grid-template-columns: 1fr;
+    }
+
+    .lm-card {
+      aspect-ratio: 4 / 3.4;
+      padding: 8px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lm-card > img,
+    .lm-card > video {
+      transition: none;
     }
   }
 </style>

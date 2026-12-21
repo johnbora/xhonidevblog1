@@ -5,7 +5,8 @@
  *   2. paper      — Regnum Drafting Paper (Warm Architectural Vellum Light)
  *   3. monograph  — Swiss Editorial Monograph (Gallery Paper + Serif + Vermilion)
  *
- * Active production theme on XhoniBora.com is Telemetry (src/styles/global.css).
+ * The production styles are src/styles/global.css (tokens) and src/styles/glass.css
+ * (parts); see docs/adr/0002-glass-surfaces-and-plain-type.md. Nothing below is loaded.
  * ============================================================================ */
 
 /* 1. INSTRUMENT — Regnum Field Instrument (Dark)
