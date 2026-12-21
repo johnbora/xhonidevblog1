@@ -14,3 +14,7 @@ XhoniBora.com previously presented everything as a flat "FDE Project Ledger", wh
 - The site strictly avoids synthetic "live" status dots or LEDs; **Stage** is communicated as plain text (`OPERATING`, `ROLLOUT`, `BUILD`) and proven by real working **Specimen** tools and **Endpoint** previews.
 - **Company** sheets omit start years entirely and display only **Stage**, role, and industry to stay strictly accurate without guessing unverified dates.
 - Stale archived vault references classifying McLean's Hearth as "client work" are corrected inside `regnum-os` so the vault and public site agree.
+
+## Amendment, December 2026
+
+The homepage now names the role. Below the hourglass, a seven-chapter story opens with "Forward deployed engineer, founder, operator" and makes the case through companies, method, case files, tools, roadmap and three ways to work together. The Company and System split above still stands. A case file with no measured result says what is still to be measured.

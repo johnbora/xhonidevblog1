@@ -78,93 +78,92 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
       </div>
     )}
 
-    {!splashMode && (
-      <footer class="xb-foot" aria-label="Site footer">
-        <div class="xb-foot-stripe" aria-hidden="true"></div>
-        <div class="xb-foot-inner">
-          <div class="xb-foot-brand-zone">
-            <FooterMark3D />
-            <div class="xb-foot-identity">
-              <div class="xb-foot-title">{SITE_BRAND}</div>
-              <p class="xb-foot-desc">Founder &amp; Operations Engineer</p>
-            </div>
+    <footer class="xb-foot" aria-label="Site footer">
+      <div class="xb-foot-stripe" aria-hidden="true"></div>
+      <div class="xb-foot-inner">
+        <div class="xb-foot-brand-zone">
+          <FooterMark3D />
+          <div class="xb-foot-identity">
+            <div class="xb-foot-title">{SITE_BRAND}</div>
+            <p class="xb-foot-desc">Founder &amp; Operations Engineer</p>
+          </div>
+        </div>
+
+        <div class="xb-foot-links-zone">
+          <div class="xb-foot-col">
+            <div class="xb-foot-kicker mono">INDEX</div>
+            <ul class="xb-foot-list mono">
+              <li><a href="/#thesis">How I Work</a></li>
+              <li><a href="/experience/">Where I've Been</a></li>
+              <li><a href="/?spec=rcd3">Specimens</a></li>
+              <li><a href="/portfolio/">System Ledger</a></li>
+              <li><a href="/journal/">Media Archive</a></li>
+              <li><a href="/tracks/">DevOps Tracks</a></li>
+              <li><a href="/notes/">Journal</a></li>
+            </ul>
           </div>
 
-          <div class="xb-foot-links-zone">
-            <div class="xb-foot-col">
-              <div class="xb-foot-kicker mono">INDEX</div>
-              <ul class="xb-foot-list mono">
-                <li><a href="/experience/">Where I've Been</a></li>
-                <li><a href="/?spec=rcd3">Specimens</a></li>
-                <li><a href="/portfolio/">System Ledger</a></li>
-                <li><a href="/journal/">Media Archive</a></li>
-                <li><a href="/tracks/">DevOps Tracks</a></li>
-                <li><a href="/notes/">Journal</a></li>
-              </ul>
-            </div>
-
-            <div class="xb-foot-col">
-              <div class="xb-foot-kicker mono">CHANNELS</div>
-              <ul class="xb-foot-list mono">
-                {SOCIAL_PROFILES.map((s) => (
-                  <li>
-                    {s.href ? (
-                      <a href={s.href} target="_blank" rel="noopener noreferrer">
-                        <span>{s.label}</span>
-                        <span class="xb-foot-ext" aria-hidden="true">↗</span>
-                      </a>
-                    ) : (
-                      <span class="xb-foot-pending">
-                        <span>{s.label}</span>
-                        <span class="xb-foot-dash" aria-hidden="true">—</span>
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div class="xb-foot-col">
-              <div class="xb-foot-kicker mono">DIRECT</div>
-              <ul class="xb-foot-list mono">
-                {SOCIALS.map((s) => (
-                  <li>
-                    <a
-                      href={s.href}
-                      target={s.href.startsWith('http') ? '_blank' : undefined}
-                      rel={s.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                    >
+          <div class="xb-foot-col">
+            <div class="xb-foot-kicker mono">CHANNELS</div>
+            <ul class="xb-foot-list mono">
+              {SOCIAL_PROFILES.map((s) => (
+                <li>
+                  {s.href ? (
+                    <a href={s.href} target="_blank" rel="noopener noreferrer">
                       <span>{s.label}</span>
-                      <span class="xb-foot-meta">{s.handle}</span>
+                      <span class="xb-foot-ext" aria-hidden="true">↗</span>
                     </a>
-                  </li>
-                ))}
-                <li><a href="/links/">Live Endpoints</a></li>
-                <li><a href="/about/">About</a></li>
-                <li><a href="/contact/">Contact</a></li>
-                <li><a href="/privacy/">Privacy</a></li>
-                <li><a href="/mcp/">MCP Server</a></li>
-              </ul>
-            </div>
+                  ) : (
+                    <span class="xb-foot-pending">
+                      <span>{s.label}</span>
+                      <span class="xb-foot-dash" aria-hidden="true">—</span>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div class="xb-foot-col">
+            <div class="xb-foot-kicker mono">DIRECT</div>
+            <ul class="xb-foot-list mono">
+              {SOCIALS.map((s) => (
+                <li>
+                  <a
+                    href={s.href}
+                    target={s.href.startsWith('http') ? '_blank' : undefined}
+                    rel={s.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                  >
+                    <span>{s.label}</span>
+                    <span class="xb-foot-meta">{s.handle}</span>
+                  </a>
+                </li>
+              ))}
+              <li><a href="/links/">Live Endpoints</a></li>
+              <li><a href="/about/">About</a></li>
+              <li><a href="/contact/">Contact</a></li>
+              <li><a href="/privacy/">Privacy</a></li>
+              <li><a href="/mcp/">MCP Server</a></li>
+            </ul>
           </div>
         </div>
+      </div>
 
-        <div class="xb-foot-base mono">
-          <span>{SITE_BRAND}</span>
-          <nav class="xb-foot-brands" aria-label="Ventures">
-            <a href="/experience/#reduced" aria-label="Reduced">
-              <img src="/brands/reduced/wordmark-pearl.svg" alt="Reduced" class="xb-fb-logo xb-fb-red" />
-            </a>
-            <a href="/experience/#rosecloud-design" aria-label="RoseCloud Design">
-              <img src="/brands/rosecloud/rcd-wordmark-line-vermilion.png" alt="RoseCloud Design" class="xb-fb-logo xb-fb-rcd" />
-            </a>
-            <a href="/experience/#antlerthorne" aria-label="Antlerthorne">
-              <img src="/brands/antlerthorne/wordmark-gilt.png" alt="Antlerthorne" class="xb-fb-logo xb-fb-ath" />
-            </a>
-          </nav>
-        </div>
-      </footer>
-    )}
+      <div class="xb-foot-base mono">
+        <span>{SITE_BRAND}</span>
+        <nav class="xb-foot-brands" aria-label="Ventures">
+          <a href="/experience/#reduced" aria-label="Reduced">
+            <img src="/brands/reduced/wordmark-pearl.svg" alt="Reduced" class="xb-fb-logo xb-fb-red" />
+          </a>
+          <a href="/experience/#rosecloud-design" aria-label="RoseCloud Design">
+            <img src="/brands/rosecloud/rcd-wordmark-line-vermilion.png" alt="RoseCloud Design" class="xb-fb-logo xb-fb-rcd" />
+          </a>
+          <a href="/experience/#antlerthorne" aria-label="Antlerthorne">
+            <img src="/brands/antlerthorne/wordmark-gilt.png" alt="Antlerthorne" class="xb-fb-logo xb-fb-ath" />
+          </a>
+        </nav>
+      </div>
+    </footer>
 
     <!-- BOTTOM TELEMETRY STATUS BAR (ZERO FAKE LED DOTS) -->
     <div class="telemetry-bar mono" role="status" aria-live="polite">
@@ -456,8 +455,13 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     letter-spacing: 0.08em;
   }
 
-  :global(body.is-splash-mode) {
-    height: 100dvh;
+  /* The landing scene is one screen tall and the page goes on below it. */
+  :global(html:has(body.is-splash-mode)) {
+    scrollbar-gutter: stable;
+  }
+
+  /* An open section covers the page, so the page under it holds still. */
+  :global(html:has(.sp-lens-overlay:not([hidden]))) {
     overflow: hidden;
   }
 
@@ -465,8 +469,6 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     position: relative;
     z-index: 1;
     width: 100%;
-    height: calc(100dvh - var(--rail-h) - var(--status-h));
-    overflow: hidden;
   }
 
   /* WORKBENCH SHELL */

@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import Story from '@/components/story/Story.astro';
 import SplashRingsPortal, { type RingDef } from '@/components/SplashRingsPortal.astro';
 import LoudounDeckCad from '@/components/specimens/LoudounDeckCad.astro';
 import ThreeViewport from '@/components/specimens/ThreeViewport.astro';
@@ -92,6 +93,7 @@ const rings: RingDef[] = [
   headProps={{ title: SITE_BRAND, description: SITE_DESCRIPTION, image: '/og/index.png', jsonLd }}
 >
   <h1 class="visually-hidden">{SITE_BRAND}: {SITE_ROLE}</h1>
+  <div class="landing">
   <SplashRingsPortal rings={rings}>
     <!-- RING 01 LENS: MY WORK (SYSTEM LEDGER) -->
     <div slot="work" class="lens-sec">
@@ -370,10 +372,34 @@ const rings: RingDef[] = [
       </div>
     </div>
   </SplashRingsPortal>
+  </div>
+  <a class="read-on" href="#thesis"><span class="read-on-text">How I work</span></a>
+  <div class="story-wrap">
+    <Story />
+  </div>
 </BaseLayout>
 
 <script>
   import { loadMemory, playKey, playLatch, saveMemory, setTelemetryStatus } from '@/lib/kinetic';
+
+  // The scene stops drawing once it has scrolled out of view.
+  const scene = document.getElementById('xb-splash-stage');
+  if (scene) {
+    new IntersectionObserver(([entry]) => {
+      scene.dataset.offscreen = String(!entry!.isIntersecting);
+    }, { rootMargin: '-64px 0px 0px 0px' }).observe(scene);
+  }
+
+  // Tools named in the story open over the page, so closing one returns the
+  // reader to the same line.
+  document.querySelectorAll<HTMLAnchorElement>('[data-story] a[href^="/?spec="]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      const spec = new URL(a.href).searchParams.get('spec');
+      window.dispatchEvent(new CustomEvent('xb-mount-spec', { detail: { spec } }));
+    });
+  });
 
   // Ring 01 Ledger pillar filter
   const lBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-lfilter]')];
@@ -445,6 +471,54 @@ const rings: RingDef[] = [
 </script>
 
 <style>
+  /* svh: the scene keeps its size while a phone's address bar slides away */
+  .landing {
+    height: calc(100svh - var(--rail-h) - var(--status-h) - 48px);
+    min-height: 380px;
+  }
+
+  .read-on {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .read-on-text {
+    position: relative;
+    padding-block: 5px;
+  }
+
+  .read-on-text::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: var(--grad-run);
+    background-size: 200% 100%;
+    animation: xb-grad-run 2.4s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .read-on-text::after {
+      animation: none;
+    }
+  }
+
+  .story-wrap {
+    padding-inline: clamp(18px, 4vw, 48px);
+    transition: opacity 0.3s var(--snap);
+  }
+
+  /* An open section is very slightly see-through: no story text behind it. */
+  :global(html:has(.sp-lens-overlay.is-open)) .story-wrap {
+    opacity: 0;
+  }
+
   .lens-sec {
     display: grid;
     gap: 22px;

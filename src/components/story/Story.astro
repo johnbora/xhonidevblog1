@@ -1,0 +1,616 @@
+---
+/**
+ * The site's argument in seven chapters: what I do, companies, method, case
+ * files, working tools, roadmap, ways to work together. Self-contained, so it
+ * can sit on its own page or inside another one.
+ */
+import { CONTACT_EMAIL } from '@/consts';
+import { CASE_FILES, CHAPTERS, DOORS, HARD_PART, METHOD_CASES, METHOD_STEPS, ROADMAP, ROADMAP_COLUMNS, TOOLS } from '@/data/story';
+import { getCompanies } from '@/lib/companies';
+import { getProjects } from '@/lib/projects';
+
+const [companies, projects] = await Promise.all([getCompanies(), getProjects()]);
+const figures = [
+  { value: String(companies.length), label: 'companies owned, run or led' },
+  { value: String(projects.length), label: 'systems built for them' },
+  { value: '90%+', label: 'less AI usage on the largest archive' },
+];
+const mailto = (subject: string) => `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}`;
+---
+
+<div class="story" data-story>
+  <nav class="st-rail mono" aria-label="Chapters">
+    <ol>
+      {CHAPTERS.map((c, i) => (
+        <li><a href={`#${c.id}`} data-chapter-link={c.id}><span class="st-n">{i + 1}</span>{c.label}</a></li>
+      ))}
+    </ol>
+  </nav>
+
+  <div class="st-body">
+    <section id="thesis" class="ch ch-thesis" data-chapter>
+      <p class="st-role mono">Forward deployed engineer, founder, operator</p>
+      <h2 class="thesis">I embed in operating businesses, find the binding constraint, and ship the system that removes it.</h2>
+      <p class="st-lead">
+        I run field service, real estate, design and commerce companies. The systems on this site were built inside them,
+        for problems those companies had.
+      </p>
+      <dl class="figures">
+        {figures.map((f) => (
+          <div>
+            <dt>{f.label}</dt>
+            <dd>{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <section id="companies" class="ch" data-chapter>
+      <h2>Six companies, six different problems</h2>
+      <p class="st-lead">Each one has a part of the work that holds up the rest.</p>
+      <ul class="co-list">
+        {companies.map((c) => (
+          <li>
+            <a class="co-row" href={`/experience/#${c.id}`}>
+              <span class="co-name">
+                <strong>{c.data.name}</strong>
+                <span>{c.data.role}</span>
+              </span>
+              <span class="co-hard">{HARD_PART[c.id] ?? c.data.summary}</span>
+              <span class="co-stage mono">{c.data.stage}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section id="method" class="ch" data-chapter>
+      <h2>One method, whatever the industry</h2>
+      <p class="st-lead">Five steps, in the same order every time. Here they are on three jobs that share nothing else.</p>
+      <div class="method" role="table" aria-label="The method on three jobs">
+        <div class="m-row m-head" role="row">
+          <span role="columnheader">Step</span>
+          {METHOD_CASES.map((c) => <span role="columnheader">{c}</span>)}
+        </div>
+        {METHOD_STEPS.map((s, i) => (
+          <div class="m-row" role="row">
+            <div class="m-step" role="rowheader">
+              <span class="m-num mono" aria-hidden="true">{i + 1}</span>
+              <strong>{s.name}</strong>
+              <span>{s.does}</span>
+            </div>
+            {s.cases.map((text, k) => (
+              <div class="m-cell" role="cell"><span class="m-case" aria-hidden="true">{METHOD_CASES[k]}</span>{text}</div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section id="cases" class="ch" data-chapter>
+      <h2>Four case files</h2>
+      <p class="st-lead">The same questions asked of each system, so they can be compared.</p>
+      {CASE_FILES.map((c) => (
+        <article class="case">
+          <header>
+            <p class="case-id">{c.title}, {c.company}</p>
+            <h3>{c.headline}</h3>
+            <a class="btn btn-primary" href={c.href}>{c.linkLabel}</a>
+          </header>
+          <dl>
+            <div><dt>Situation</dt><dd>{c.situation}</dd></div>
+            <div><dt>Constraint</dt><dd>{c.constraint}</dd></div>
+            <div><dt>System</dt><dd>{c.system}</dd></div>
+            {c.result && <div class="case-result"><dt>Result</dt><dd>{c.result}</dd></div>}
+            {c.toMeasure && <div><dt>Next to measure</dt><dd>{c.toMeasure}</dd></div>}
+            <div><dt>Also fits</dt><dd>{c.transfer}</dd></div>
+          </dl>
+        </article>
+      ))}
+      <p class="st-more"><a href="/portfolio/">All {projects.length} systems</a></p>
+    </section>
+
+    <section id="tools" class="ch" data-chapter>
+      <h2>Three tools you can use now</h2>
+      <p class="st-lead">Each one answers a question somebody in the business has to answer.</p>
+      <ul class="tools">
+        {TOOLS.map((t) => (
+          <li>
+            <a href={`/?spec=${t.id}`}>
+              <span class="tool-q">{t.decision}</span>
+              <span class="tool-n">{t.name}, {t.company}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section id="roadmap" class="ch" data-chapter>
+      <h2>Where this stands, and where it goes</h2>
+      <p class="st-lead">The left column is done or running. The other two are the plan.</p>
+      <div class="road" role="table" aria-label="Roadmap">
+        <div class="r-row r-head" role="row">
+          <span role="columnheader">Track</span>
+          {ROADMAP_COLUMNS.map((c) => <span role="columnheader">{c}</span>)}
+        </div>
+        {ROADMAP.map((r) => (
+          <div class="r-row" role="row">
+            <strong role="rowheader">{r.track}</strong>
+            {[r.now, r.next, r.target].map((text, k) => (
+              <div class:list={['r-cell', { 'is-now': k === 0 }]} role="cell">
+                <span class="r-when" aria-hidden="true">{ROADMAP_COLUMNS[k]}</span>{text}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section id="doors" class="ch" data-chapter>
+      <h2>Three ways to work together</h2>
+      <div class="doors">
+        {DOORS.map((d) => (
+          <div class="door">
+            <h3>{d.name}</h3>
+            <p>{d.gives}</p>
+            <p class="door-needs">{d.needs}</p>
+            <a class="btn btn-primary" href={mailto(d.subject)}>{d.cta}</a>
+          </div>
+        ))}
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  // Chapter rail: the line under a chapter's name follows the reader.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-chapter-link]')];
+  const chapters = [...document.querySelectorAll<HTMLElement>('[data-chapter]')];
+  const mark = (id: string) => {
+    for (const a of links) {
+      if (a.dataset.chapterLink === id) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    }
+  };
+  if (links.length && chapters.length) {
+    const seen = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) mark(e.target.id);
+      },
+      { rootMargin: '-35% 0px -64% 0px' },
+    );
+    chapters.forEach((c) => seen.observe(c));
+    mark(chapters[0]!.id);
+  }
+</script>
+
+<style>
+  .story {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: clamp(28px, 5vw, 84px);
+    max-width: 1240px;
+    margin-inline: auto;
+  }
+
+  .st-rail {
+    position: sticky;
+    top: calc(var(--rail-h) + 48px);
+    align-self: start;
+    font-size: 11.5px;
+  }
+
+  .st-rail ol {
+    display: grid;
+    gap: 4px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .st-rail a {
+    position: relative;
+    display: inline-flex;
+    gap: 10px;
+    padding: 6px 0;
+    color: var(--ink-secondary);
+    text-decoration: none;
+  }
+
+  .st-rail a::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: var(--grad-run);
+    background-size: 200% 100%;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.32s var(--snap);
+  }
+
+  .st-rail a:hover,
+  .st-rail a[aria-current] {
+    color: var(--ink);
+  }
+
+  .st-rail a[aria-current]::after {
+    transform: scaleX(1);
+    animation: xb-grad-run 2.4s linear infinite;
+  }
+
+  .st-n {
+    color: var(--accent);
+  }
+
+  .ch {
+    padding-block: clamp(56px, 9vh, 104px);
+    border-top: 1px solid var(--border);
+    scroll-margin-top: var(--rail-h);
+  }
+
+  .ch-thesis {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(100svh - var(--rail-h) - var(--status-h) - 40px);
+    padding-block: 32px;
+    border-top: 0;
+  }
+
+  .st-role {
+    margin-bottom: 20px;
+    font-size: 13px;
+    color: var(--accent);
+  }
+
+  .ch h2.thesis {
+    max-width: 21ch;
+    font-size: clamp(32px, 4.9vw, 64px);
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+  }
+
+  h2 {
+    font-size: clamp(25px, 3vw, 38px);
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+  }
+
+  .st-lead {
+    max-width: 56ch;
+    margin-top: 14px;
+    font-size: 16.5px;
+    line-height: 1.6;
+    color: var(--ink-secondary);
+  }
+
+  .ch-thesis .st-lead {
+    margin-top: 24px;
+    font-size: 18px;
+  }
+
+  .figures {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+    max-width: 780px;
+    margin-top: clamp(32px, 7vh, 64px);
+  }
+
+  .figures > div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 6px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .figures dd {
+    font-size: clamp(38px, 5vw, 60px);
+    font-weight: 250;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .figures dt {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--ink-secondary);
+  }
+
+  /* COMPANIES */
+  .co-list {
+    margin-top: 36px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .co-row {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) 92px;
+    gap: 24px;
+    align-items: baseline;
+    padding-block: 18px;
+    border-top: 1px solid var(--border);
+    text-decoration: none;
+  }
+
+  .co-name {
+    display: grid;
+    gap: 2px;
+    font-size: 13px;
+    color: var(--ink-secondary);
+  }
+
+  .co-name strong {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    transition: color 0.18s var(--ease-ui);
+  }
+
+  .co-row:hover strong {
+    color: var(--accent);
+  }
+
+  .co-hard {
+    font-size: 15.5px;
+    color: var(--ink);
+  }
+
+  .co-stage {
+    font-size: 11px;
+    text-align: right;
+    color: var(--ink-secondary);
+  }
+
+  /* METHOD AND ROADMAP: tables on wide screens, stacked blocks on phones */
+  .method,
+  .road {
+    margin-top: 36px;
+  }
+
+  .m-row,
+  .r-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    padding-block: 18px;
+    border-top: 1px solid var(--border);
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+  }
+
+  .m-head,
+  .r-head {
+    padding-block: 0 12px;
+    border-top: 0;
+    font-size: 13px;
+    color: var(--accent);
+  }
+
+  .m-step {
+    position: relative;
+    display: grid;
+    gap: 2px;
+    padding-left: 36px;
+    font-size: 13px;
+  }
+
+  .m-step strong,
+  .r-row > strong {
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .m-num {
+    position: absolute;
+    left: 0;
+    top: 1px;
+    font-size: 15px;
+    color: var(--accent);
+  }
+
+  /* The line that joins one step to the next */
+  .m-row:not(:last-child) .m-step::after {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 30px;
+    bottom: -28px;
+    width: 1px;
+    background: linear-gradient(var(--accent), var(--accent-spectral));
+    opacity: 0.55;
+  }
+
+  .m-case,
+  .r-when {
+    display: none;
+  }
+
+  .is-now {
+    color: var(--ink);
+  }
+
+  /* CASE FILES */
+  .case {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 24px clamp(24px, 4vw, 56px);
+    padding-block: 36px;
+    border-top: 1px solid var(--border);
+  }
+
+  .case:first-of-type {
+    margin-top: 36px;
+  }
+
+  .case-id {
+    font-size: 13.5px;
+    color: var(--ink-secondary);
+  }
+
+  .case h3 {
+    margin: 8px 0 14px;
+    font-size: clamp(20px, 2.1vw, 26px);
+    line-height: 1.2;
+  }
+
+  .case dl {
+    display: grid;
+    gap: 14px;
+  }
+
+  .case dl > div {
+    display: grid;
+    grid-template-columns: 124px minmax(0, 1fr);
+    gap: 16px;
+    font-size: 15px;
+  }
+
+  .case dt {
+    font-size: 13px;
+    line-height: 1.75;
+    color: var(--ink-secondary);
+  }
+
+  .case-result dt,
+  .case-result dd {
+    color: var(--accent);
+  }
+
+  .st-more {
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* TOOLS */
+  .tools {
+    margin-top: 36px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tools a {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 24px;
+    padding-block: 20px;
+    border-top: 1px solid var(--border);
+    text-decoration: none;
+  }
+
+  .tool-q {
+    font-size: clamp(19px, 2.3vw, 27px);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+
+  .tool-n {
+    font-size: 13.5px;
+    color: var(--ink-secondary);
+  }
+
+  /* DOORS */
+  .doors {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(24px, 4vw, 48px);
+    margin-top: 36px;
+  }
+
+  .door {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .door h3 {
+    font-size: 24px;
+  }
+
+  .door-needs {
+    margin-bottom: auto;
+    color: var(--ink-secondary);
+  }
+
+  @media (width <= 1000px) {
+    .story {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .st-rail {
+      display: none;
+    }
+  }
+
+  @media (width <= 760px) {
+    .figures {
+      gap: 16px;
+    }
+
+    .co-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px 16px;
+    }
+
+    .co-hard {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+
+    .m-head,
+    .r-head {
+      display: none;
+    }
+
+    .m-row,
+    .r-row,
+    .case,
+    .doors {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .m-row,
+    .r-row {
+      gap: 14px;
+      padding-block: 22px;
+    }
+
+    .m-cell {
+      margin-left: 36px;
+    }
+
+    .m-row:not(:last-child) .m-step::after {
+      display: none;
+    }
+
+    .m-case,
+    .r-when {
+      display: block;
+      font-size: 12.5px;
+      color: var(--accent);
+    }
+
+    .case dl > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .st-rail a[aria-current]::after {
+      animation: none;
+    }
+  }
+</style>
