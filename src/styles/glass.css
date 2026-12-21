@@ -27,6 +27,7 @@
 html[data-gfx='low'],
 html[data-gfx='min'] {
   --glass-fill: rgb(22 24 28 / 0.94);
+  --glass-blur: none;
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

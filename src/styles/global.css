@@ -346,6 +346,10 @@ kbd {
   scroll-margin-top: calc(var(--rail-h) + 20px);
 }
 
+.prose a {
+  overflow-wrap: anywhere;
+}
+
 .prose strong {
   color: var(--ink);
   font-weight: 500;
@@ -431,6 +435,7 @@ html[data-gfx='low'] *::after,
 html[data-gfx='min'] *,
 html[data-gfx='min'] *::before,
 html[data-gfx='min'] *::after {
-  backdrop-filter: none !important;
+  /* Prefixed name first. In the other order the build drops the plain one. */
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
