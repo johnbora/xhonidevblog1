@@ -14,7 +14,7 @@ test('tiers step down in order and stop at the bottom', () => {
   assert.equal(lowerTier('mid'), 'low');
   assert.equal(lowerTier('low'), 'min');
   assert.equal(lowerTier('min'), null);
-  assert.ok(settingsFor('low').sandSteps < settingsFor('high').sandSteps);
+  assert.ok(settingsFor('low').maxMegapixels < settingsFor('high').maxMegapixels);
 });
 
 function feed(g: FrameGovernor, frames: number[], work = 2) {
