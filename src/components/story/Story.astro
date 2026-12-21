@@ -3,7 +3,6 @@
  * The site's argument in seven chapters: what I do, companies, method, case
  * files, working tools, roadmap, ways to work together. Shown at /method/.
  */
-import { CONTACT_EMAIL } from '@/consts';
 import { CASE_FILES, CHAPTERS, DOORS, HARD_PART, METHOD_CASES, METHOD_STEPS, ROADMAP, ROADMAP_COLUMNS, TOOLS } from '@/data/story';
 import { getCompanies } from '@/lib/companies';
 import { getProjects } from '@/lib/projects';
@@ -14,7 +13,6 @@ const figures = [
   { value: String(projects.length), label: 'systems built for them' },
   { value: '90%+', label: 'less AI usage on the largest archive' },
 ];
-const mailto = (subject: string) => `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}`;
 ---
 
 <div class="story" data-story>
@@ -153,7 +151,7 @@ const mailto = (subject: string) => `mailto:${CONTACT_EMAIL}?subject=${encodeURI
             <h3>{d.name}</h3>
             <p>{d.gives}</p>
             <p class="door-needs">{d.needs}</p>
-            <a class="btn btn-primary" href={mailto(d.subject)}>{d.cta}</a>
+            <a class="btn btn-primary" href={`/contact/?for=${encodeURIComponent(d.name)}`}>{d.cta}</a>
           </div>
         ))}
       </div>
