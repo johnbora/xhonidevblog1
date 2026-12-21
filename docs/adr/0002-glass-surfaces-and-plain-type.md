@@ -16,7 +16,7 @@ The site was styled as a terminal: a condensed monospaced face, uppercase codes,
 - One sliding underline marks the chosen word in a row (`.g-tabs`, `src/lib/glass-tabs.ts`).
 - Only `transform` and `opacity` animate. A press takes 100 ms, a hover 150 ms, a panel 260 ms; papers move on a spring of about 600 ms.
 - Glass blurs what is behind it on `mid` and `high` graphics. On `low` and `min`, and where the browser or the visitor asks for less transparency, the pane is denser and has no blur.
-- The glass pocket leans with a flat scale. Chrome cuts off a backdrop blur under a 3D turn.
+- The glass pocket leans with a flat scale. On a dense screen Chrome cuts a backdrop blur short when its pane is turned in 3D.
 
 ## Consequences
 

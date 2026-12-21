@@ -170,7 +170,8 @@ html[data-gfx='min'] {
 }
 
 /* The pane is apart from its words, so it can lean without bending them.
-   It leans with a flat scale: a blur under a 3D turn is cut off in Chrome. */
+   It leans with a flat scale: on a dense screen Chrome cuts a blur short when
+   its pane is turned in 3D. */
 .gf-pocket::before {
   content: '';
   position: absolute;
@@ -239,8 +240,8 @@ html[data-gfx='min'] {
 
 .gf:has(.gf-name > a:focus-visible) .gf-art {
   outline: 2px solid var(--ink);
-  outline-offset: 4px;
-  border-radius: 5cqw;
+  outline-offset: 10px;
+  border-radius: 16px; /* cqw here would measure the page, not the folder */
 }
 
 /* Open: the middle paper leads, the outer two follow; the pocket leans out. */
