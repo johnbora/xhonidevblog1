@@ -286,6 +286,8 @@ const activePathLabel = breadcrumb ?? (path === '/' ? '/01_EXPERIENCE + 02_SPECI
     top: 0;
     z-index: 70;
     height: var(--rail-h);
+    /* The glow of the last link stops at the screen edge */
+    overflow-x: clip;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(150px, 280px) auto;
     align-items: center;
