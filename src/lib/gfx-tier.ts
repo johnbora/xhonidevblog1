@@ -3,8 +3,7 @@
  *
  * Old laptops with a built-in graphics chip draw the homepage at a few frames
  * a second when they get the full scene: two-times pixel density, smoothed
- * edges, iridescent clearcoat on every ring, a ray-marched sand body and a
- * five-level glow. Each tier keeps the same picture and trims what costs the
+ * edges, iridescent clearcoat on the tubes and a five-level glow. Each tier keeps the same picture and trims what costs the
  * most per pixel.
  *
  * The first guess comes from the graphics chip's name and the machine's core
@@ -25,19 +24,13 @@ export interface GfxSettings {
   maxMegapixels: number;
   /** Hardware edge smoothing. Fixed when the canvas is made. */
   antialias: boolean;
-  /** Clearcoat and iridescence on the glass and rings. Fixed at start. */
+  /** Clearcoat and iridescence on the tubes. */
   richMaterials: boolean;
   /** Glow: buffer size against the canvas, and blur levels. 0 levels = off. */
   glowScale: number;
   glowLevels: number;
   /** Work out the glow every n frames and reuse it between (1 = every frame). */
   glowEvery: number;
-  /** Most ray-march steps through the sand, and its shortest and longest step. */
-  sandSteps: number;
-  sandMinStep: number;
-  sandMaxStep: number;
-  /** Noise layers in the sand texture. */
-  sandOctaves: number;
 }
 
 const TIERS: Record<GfxTier, Omit<GfxSettings, 'tier'>> = {
@@ -49,10 +42,6 @@ const TIERS: Record<GfxTier, Omit<GfxSettings, 'tier'>> = {
     glowScale: 0.5,
     glowLevels: 5,
     glowEvery: 1,
-    sandSteps: 220,
-    sandMinStep: 0.0025,
-    sandMaxStep: 0.04,
-    sandOctaves: 4,
   },
   mid: {
     dpr: 1.5,
@@ -62,23 +51,15 @@ const TIERS: Record<GfxTier, Omit<GfxSettings, 'tier'>> = {
     glowScale: 0.25,
     glowLevels: 4,
     glowEvery: 1,
-    sandSteps: 120,
-    sandMinStep: 0.004,
-    sandMaxStep: 0.05,
-    sandOctaves: 3,
   },
   low: {
     dpr: 1,
     maxMegapixels: 0.9,
-    antialias: false,
+    antialias: true,
     richMaterials: false,
     glowScale: 0.25,
     glowLevels: 3,
     glowEvery: 2,
-    sandSteps: 64,
-    sandMinStep: 0.006,
-    sandMaxStep: 0.07,
-    sandOctaves: 2,
   },
   // Only reached by measurement: fewer pixels, scaled up by the browser.
   // A slightly soft picture reads better than an uneven one.
@@ -90,10 +71,6 @@ const TIERS: Record<GfxTier, Omit<GfxSettings, 'tier'>> = {
     glowScale: 0.25,
     glowLevels: 3,
     glowEvery: 3,
-    sandSteps: 48,
-    sandMinStep: 0.008,
-    sandMaxStep: 0.08,
-    sandOctaves: 1,
   },
 };
 
