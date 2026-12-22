@@ -1,9 +1,10 @@
 /**
- * Draws planets. Each world is painted once onto the faces of a cube
- * (shaders.ts); after that a planet costs two texture reads a pixel. One hidden
- * WebGL canvas draws every planet asked for and hands each its own square.
+ * Draws planets. Each world comes as a map file and is laid once onto the faces
+ * of a cube (shaders.ts); after that a planet costs two texture reads a pixel.
+ * One hidden WebGL canvas draws every planet asked for and hands each its own
+ * square.
  */
-import { bake, DRAW, VERT } from './shaders';
+import { DRAW, UNPACK, VERT } from './shaders';
 import { LOOKS, WORLDS, type World } from './worlds';
 
 export interface Shot {
@@ -25,8 +26,6 @@ export interface Shot {
 interface Baked {
   color: WebGLTexture;
   slope: WebGLTexture;
-  /** Cube faces painted so far. */
-  faces: number;
 }
 
 export const toRgb = (hex: string): [number, number, number] => {
@@ -83,49 +82,68 @@ class Program {
 export class Painter {
   readonly canvas = document.createElement('canvas');
   private gl: WebGL2RenderingContext;
-  private bakes = new Map<World, Program>();
+  private unpack: Program;
+  /** Map files: on their way, then in hand until painted. */
+  private maps = new Map<World, ImageBitmap | null>();
   private draw: Program;
   private worlds = new Map<World, Baked>();
   private face: number;
-  /** Worlds this machine cannot build. Their still picture stays. */
+  /** Worlds whose map did not arrive. Their still picture stays. */
   readonly broken = new Set<World>();
   /** The graphics driver dropped the canvas. Make a new Painter. */
-  lost = false;
+  get lost() {
+    return this.gl.isContextLost();
+  }
 
-  constructor(face: number) {
+  /** face: side of a cube face in the map file. onLost: the canvas is gone; see lost. */
+  constructor(face: 128 | 256 | 512, onLost: () => void) {
     const gl = this.canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: 'low-power' });
     if (!gl) throw new Error('No WebGL 2');
     this.gl = gl;
     this.face = face;
+    this.canvas.addEventListener('webglcontextlost', onLost);
+    this.unpack = new Program(gl, UNPACK);
     this.draw = new Program(gl, DRAW);
     gl.bindVertexArray(gl.createVertexArray());
-    this.canvas.addEventListener('webglcontextlost', () => (this.lost = true));
   }
 
   has(world: World) {
-    return this.worlds.get(world)?.faces === 6;
+    return this.worlds.has(world);
   }
 
-  /** Start building what a world needs; true once it can be painted. */
+  /** Send for a world's map; true once it can be painted. */
   ready(world: World): boolean {
-    if (this.broken.has(world)) return false;
-    let p = this.bakes.get(world);
-    if (!p) this.bakes.set(world, (p = new Program(this.gl, bake(WORLDS.indexOf(world)))));
-    const drawn = this.draw.ready();
-    try {
-      return p.ready() && drawn;
-    } catch (e) {
-      console.warn(e);
-      this.broken.add(world);
-      return false;
+    if (!this.maps.has(world)) {
+      this.maps.set(world, null);
+      this.fetchMap(world).catch((e) => {
+        console.warn(e);
+        this.broken.add(world);
+      });
     }
+    // Both are asked, so that a fault in either is heard.
+    const [a, b] = [this.unpack.ready(), this.draw.ready()];
+    return a && b && !!this.maps.get(world);
   }
 
-  /** Paint a world, a few cube faces a call. Call again until has() is true. */
-  paint(world: World, faces = 6) {
-    if (!this.ready(world)) return;
-    const program = this.bakes.get(world)!;
-    const { gl, face } = this;
+  private async fetchMap(world: World) {
+    const res = await fetch(`/planets/${world}-${this.face}.webp`);
+    if (!res.ok) throw new Error(`Planet map ${world}: ${res.status}`);
+    this.maps.set(world, await createImageBitmap(await res.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+  }
+
+  /** Lay a world's map onto its cube. Only once ready() is true. */
+  paint(world: World) {
+    const { gl, face, unpack } = this;
+    const image = this.maps.get(world)!;
+    const map = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, map);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    image.close();
+    this.maps.delete(world);
+
     const levels = Math.log2(face) + 1;
     const cube = () => {
       const t = gl.createTexture()!;
@@ -134,28 +152,29 @@ export class Painter {
       gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       return t;
     };
-    let baked = this.worlds.get(world);
-    if (!baked) this.worlds.set(world, (baked = { color: cube(), slope: cube(), faces: 0 }));
-    const until = Math.min(6, baked.faces + faces);
+    const baked = { color: cube(), slope: cube() };
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, null);
     const target = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, target);
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
     gl.viewport(0, 0, face, face);
-    program.use();
-    for (let f = baked.faces; f < until; f++) {
+    unpack.use();
+    gl.uniform1i(unpack.at('uMap'), 0);
+    gl.uniform1i(unpack.at('uSide'), face);
+    for (let f = 0; f < 6; f++) {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, baked.color, 0);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, baked.slope, 0);
-      gl.uniform1i(program.at('uFace'), f);
+      gl.uniform1i(unpack.at('uFace'), f);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.deleteFramebuffer(target);
-    baked.faces = until;
-    if (until < 6) return;
+    gl.deleteTexture(map);
     for (const t of [baked.color, baked.slope]) {
       gl.bindTexture(gl.TEXTURE_CUBE_MAP, t);
       gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
     }
+    this.worlds.set(world, baked);
   }
 
   /** Drop every painted world but one. A large world takes tens of megabytes. */

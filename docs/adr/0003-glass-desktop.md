@@ -10,8 +10,10 @@ The home screen was an hourglass with the site's sections hidden in a lens behin
 - While the window is open the desktop under it is inert and its planets rest.
 - The top bar holds the name, Contact, search, movement and sound. Inner pages add one word, Desktop. There is no footer; About, Privacy, the feed and the server page are in the About folder.
 - The wallpaper holds still, so the glass over it costs one blur.
+- A planet is a still picture first, then a turning one. Its surface comes as a finished map file (`public/planets/`, made by `scripts/planets/bake.ts`); the visitor's machine never works it out.
 
 ## Considered Options
 
+- **Surfaces worked out in the browser (tried, dropped):** no files to load, but Direct3D took a minute to build the program on an RTX 3090, with the page frozen and plain balls in the folders.
 - **One route per planet now (deferred):** each world gets its own page once there is a surface to explore. Until then the window is enough and keeps the desktop in view.
 - **Several windows at once (rejected):** each open planet is a full-size picture to draw every frame, and older laptops cannot hold two.
