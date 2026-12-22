@@ -320,7 +320,7 @@ export function createGlobe(view: HTMLElement): Globe {
       const build = () => {
         try {
           // Asked again until its programs are built.
-          if (landing && !landing.ready() && running) setTimeout(build, 60);
+          if (landing && !landing.ready() && running) requestAnimationFrame(build);
         } catch (e) {
           console.warn(e);
           w.hidden = true;

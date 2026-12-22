@@ -18,7 +18,7 @@ const MOST = 1.9;
 const BURN = 26;
 
 export interface Landing {
-  /** Build the place ahead of the visit. True once it can be shown. */
+  /** Builds the place ahead of the visit, a piece for each call. True once it can be shown. */
   ready(): boolean;
   start(): void;
   stop(): void;
@@ -35,7 +35,6 @@ export function createLanding(canvas: HTMLCanvasElement, gfx: GfxSettings, open:
   let governor = new FrameGovernor(gap + 14, 45);
   let share = 1;
   let ground: Ground | null = null;
-  let warm = false;
   let refit = true;
   let shift = 0;
 
@@ -164,17 +163,8 @@ export function createLanding(canvas: HTMLCanvasElement, gfx: GfxSettings, open:
   return {
     ready() {
       if (ground?.lost) ground = null;
-      if (!ground) {
-        ground = new Ground(canvas, rich, gfx.antialias);
-        warm = false;
-      }
-      if (warm || !ground.ready()) return warm;
-      // Direct3D finishes a program only when it first draws, so it draws once on a few pixels, ahead of the visit.
-      if (!running) {
-        canvas.width = canvas.height = 8;
-        ground.draw({ way: 0, far: FAR.rest, drop: 0, shift: 0, time, blaze: REST, thaw: 2 });
-      }
-      return (warm = true);
+      ground ??= new Ground(canvas, rich, gfx.antialias);
+      return ground.ready();
     },
     start() {
       if (running) return;
