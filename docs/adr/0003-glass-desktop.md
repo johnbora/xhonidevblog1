@@ -8,6 +8,7 @@ The home screen was an hourglass with the site's sections hidden in a lens behin
 - The planet is seen from **low orbit**: the eye flies in from far off, the planet fills the view with cloud and air, and the records stand on glass beside it. Each planet also has a page, `/worlds/<company>/`, with the same view, to share.
 - Each planet acts out its company's mission, products and way of working. McLean's Hearth brings heat, so its ice is thawed round a fire for each record. Silver Properties is a brokerage near Washington, so it is a planned city with an obelisk for each closed transaction; no real client, address or price appears. Antlerthorne takes its cues from the Scottish Highlands, so tartan lies over its hills, with baronial tower houses at the records, antlers on the moor and pines in the glens.
 - What stands on a planet is drawn as shapes in front of the same camera (`standing.ts`), not painted on the ground.
+- One can land on McLean's Hearth (`landing.ts`, `ground.ts`), by a stone hearth that is shapes and light worked out once in `refuge.ts`. The planet's zoom ends in cloud and the landing begins in it, so the two pictures need not match. Adding a log is the company's act in the visitor's hand: more fire, more thawed ground.
 - Every folder is also a plain link to a full page, so the desktop works without scripts, with a modifier key and for search engines.
 - One window at a time. `?open=<pane>` addresses it. The older `?ring=` and `?spec=` addresses still work.
 - While the window is open the desktop under it is inert and its planets rest.

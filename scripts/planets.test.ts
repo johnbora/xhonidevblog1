@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { antlers, highlands, obelisks, pine, towerHouse } from '../src/lib/planets/standing.ts';
 import { cameraAt, facing, handMatrix, nearest, places, project, toView, flight, flightCurves } from '../src/lib/planets/turn.ts';
+import { CORNER, firelight, groundHeight, groundMesh, pines, refugeMesh } from '../src/lib/planets/refuge.ts';
 import { LAYERS, strataPixels } from '../src/lib/planets/strata.ts';
 import { readScopes } from '../src/lib/scopes.ts';
 import { COMPANY_WORLD, FIRST_PLACE, RECORDS, LOOKS, WORLDS } from '../src/lib/planets/worlds.ts';
@@ -128,4 +129,31 @@ test('the way down goes from snow that gives no light to rock that glows', () =>
   assert.equal(px[3], 0);
   assert.ok(mean(0, 2) > 180, 'snow is bright');
   assert.ok(mean(472, 0) > 2.5 * mean(472, 2) && mean(472, 3) > 100, 'the last rock is red and glows');
+});
+
+test('the fire lights the ground before the hearth and not the ground behind it', () => {
+  assert.equal(firelight([0, 0.02, 3]), 1);
+  assert.equal(firelight([0, 0.02, -3]), 0);
+  // The jambs shade the ground close beside the opening.
+  assert.equal(firelight([3, 0.02, 0.5]), 0);
+  // Something in the way throws a shadow.
+  assert.equal(firelight([0, 0.02, 6], [[0, 3, 0.5, 3]]), 0);
+});
+
+test('the landing is level at the hearth, with mountains far off and no pine near the fire', () => {
+  assert.ok(Math.abs(groundHeight(0, 2)) < 0.01);
+  assert.ok(groundHeight(0, -230) > 25);
+  assert.ok(pines().length > 50);
+  for (const [x, z] of pines()) assert.ok(Math.hypot(x, z) > 10);
+});
+
+test('every corner of the landing has a place, a direction and its share of firelight', () => {
+  const mesh = refugeMesh();
+  assert.equal(mesh.length % (CORNER * 3), 0);
+  for (let i = 0; i < mesh.length; i += CORNER) {
+    assert.ok(mesh.subarray(i, i + CORNER).every(Number.isFinite));
+    assert.ok(mesh[i + 9]! >= 0 && mesh[i + 9]! <= 1);
+  }
+  const { corners, order } = groundMesh(false);
+  assert.ok(order.every((n) => n < corners.length / 6));
 });

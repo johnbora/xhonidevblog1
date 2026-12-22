@@ -5,6 +5,7 @@
  * square.
  */
 import { grainPixels } from './grain';
+import { Program } from './program';
 import { DRAW, OBELISK, OBELISK_VERT, ORBIT, ORBIT_CORE, SHADOW, SHADOW_VERT, THING, THING_SHADOW_VERT, THING_VERT, UNPACK, VERT } from './shaders';
 import { strataPixels } from './strata';
 import { antlers, highlands, obeliskMesh, obelisks, pine, shadowMesh, towerHouse, type Standing } from './standing';
@@ -66,51 +67,6 @@ export const toRgb = (hex: string): [number, number, number] => {
   return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
 const linear = (c: number) => c ** 2.2;
-
-/** A shader program that the browser builds in the background where it can. */
-class Program {
-  private gl: WebGL2RenderingContext;
-  private p: WebGLProgram;
-  private done: number | undefined;
-  private linked = false;
-  private places = new Map<string, WebGLUniformLocation | null>();
-
-  constructor(gl: WebGL2RenderingContext, frag: string, vert = VERT) {
-    this.gl = gl;
-    this.done = gl.getExtension('KHR_parallel_shader_compile')?.COMPLETION_STATUS_KHR;
-    this.p = gl.createProgram()!;
-    for (const [type, src] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]] as const) {
-      const s = gl.createShader(type)!;
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      gl.attachShader(this.p, s);
-    }
-    gl.linkProgram(this.p);
-  }
-
-  /** False while the browser still builds it. Asking does not hold up the page. */
-  ready(): boolean {
-    const { gl, p } = this;
-    if (this.linked) return true;
-    if (gl.isContextLost()) return false;
-    if (this.done && !gl.getProgramParameter(p, this.done)) return false;
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-      if (gl.isContextLost()) return false;
-      const logs = gl.getAttachedShaders(p)!.map((s) => gl.getShaderInfoLog(s)).join('\n');
-      throw new Error(`Planet shader: ${gl.getProgramInfoLog(p)}\n${logs}`);
-    }
-    return (this.linked = true);
-  }
-
-  use() {
-    this.gl.useProgram(this.p);
-  }
-
-  at(name: string) {
-    if (!this.places.has(name)) this.places.set(name, this.gl.getUniformLocation(this.p, name));
-    return this.places.get(name)!;
-  }
-}
 
 /** One draw: a shape, or its shadow, at every place it stands. */
 interface Pass {
@@ -244,8 +200,8 @@ export class Painter {
     this.gl = gl;
     this.face = face;
     this.canvas.addEventListener('webglcontextlost', onLost);
-    this.unpack = new Program(gl, UNPACK);
-    this.draw = new Program(gl, DRAW);
+    this.unpack = new Program(gl, UNPACK, VERT);
+    this.draw = new Program(gl, DRAW, VERT);
     gl.bindVertexArray(gl.createVertexArray());
   }
 
@@ -329,7 +285,7 @@ export class Painter {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, side, side, 0, gl.RGBA, gl.UNSIGNED_BYTE, grainPixels(side));
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      const low = (this.low = { program: new Program(gl, ORBIT), cloud: null as WebGLTexture | null, grain });
+      const low = (this.low = { program: new Program(gl, ORBIT, VERT), cloud: null as WebGLTexture | null, grain });
       this.fetchCloud()
         .catch((e) => {
           console.warn(e);
@@ -352,7 +308,7 @@ export class Painter {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 512, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, strataPixels(512));
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      this.core = { program: new Program(gl, ORBIT_CORE), strata };
+      this.core = { program: new Program(gl, ORBIT_CORE, VERT), strata };
     }
     return this.core.program.ready();
   }
