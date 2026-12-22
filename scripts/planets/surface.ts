@@ -90,7 +90,8 @@ float height(vec3 d) {
 vec3 hex(int c) { return vec3((c >> 16) & 255, (c >> 8) & 255, c & 255) / 255.0; }
 
 void main() {
-  vec2 p = uv * 2.0 - 1.0;
+  // Past the face on each side by a 32nd of it: the margin in the map file.
+  vec2 p = (uv * 2.0 - 1.0) * 1.0625;
   vec3 d = uFace == 0 ? vec3(1, -p.y, -p.x) : uFace == 1 ? vec3(-1, -p.y, p.x)
          : uFace == 2 ? vec3(p.x, 1, p.y) : uFace == 3 ? vec3(p.x, -1, -p.y)
          : uFace == 4 ? vec3(p.x, -p.y, 1) : vec3(-p.x, -p.y, -1);
