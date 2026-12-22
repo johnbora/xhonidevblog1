@@ -164,8 +164,8 @@ export function markDocument(tier: GfxTier) {
 }
 
 /** Pixel ratio for a canvas of w by h CSS pixels under these settings. */
-export function pixelRatioFor(s: GfxSettings, w: number, h: number): number {
-  const dpr = Math.min(window.devicePixelRatio || 1, s.dpr);
+export function pixelRatioFor(s: GfxSettings, w: number, h: number, finer = 1): number {
+  const dpr = Math.min((window.devicePixelRatio || 1) * finer, s.dpr);
   const cap = Math.sqrt((s.maxMegapixels * 1e6) / Math.max(1, w * h));
   return Math.max(0.5, Math.min(dpr, cap));
 }

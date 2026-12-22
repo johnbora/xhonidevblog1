@@ -3,7 +3,9 @@
  * and on the planet's own page. On arrival the eye flies in from far off. After
  * that the planet is turned by hand, keeps turning a little when let go, and
  * carries one mark for each record. Choosing a record turns its mark to the
- * front and goes closer; choosing a mark lights its record.
+ * front and goes closer; choosing a mark lights its record. A planet with a
+ * core opens at its first record, and the eye goes down to the melt. At the same
+ * place one lands by the fire (landing.ts), which has a picture of its own.
  *
  * Where the planet stands in the picture is set in CSS: --orbit-r is its radius
  * with the picture from -1 to 1 in height, but no more than --orbit-w of the
@@ -12,6 +14,7 @@
  */
 import { FrameGovernor, markDocument, pixelRatioFor, settingsFor, startTier } from '@/lib/gfx-tier';
 import { MOVEMENT_EVENT, movementOn } from '@/lib/movement';
+import { createLanding } from './landing';
 import { Painter } from './painter';
 import { cameraAt, facing, flight, FLIGHT, handMatrix, nearest, places, project, toView, type Camera, type Vec3 } from './turn';
 import { FIRST_PLACE, type World } from './worlds';
@@ -22,6 +25,17 @@ const DRIFT = 700;
 const SPRING = { stiffness: 60, damping: 14 };
 const MAX_PITCH = 1.2;
 const NEAR = { least: 0.45, most: 1.9, record: 1.25 };
+/** The same for the core, seen down its shaft. rest: how near the way down ends. */
+const CORE = { least: 1.45, most: 3.2, rest: 2.1 };
+/** How near the planet comes before the cloud closes and the landing takes over. */
+const CLOUD = 2.7;
+/** Seconds down to the core, and back up. */
+const DOWN = 2.8;
+const UP = 2;
+/** How far the hand may turn the planet before the shaft would leave the view, in radians. */
+const LEAN = 0.5;
+
+type Way = 'ground' | 'fire' | 'core';
 
 export interface Globe {
   start(): void;
@@ -38,12 +52,14 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 export function createGlobe(view: HTMLElement): Globe {
   const stage = view.querySelector<HTMLElement>('.pw-globe')!;
   const canvas = stage.querySelector('canvas')!;
+  const ground = stage.querySelector<HTMLCanvasElement>('.pw-ground');
   const ctx = canvas.getContext('2d')!;
   const still = stage.querySelector<HTMLElement>('.pw-still')!;
   const side = view.querySelector<HTMLElement>('.pw-side')!;
   const marks = [...stage.querySelectorAll<HTMLButtonElement>('[data-mark]')];
   const records = [...view.querySelectorAll<HTMLElement>('[data-record]')];
   const world = stage.dataset.world as World;
+  const ways = [...stage.querySelectorAll<HTMLButtonElement>('[data-way]')];
   const spots: Vec3[] = places(marks.length, FIRST_PLACE[world]);
 
   const gfx = settingsFor(startTier());
@@ -62,6 +78,15 @@ export function createGlobe(view: HTMLElement): Globe {
   let drift = 0.4;
   let near = 1;
   let nearTo = 1;
+  /** Down at the core, or on the way there. deep: 0 on the ground, 1 at the core. */
+  let down = false;
+  let deep = 0;
+  let heat = 1;
+  let fine = false;
+  let where: Way = 'ground';
+  /** By the fire, or on the way there, the landing's picture covers the planet; once it does, the planet rests. */
+  let landed = false;
+  let covered = 0;
   /** 0 far off, 1 arrived. */
   let flown = 0;
   let place = { r: 1, x: 0, y: 0 };
@@ -83,7 +108,7 @@ export function createGlobe(view: HTMLElement): Globe {
   };
 
   const wake = () => {
-    if (running && !raf && !document.hidden) raf = requestAnimationFrame(frame);
+    if (running && !raf && !document.hidden && !(landed && performance.now() > covered)) raf = requestAnimationFrame(frame);
   };
 
   function fit() {
@@ -95,7 +120,8 @@ export function createGlobe(view: HTMLElement): Globe {
     // Beside the planet, the records cover the right of the picture.
     const beside = side.offsetTop < h / 2;
     size = { w, h, edge: beside ? side.offsetLeft : w };
-    const ratio = pixelRatioFor(gfx, w, h) * share;
+    // The core has hard edges of rock against light. A strong card draws it finer than the screen.
+    const ratio = pixelRatioFor(gfx, w, h, fine ? 2 : 1) * share;
     const [cw, ch] = [Math.round(w * ratio), Math.round(h * ratio)];
     if (cw !== canvas.width || ch !== canvas.height) {
       canvas.width = cw;
@@ -103,16 +129,22 @@ export function createGlobe(view: HTMLElement): Globe {
     }
   }
 
+  /** Slow to leave, slow to arrive. */
+  const depth = () => deep * deep * (3 - 2 * deep);
+
   function step(dt: number, moving: boolean) {
+    // The way down starts once the flight has ended.
+    if (flown === 1 || !moving) deep = clamp(deep + (moving ? dt / (down ? DOWN : -UP) : down ? 1 : -1), 0, 1);
     if (!moving) {
       for (const run of still.getAnimations()) run.finish();
       flown = 1;
       near = nearTo;
     } else {
       flown = arrived();
-      near += (nearTo - near) * (1 - Math.exp(-dt * 4));
+      near += (nearTo - near) * (1 - Math.exp(-dt * (deep > 0 && deep < 1 ? 1.8 : where === 'fire' ? 2.2 : 4)));
       if (Math.abs(nearTo - near) < 0.001) near = nearTo;
       drift += ((Math.PI * 2) / DRIFT) * dt;
+      if (deep > 0) heat += dt * 0.035;
     }
     if (held) return;
     if (aim) {
@@ -135,17 +167,30 @@ export function createGlobe(view: HTMLElement): Globe {
       return;
     }
     // Let go: the turn dies away into the slow turn, or into rest once a record is chosen.
-    const idle = moving && chosen < 0 && !over ? -(Math.PI * 2) / TURN : 0;
+    // At the core it leans a little from side to side, so that the steps of the shaft pass each other.
+    const idle = !moving || chosen >= 0 || over ? 0 : down ? (coreYaw() + 0.16 * Math.sin(heat * 6) - yaw) * 0.6 : -(Math.PI * 2) / TURN;
     const keep = moving ? Math.exp(-dt * 2.2) : 0;
     spin = idle + (spin - idle) * keep;
     tip *= keep;
     yaw += spin * dt;
     pitch = clamp(pitch + tip * dt, -MAX_PITCH, MAX_PITCH);
+    if (down) lean();
   }
+
+  /** The turn that looks down the shaft, a little from the side. */
+  const shaft = facing(spots[0] ?? [0, 0, 1]);
+  const coreYaw = () => nearest(shaft.yaw + 0.14, yaw);
+  const lean = () => {
+    yaw = clamp(yaw, coreYaw() - LEAN, coreYaw() + LEAN);
+    pitch = clamp(pitch, shaft.pitch + 0.1 - LEAN, shaft.pitch + 0.1 + LEAN);
+  };
 
   function look(): Camera {
     const way = flight(flown);
-    return cameraAt(near * way.near, place.r, place.x * way.there, place.y * way.there);
+    // Going down, the shaft comes to the middle of the open part of the picture.
+    const d = Math.max(depth(), where === 'fire' ? clamp((near - 1) / 1.2, 0, 1) : 0);
+    const x = place.x + (((size.edge - size.w) / size.h) - place.x) * d;
+    return cameraAt(near * way.near, place.r, x * way.there, place.y * (1 - d) * way.there);
   }
 
   function placeMarks(m: Float32Array) {
@@ -155,7 +200,7 @@ export function createGlobe(view: HTMLElement): Globe {
       const x = size.w / 2 + at.x * half;
       const y = half - at.y * half;
       const inside = Math.min(x - 12, size.edge - 12 - x, y - 12, size.h - 12 - y) / 24;
-      const seen = clamp(Math.min(at.over / 0.16, inside, (flown - 0.8) / 0.2), 0, 1);
+      const seen = clamp(Math.min(at.over / 0.16, inside, (flown - 0.8) / 0.2, 1 - deep * 5, where === 'fire' ? 1.6 - near : 1), 0, 1);
       mark.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       mark.style.opacity = seen.toFixed(2);
       mark.style.visibility = seen > 0 ? 'visible' : 'hidden';
@@ -183,24 +228,29 @@ export function createGlobe(view: HTMLElement): Globe {
         painter.keepOnly(world);
         if (painter.ready(world)) painter.paint(world);
       }
-      if (!clear || !painter.has(world)) return painter.broken.has(world) ? undefined : wake();
       const moving = movementOn();
+      if (!clear || !painter.has(world)) return painter.broken.has(world) ? undefined : wake();
+      // The way down is made ready behind the flying still picture, which nothing here can hold up.
+      const core = ways.length > 0 && painter.coreReady();
+      if (ways.length && !core && (deep > 0 || (moving && arrived() < 1 && !stage.classList.contains('is-live')))) return wake();
       if (refit) fit();
       refit = false;
       step(Math.min(since / 1000, 0.06), moving);
       cam = look();
       const turn = handMatrix(yaw, pitch);
+      if (core) painter.warmCore({ ctx, world, turn, camera: cam, drift, grain: rich, core: { axis: spots[0]!, open: 0.5, heat } });
       const started = performance.now();
-      painter.orbit({ ctx, world, turn, camera: cam, drift, grain: rich });
+      painter.orbit({ ctx, world, turn, camera: cam, drift, grain: rich, core: deep > 0 ? { axis: spots[0]!, open: depth(), heat } : undefined });
       placeMarks(turn);
       stage.classList.add('is-live');
+      if (where === 'fire' && !landed && flown === 1 && deep === 0 && (near > CLOUD - 0.35 || !moving)) land();
       if (governor.push(now, since, performance.now() - started) && share > 0.6) {
         share *= 0.75;
         governor = new FrameGovernor(gap + 14, 45);
         // A new size empties the canvas, so it waits for the next frame, which fills it again.
         refit = true;
       }
-      const atRest = !moving && !held && !aim && near === nearTo;
+      const atRest = !moving && !held && !aim && near === nearTo && deep === (down ? 1 : 0) && (where !== 'fire' || landed);
       if (!atRest) wake();
     } catch (e) {
       // The still picture in PlanetView.astro stays, and the records still read.
@@ -209,11 +259,80 @@ export function createGlobe(view: HTMLElement): Globe {
   }
 
   function goTo(n: number) {
-    nearTo = clamp(n, NEAR.least, NEAR.most);
+    if (where === 'fire') return landing?.nearer(n / nearTo);
+    const range = down ? CORE : NEAR;
+    nearTo = clamp(n, range.least, range.most);
     wake();
   }
 
+  const landing = ground
+    ? createLanding(ground, gfx, () => size.edge || stage.clientWidth, () => {
+        // No second try: the way there is taken off, and the planet goes on.
+        ways.find((w) => w.dataset.way === 'fire')!.hidden = true;
+        go('ground');
+      })
+    : null;
+
+  /** The planet has come close: the landing begins inside the cloud. */
+  function land() {
+    try {
+      if (!landing!.ready()) return;
+    } catch (e) {
+      console.warn(e);
+      return go('ground');
+    }
+    landed = true;
+    covered = performance.now() + 900;
+    landing!.start();
+    stage.classList.add('is-landed');
+  }
+
+  /** To the fire, down to the core, or back up to the view of the ground. */
+  function go(to: Way) {
+    if (to === where) return;
+    if (landed) {
+      landed = false;
+      stage.classList.remove('is-landed');
+      // It goes on under the fade.
+      setTimeout(() => landed || landing!.stop(), 700);
+      last = performance.now();
+    }
+    where = to;
+    down = to === 'core';
+    for (const w of ways) w.setAttribute('aria-pressed', String(w.dataset.way === to));
+    stage.classList.toggle('is-core', down);
+    if (to === 'ground') {
+      aim = null;
+      nearTo = 1;
+    } else {
+      chosen = -1;
+      for (const el of [...marks, ...records]) el.classList.remove('is-on');
+      aim = down ? { yaw: coreYaw(), pitch: shaft.pitch + 0.1 } : { yaw: nearest(shaft.yaw, yaw), pitch: shaft.pitch };
+      nearTo = down ? CORE.rest : CLOUD;
+      if (down && gfx.tier === 'high' && !fine) fine = refit = true;
+    }
+    wake();
+  }
+  for (const w of ways) {
+    w.addEventListener('click', () => go(w.dataset.way as Way));
+    // The place is built as soon as a hand comes near, not in the middle of the way down.
+    if (w.dataset.way === 'fire') {
+      const build = () => {
+        try {
+          // Asked again until its programs are built.
+          if (landing && !landing.ready() && running) setTimeout(build, 60);
+        } catch (e) {
+          console.warn(e);
+          w.hidden = true;
+        }
+      };
+      for (const type of ['pointerenter', 'focus']) w.addEventListener(type, build, { once: true });
+    }
+  }
+  stage.querySelector('[data-log]')?.addEventListener('click', () => landing?.log());
+
   function choose(i: number, from: 'mark' | 'record') {
+    go('ground');
     chosen = i;
     marks.forEach((m, k) => m.classList.toggle('is-on', k === i));
     records.forEach((r, k) => r.classList.toggle('is-on', k === i));
@@ -228,8 +347,9 @@ export function createGlobe(view: HTMLElement): Globe {
   marks.forEach((m, i) => m.addEventListener('click', () => choose(i, 'mark')));
   records.forEach((r, i) => {
     r.addEventListener('click', () => choose(i, 'record'));
-    r.addEventListener('focusin', () => choose(i, 'record'));
-    r.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && choose(i, 'record'));
+    // At the core or by the fire, only a click on a record leads back up to it.
+    r.addEventListener('focusin', () => where !== 'ground' || choose(i, 'record'));
+    r.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && where === 'ground' && choose(i, 'record'));
   });
 
   // Turning by hand
@@ -254,6 +374,7 @@ export function createGlobe(view: HTMLElement): Globe {
     const dy = -(e.clientY - py) / r;
     yaw += dx;
     pitch = clamp(pitch + dy, -MAX_PITCH, MAX_PITCH);
+    if (down) lean();
     spin += (clamp(dx / dt, -6, 6) - spin) * 0.4;
     tip += (clamp(dy / dt, -6, 6) - tip) * 0.4;
     [px, py, pt] = [e.clientX, e.clientY, e.timeStamp];
@@ -300,12 +421,17 @@ export function createGlobe(view: HTMLElement): Globe {
       if (running) return;
       running = true;
       flown = 0;
+      go('ground');
+      deep = 0;
+      near = nearTo = 1;
       last = performance.now();
       fit();
       wake();
     },
     stop() {
       running = false;
+      go('ground');
+      landing?.stop();
     },
   };
 }

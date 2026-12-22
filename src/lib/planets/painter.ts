@@ -5,9 +5,11 @@
  * square.
  */
 import { grainPixels } from './grain';
-import { DRAW, OBELISK, OBELISK_VERT, ORBIT, SHADOW, SHADOW_VERT, THING, THING_SHADOW_VERT, THING_VERT, UNPACK, VERT } from './shaders';
+import { Program } from './program';
+import { DRAW, OBELISK, OBELISK_VERT, ORBIT, ORBIT_CORE, SHADOW, SHADOW_VERT, THING, THING_SHADOW_VERT, THING_VERT, UNPACK, VERT } from './shaders';
+import { strataPixels } from './strata';
 import { antlers, highlands, obeliskMesh, obelisks, pine, shadowMesh, towerHouse, type Standing } from './standing';
-import type { Camera } from './turn';
+import type { Camera, Vec3 } from './turn';
 import { LOOKS, ORBITS, type World } from './worlds';
 
 export interface Shot {
@@ -26,6 +28,19 @@ export interface Shot {
   lift: number;
 }
 
+export interface CoreShot {
+  /** The middle of the shaft, on the planet. */
+  axis: Vec3;
+  /** 0 shut, 1 open all the way down. */
+  open: number;
+  /** The melt's clock, in radians. */
+  heat: number;
+}
+
+/** Half the shaft's width at the ground, in radians, and where the melt comes to rest, in planet radii. */
+const SHAFT = 0.98;
+const MELT = 0.36;
+
 /** One planet from low orbit, over a whole canvas. */
 export interface OrbitShot {
   ctx: CanvasRenderingContext2D;
@@ -38,6 +53,8 @@ export interface OrbitShot {
   grain: boolean;
   /** Off for a still picture that lies over the page's own stars. */
   stars?: boolean;
+  /** The way down to the core. Left out, the planet is closed. */
+  core?: CoreShot;
 }
 
 interface Baked {
@@ -50,51 +67,6 @@ export const toRgb = (hex: string): [number, number, number] => {
   return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
 const linear = (c: number) => c ** 2.2;
-
-/** A shader program that the browser builds in the background where it can. */
-class Program {
-  private gl: WebGL2RenderingContext;
-  private p: WebGLProgram;
-  private done: number | undefined;
-  private linked = false;
-  private places = new Map<string, WebGLUniformLocation | null>();
-
-  constructor(gl: WebGL2RenderingContext, frag: string, vert = VERT) {
-    this.gl = gl;
-    this.done = gl.getExtension('KHR_parallel_shader_compile')?.COMPLETION_STATUS_KHR;
-    this.p = gl.createProgram()!;
-    for (const [type, src] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]] as const) {
-      const s = gl.createShader(type)!;
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      gl.attachShader(this.p, s);
-    }
-    gl.linkProgram(this.p);
-  }
-
-  /** False while the browser still builds it. Asking does not hold up the page. */
-  ready(): boolean {
-    const { gl, p } = this;
-    if (this.linked) return true;
-    if (gl.isContextLost()) return false;
-    if (this.done && !gl.getProgramParameter(p, this.done)) return false;
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-      if (gl.isContextLost()) return false;
-      const logs = gl.getAttachedShaders(p)!.map((s) => gl.getShaderInfoLog(s)).join('\n');
-      throw new Error(`Planet shader: ${gl.getProgramInfoLog(p)}\n${logs}`);
-    }
-    return (this.linked = true);
-  }
-
-  use() {
-    this.gl.useProgram(this.p);
-  }
-
-  at(name: string) {
-    if (!this.places.has(name)) this.places.set(name, this.gl.getUniformLocation(this.p, name));
-    return this.places.get(name)!;
-  }
-}
 
 /** One draw: a shape, or its shadow, at every place it stands. */
 interface Pass {
@@ -212,6 +184,8 @@ export class Painter {
   /** Four samples a pixel, for clean edges on what stands. */
   private smooth: { target: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer; size: string } | null = null;
   private low: { program: Program; cloud: WebGLTexture | null; grain: WebGLTexture } | null = null;
+  private core: { program: Program; strata: WebGLTexture } | null = null;
+  private warm = false;
   /** Worlds whose map did not arrive. Their still picture stays. */
   readonly broken = new Set<World>();
   /** The graphics driver dropped the canvas. Make a new Painter. */
@@ -226,8 +200,8 @@ export class Painter {
     this.gl = gl;
     this.face = face;
     this.canvas.addEventListener('webglcontextlost', onLost);
-    this.unpack = new Program(gl, UNPACK);
-    this.draw = new Program(gl, DRAW);
+    this.unpack = new Program(gl, UNPACK, VERT);
+    this.draw = new Program(gl, DRAW, VERT);
     gl.bindVertexArray(gl.createVertexArray());
   }
 
@@ -311,7 +285,7 @@ export class Painter {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, side, side, 0, gl.RGBA, gl.UNSIGNED_BYTE, grainPixels(side));
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      const low = (this.low = { program: new Program(gl, ORBIT), cloud: null as WebGLTexture | null, grain });
+      const low = (this.low = { program: new Program(gl, ORBIT, VERT), cloud: null as WebGLTexture | null, grain });
       this.fetchCloud()
         .catch((e) => {
           console.warn(e);
@@ -322,6 +296,33 @@ export class Painter {
     if (Skyline.for(world) && !this.skylines.has(world)) this.skylines.set(world, new Skyline(gl, world));
     const [a, b] = [this.low.program.ready(), this.skylines.get(world)?.ready() ?? true];
     return a && b && !!this.low.cloud;
+  }
+
+  /** Send for the way down; true once orbit() can draw it. */
+  coreReady(): boolean {
+    const { gl } = this;
+    if (!this.core) {
+      const strata = gl.createTexture()!;
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D, strata);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 512, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, strataPixels(512));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      this.core = { program: new Program(gl, ORBIT_CORE, VERT), strata };
+    }
+    return this.core.program.ready();
+  }
+
+  /** The first drawing with a new shader holds up the page. This has it done on one pixel, while the still picture is up. */
+  warmCore(shot: OrbitShot) {
+    if (this.warm) return;
+    this.warm = true;
+    const { gl } = this;
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, 0, 1, 1);
+    this.orbit(shot);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    gl.disable(gl.SCISSOR_TEST);
   }
 
   private async fetchCloud() {
@@ -370,7 +371,9 @@ export class Painter {
   orbit(shot: OrbitShot) {
     const { ctx, world, turn, camera, drift, grain, stars = true } = shot;
     const { gl, canvas } = this;
-    const { program, cloud, grain: grainMap } = this.low!;
+    const { cloud, grain: grainMap } = this.low!;
+    const way = shot.core && shot.core.open > 0 ? shot.core : null;
+    const program = way ? this.core!.program : this.low!.program;
     const { width, height } = ctx.canvas;
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
@@ -404,6 +407,16 @@ export class Painter {
     gl.uniform1f(program.at('uBreath'), far.breath);
     gl.uniform1f(program.at('uGrain'), grain ? far.grain : 0);
     gl.uniform1f(program.at('uStars'), stars ? 1 : 0);
+    if (way) {
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D, this.core!.strata);
+      gl.uniform1i(program.at('uStrata'), 4);
+      gl.uniform3fv(program.at('uAxis'), way.axis);
+      gl.uniform1f(program.at('uOpen'), SHAFT * way.open);
+      // The ground melts through first, then the melt sinks away.
+      gl.uniform1f(program.at('uMelt'), 1 - (1 - MELT) * way.open ** 1.5);
+      gl.uniform1f(program.at('uHeat'), way.heat);
+    }
     const skyline = this.skylines.get(world);
     if (skyline) {
       const target = this.smoothTarget(width, height);
