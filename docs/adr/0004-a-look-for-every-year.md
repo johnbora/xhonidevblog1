@@ -14,6 +14,16 @@ Each year of the site has a name, a subject and its own look. 2026 is the Year o
 - The name, question and thesis of a year are content: `src/content/years/<year>.md`.
 - `tsconfig.json` names the present year for type checks. Change it together with `SITE_YEAR`.
 
+## Keeping a finished year
+
+1. Make a branch `kept/<year>` from the last commit of that year. It never changes again.
+2. Build it in its own Vercel project with `SITE_KEPT=1`, `SITE_YEAR=<year>` and `SITE_URL=https://<year>.xhonibora.com`.
+3. Put that address in `keptAt` in `src/content/years/<year>.md`.
+
+`SITE_KEPT` takes out the contact form, the assistant server, the feed links and the Markdown copies. Contact, Privacy and the server page lead to the live site. The home screen and company pages are listed as the copy's own; every other page names its live twin as the original.
+
+A company's page stands at `/companies/<company>/`, a name that fits any year. `/worlds/` redirects there.
+
 ## Considered Options
 
 - **A theme switch in the browser (rejected):** every visitor would download every year, and a new year could only recolour the old arrangement.

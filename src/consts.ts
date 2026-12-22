@@ -13,6 +13,15 @@ export const SITE_URL =
 /** The year whose look the site wears. Its record is in src/content/years/. */
 export const SITE_YEAR = Number(process.env.SITE_YEAR || 2026);
 
+/** The live site. A kept copy of a past year sends its visitors here. */
+export const LIVE_URL = 'https://xhonibora.com';
+
+/**
+ * SITE_KEPT=1 builds a finished year to stand still at its own address: no contact
+ * form, no server for assistants, and the live pages named as the originals.
+ */
+export const SITE_KEPT = process.env.SITE_KEPT === '1';
+
 export const SPECIMENS = [
   {
     id: 'rcd3',

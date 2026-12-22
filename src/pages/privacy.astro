@@ -1,6 +1,9 @@
 ---
 import InfoPage from '@/components/InfoPage.astro';
-import { SITE_BRAND, SITE_REPO_URL } from '@/consts';
+import { LIVE_URL, SITE_BRAND, SITE_KEPT, SITE_REPO_URL } from '@/consts';
+
+// This page belongs to the live site alone.
+if (SITE_KEPT) return Astro.redirect(`${LIVE_URL}/privacy/`);
 
 const EFFECTIVE = '2026-12-22';
 ---

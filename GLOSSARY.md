@@ -39,7 +39,7 @@ The ball that turns inside a **Folder** or behind a **Sheet**, and at full size 
 _Avoid_: Orb, globe
 
 **Low orbit**:
-The close view of a **Planet** in a company's window and on its page under `/worlds/`: the planet fills the view, with cloud, air and stars, and each record has a mark on it.
+The close view of a **Planet** in a company's window and on its page under `/companies/`: the planet fills the view, with cloud, air and stars, and each record has a mark on it.
 _Avoid_: Hero, globe view
 
 **Core**:

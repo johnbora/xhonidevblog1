@@ -31,7 +31,7 @@ const SECTIONS: Record<string, string> = {
   privacy: 'Privacy',
   mcp: 'MCP Server',
   experience: 'Companies',
-  worlds: 'Companies',
+  companies: 'Companies',
   portfolio: 'System Ledger',
   notes: 'Journal',
   journal: 'Media Archive',

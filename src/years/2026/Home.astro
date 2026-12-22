@@ -53,7 +53,7 @@ const TINT: Record<string, string> = {
     <div class="desk-grid">
       {companies.map((c) => (
         <RecordCard
-          href={`/worlds/${c.id}/`}
+          href={`/companies/${c.id}/`}
           name={c.data.name}
           meta={c.data.role}
           tint={COMPANY_TINT[c.id]}
@@ -70,7 +70,7 @@ const TINT: Record<string, string> = {
 
   <Fragment slot="panes">
   {companies.map((c) => (
-    <section class="is-flush" data-pane={c.id} data-title={c.data.name} data-href={`/worlds/${c.id}/`} hidden>
+    <section class="is-flush" data-pane={c.id} data-title={c.data.name} data-href={`/companies/${c.id}/`} hidden>
       <CompanyView company={c} projects={projects} />
     </section>
   ))}

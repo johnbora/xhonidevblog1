@@ -7,7 +7,8 @@ import '@year/theme.css';
 import '@/styles/controls.css';
 import '@/styles/brands.css';
 import { LOOK } from '@year/look';
-import { SITE_BRAND, SITE_DESCRIPTION } from '@/consts';
+import { SITE_BRAND, SITE_DESCRIPTION, SITE_KEPT } from '@/consts';
+import { originalOf } from '@/lib/kept';
 
 export interface Props {
   title?: string;
@@ -19,10 +20,10 @@ export interface Props {
 
 const { title = SITE_BRAND, description = SITE_DESCRIPTION, image, jsonLd } = Astro.props;
 const fullTitle = title === SITE_BRAND ? SITE_BRAND : `${title} · ${SITE_BRAND}`;
-const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const canonicalURL = originalOf(Astro.url.pathname, Astro.site);
 // Every page directory has a Markdown twin written at build time.
 const markdownURL =
-  Astro.url.pathname.endsWith('/') && !Astro.url.pathname.startsWith('/404') ? new URL('index.md', canonicalURL) : undefined;
+  !SITE_KEPT && Astro.url.pathname.endsWith('/') && !Astro.url.pathname.startsWith('/404') ? new URL('index.md', canonicalURL) : undefined;
 ---
 
 <head>
@@ -39,9 +40,9 @@ const markdownURL =
   <meta name="description" content={description} />
   <link rel="canonical" href={canonicalURL} />
   <link rel="sitemap" href="/sitemap-index.xml" />
-  <link rel="alternate" type="application/rss+xml" title={SITE_BRAND} href="/rss.xml" />
+  {!SITE_KEPT && <link rel="alternate" type="application/rss+xml" title={SITE_BRAND} href="/rss.xml" />}
   {markdownURL && <link rel="alternate" type="text/markdown" href={markdownURL} />}
-  <link rel="help" type="text/plain" href="/llms.txt" title="llms.txt" />
+  {!SITE_KEPT && <link rel="help" type="text/plain" href="/llms.txt" title="llms.txt" />}
 
   <meta property="og:type" content="website" />
   <meta property="og:url" content={canonicalURL} />

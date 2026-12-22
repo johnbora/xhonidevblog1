@@ -5,7 +5,7 @@ The home screen was an hourglass with the site's sections hidden in a lens behin
 ## Rules
 
 - A company folder opens its **Planet** in the window. The visitor turns it by hand. Each record of the company (what it does, its systems, its tools) has a mark on the planet and a line beside it; choosing one finds the other.
-- The planet is seen from **low orbit**: the eye flies in from far off, the planet fills the view with cloud and air, and the records stand on glass beside it. Each planet also has a page, `/worlds/<company>/`, with the same view, to share.
+- The planet is seen from **low orbit**: the eye flies in from far off, the planet fills the view with cloud and air, and the records stand on glass beside it. Each planet also has a page, `/companies/<company>/`, with the same view, to share.
 - Each planet acts out its company's mission, products and way of working. McLean's Hearth brings heat, so its ice is thawed round a fire for each record. Silver Properties is a brokerage near Washington, so it is a planned city with an obelisk for each closed transaction; no real client, address or price appears. Antlerthorne takes its cues from the Scottish Highlands, so tartan lies over its hills, with baronial tower houses at the records, antlers on the moor and pines in the glens.
 - The planet can be turned without a hand on it: it takes focus, arrow keys turn it, plus and minus go closer and farther.
 - What stands on a planet is drawn as shapes in front of the same camera (`standing.ts`), not painted on the ground.

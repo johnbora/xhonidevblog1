@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { isOwnPage, originalOf } from '../src/lib/kept.ts';
 import { noteYear } from '../src/lib/year-seen.ts';
 
 function box(kept?: string) {
@@ -26,5 +27,20 @@ describe('noteYear', () => {
   it('is silent when storage is refused', () => {
     const refuse = () => { throw new Error('denied'); };
     assert.equal(noteYear({ getItem: refuse, setItem: refuse }, 2027), null);
+  });
+});
+
+describe('a kept copy of a past year', () => {
+  const site = new URL('https://2026.xhonibora.com');
+  it('calls its home screen and company pages its own', () => {
+    assert.equal(originalOf('/', site, true).href, 'https://2026.xhonibora.com/');
+    assert.equal(originalOf('/companies/reduced/', site, true).href, 'https://2026.xhonibora.com/companies/reduced/');
+  });
+  it('names the live page as the original of everything else', () => {
+    assert.equal(originalOf('/notes/x/', site, true).href, 'https://xhonibora.com/notes/x/');
+    assert.equal(isOwnPage('/portfolio/', true), false);
+  });
+  it('changes nothing on the live site', () => {
+    assert.equal(originalOf('/notes/x/', new URL('https://xhonibora.com'), false).href, 'https://xhonibora.com/notes/x/');
   });
 });

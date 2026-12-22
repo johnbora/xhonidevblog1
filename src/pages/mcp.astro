@@ -1,7 +1,10 @@
 ---
 import InfoPage from '@/components/InfoPage.astro';
-import { SITE_BRAND, SITE_URL } from '@/consts';
+import { LIVE_URL, SITE_BRAND, SITE_KEPT, SITE_URL } from '@/consts';
 import { INSTRUCTIONS, SERVER_INFO, SUPPORTED_VERSIONS, TOOLS } from '@/lib/agent/mcp';
+
+// This page belongs to the live site alone.
+if (SITE_KEPT) return Astro.redirect(`${LIVE_URL}/mcp/`);
 
 const endpoint = new URL('/mcp/', SITE_URL).href;
 const example = JSON.stringify(

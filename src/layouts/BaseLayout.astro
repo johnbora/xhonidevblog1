@@ -4,7 +4,7 @@ import CommandPalette from '@/components/CommandPalette.astro';
 import PreviewDrawer from '@/components/PreviewDrawer.astro';
 import Frame from '@year/Frame.astro';
 import YearLine from '@/components/YearLine.astro';
-import { SITE_BRAND } from '@/consts';
+import { LIVE_URL, SITE_BRAND, SITE_KEPT } from '@/consts';
 
 export interface Props {
   title?: string;
@@ -15,7 +15,10 @@ export interface Props {
 const { title = SITE_BRAND, headProps, splashMode = false } = Astro.props;
 const path = Astro.url.pathname;
 /** Everything else is in the folders on the desktop. */
-const RAIL_LINKS = [...(path === '/' ? [] : [{ href: '/', label: 'Desktop' }]), { href: '/contact/', label: 'Contact' }];
+const RAIL_LINKS = [
+  ...(path === '/' ? [] : [{ href: '/', label: 'Desktop' }]),
+  SITE_KEPT ? { href: LIVE_URL, label: 'Present site' } : { href: '/contact/', label: 'Contact' },
+];
 ---
 
 <!doctype html>
@@ -26,7 +29,7 @@ const RAIL_LINKS = [...(path === '/' ? [] : [{ href: '/', label: 'Desktop' }]), 
     <a class="skip-link" href="#main">Skip to content</a>
 
     <Frame links={RAIL_LINKS} path={path} splashMode={splashMode}>
-      <YearLine slot="notice" />
+      {!SITE_KEPT && <YearLine slot="notice" />}
       <slot />
     </Frame>
 
