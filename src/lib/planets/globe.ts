@@ -14,6 +14,7 @@
  */
 import { FrameGovernor, markDocument, pixelRatioFor, settingsFor, startTier } from '@/lib/gfx-tier';
 import { MOVEMENT_EVENT, movementOn } from '@/lib/movement';
+import { daylight, showsOn, today, type Show } from '@/lib/seasons';
 import { createLanding } from './landing';
 import { Painter } from './painter';
 import { cameraAt, facing, flight, FLIGHT, handMatrix, nearest, places, project, toView, type Camera, type Vec3 } from './turn';
@@ -34,6 +35,16 @@ const DOWN = 2.8;
 const UP = 2;
 /** How far the hand may turn the planet before the shaft would leave the view, in radians. */
 const LEAN = 0.5;
+/**
+ * For what goes round the planet, how the planet leans on arrival so that the
+ * round is in view, and how far off it stands.
+ */
+const VIEWS: Partial<Record<Show, { pitch: number; near: number }>> = {
+  santa: { pitch: -0.55, near: 0.78 },
+  cleanup: { pitch: 0.1, near: 0.85 },
+};
+/** Seconds until night has fallen, on a holiday that is kept at night. */
+const NIGHTFALL = 2.5;
 
 type Way = 'ground' | 'fire' | 'core';
 
@@ -82,6 +93,11 @@ export function createGlobe(view: HTMLElement): Globe {
   let down = false;
   let deep = 0;
   let heat = 1;
+  /** What the planet shows today (seasons.ts), and its clock in seconds. */
+  let shows: Show[] = [];
+  let clock = 0;
+  /** How near the planet rests with nothing chosen. */
+  let rest = 1;
   let fine = false;
   let where: Way = 'ground';
   /** By the fire, or on the way there, the landing's picture covers the planet; once it does, the planet rests. */
@@ -145,6 +161,7 @@ export function createGlobe(view: HTMLElement): Globe {
       if (Math.abs(nearTo - near) < 0.001) near = nearTo;
       drift += ((Math.PI * 2) / DRIFT) * dt;
       if (deep > 0) heat += dt * 0.035;
+      clock += dt;
     }
     if (held) return;
     if (aim) {
@@ -209,6 +226,17 @@ export function createGlobe(view: HTMLElement): Globe {
     });
   }
 
+  /** A holiday that cannot be drawn is left out; the planet goes on. */
+  function festiveReady(by: Painter) {
+    try {
+      return by.showsReady(world, shows);
+    } catch (e) {
+      console.warn(e);
+      shows = [];
+      return false;
+    }
+  }
+
   function frame(now: number) {
     raf = 0;
     if (!running) return;
@@ -239,8 +267,9 @@ export function createGlobe(view: HTMLElement): Globe {
       cam = look();
       const turn = handMatrix(yaw, pitch);
       if (core) painter.warmCore({ ctx, world, turn, camera: cam, drift, grain: rich, core: { axis: spots[0]!, open: 0.5, heat } });
+      const festive = shows.length > 0 && festiveReady(painter);
       const started = performance.now();
-      painter.orbit({ ctx, world, turn, camera: cam, drift, grain: rich, core: deep > 0 ? { axis: spots[0]!, open: depth(), heat } : undefined });
+      painter.orbit({ ctx, world, turn, camera: cam, drift, grain: rich, core: deep > 0 ? { axis: spots[0]!, open: depth(), heat } : undefined, shows: festive ? shows : [], clock, day: festive ? 1 - (1 - daylight(shows)) * clamp(clock / NIGHTFALL, 0, 1) : 1 });
       placeMarks(turn);
       stage.classList.add('is-live');
       if (where === 'fire' && !landed && flown === 1 && deep === 0 && (near > CLOUD - 0.35 || !moving)) land();
@@ -251,7 +280,7 @@ export function createGlobe(view: HTMLElement): Globe {
         refit = true;
       }
       const atRest = !moving && !held && !aim && near === nearTo && deep === (down ? 1 : 0) && (where !== 'fire' || landed);
-      if (!atRest) wake();
+      if (!atRest || (shows.length > 0 && !festive)) wake();
     } catch (e) {
       // The still picture in PlanetView.astro stays, and the records still read.
       console.warn(e);
@@ -303,7 +332,7 @@ export function createGlobe(view: HTMLElement): Globe {
     stage.classList.toggle('is-core', down);
     if (to === 'ground') {
       aim = null;
-      nearTo = 1;
+      nearTo = rest;
     } else {
       chosen = -1;
       for (const el of [...marks, ...records]) el.classList.remove('is-on');
@@ -423,7 +452,14 @@ export function createGlobe(view: HTMLElement): Globe {
       flown = 0;
       go('ground');
       deep = 0;
-      near = nearTo = 1;
+      shows = showsOn(world, today());
+      // With movement off, the clock stands where every show has something to see.
+      clock = movementOn() ? 0 : 30;
+      const view = shows.map((s) => VIEWS[s]).find(Boolean);
+      rest = view?.near ?? 1;
+      near = 1;
+      nearTo = rest;
+      if (view) aim = { yaw, pitch: view.pitch };
       last = performance.now();
       fit();
       wake();

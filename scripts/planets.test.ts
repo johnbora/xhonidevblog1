@@ -5,6 +5,11 @@ import { antlers, highlands, obelisks, pine, towerHouse } from '../src/lib/plane
 import { cameraAt, facing, handMatrix, nearest, places, project, toView, flight, flightCurves } from '../src/lib/planets/turn.ts';
 import { CORNER, firelight, groundHeight, groundMesh, pines, refugeMesh } from '../src/lib/planets/refuge.ts';
 import { LAYERS, strataPixels } from '../src/lib/planets/strata.ts';
+import { blossomMesh, flagsMesh, housesMesh, tartansMesh, woodMesh } from '../src/lib/planets/dressing.ts';
+import { CORNER as MESH_CORNER } from '../src/lib/planets/mesh.ts';
+import { fireworks, flames, petals, signals, SPARK } from '../src/lib/planets/sparks.ts';
+import { TRAINS } from '../src/lib/planets/trains.ts';
+import { adventSunday, HOLIDAYS, holidaysOn, showsOn, today, turnOfYear } from '../src/lib/seasons.ts';
 import { readScopes } from '../src/lib/scopes.ts';
 import { COMPANY_WORLD, FIRST_PLACE, RECORDS, LOOKS, WORLDS } from '../src/lib/planets/worlds.ts';
 
@@ -156,4 +161,63 @@ test('every corner of the landing has a place, a direction and its share of fire
   }
   const { corners, order } = groundMesh(false);
   assert.ok(order.every((n) => n < corners.length / 6));
+});
+
+const at = (text: string) => today(`?day=${text}`);
+
+test('Christmas runs from the first Sunday of Advent until the new year, every year', () => {
+  const sundays = { 2026: '11-29', 2027: '11-28', 2028: '12-3', 2029: '12-2', 2033: '11-27' };
+  for (const [year, day] of Object.entries(sundays)) {
+    const d = adventSunday(Number(year));
+    assert.equal(`${d.getMonth() + 1}-${d.getDate()}`, day);
+    assert.equal(d.getDay(), 0);
+    assert.deepEqual(showsOn('ice', new Date(d.getTime() - 1)), []);
+    assert.deepEqual(showsOn('ice', d), ['santa']);
+  }
+  assert.deepEqual(showsOn('ice', new Date(2026, 11, 31, 23, 59)), ['santa']);
+  assert.deepEqual(showsOn('ice', new Date(2027, 0, 1)), []);
+});
+
+test('equinoxes and solstices fall within half an hour of the almanac', () => {
+  const almanac = { march: '2027-03-20T20:25Z', june: '2027-06-21T14:11Z', september: '2027-09-23T06:02Z', december: '2026-12-21T20:50Z' } as const;
+  for (const [which, time] of Object.entries(almanac)) {
+    const t = new Date(time);
+    const off = Math.abs(turnOfYear(which as keyof typeof almanac, t.getFullYear()).getTime() - t.getTime());
+    assert.ok(off < 30 * 60_000, `${which}: ${off / 60_000} minutes`);
+  }
+});
+
+test('holidays that move fall on their days', () => {
+  const names = (world: Parameters<typeof showsOn>[0], day: string) => holidaysOn(world, at(day)).map((h) => h.name);
+  assert.deepEqual(names('capital', '2027-02-15'), ["Washington's Birthday"]);
+  assert.deepEqual(names('capital', '2027-02-14'), []);
+  assert.deepEqual(names('capital', '2027-02-22'), ["Washington's Birthday"]);
+  assert.deepEqual(names('sea', '2027-09-18'), ['International Coastal Cleanup']);
+  assert.deepEqual(names('dusk', '2027-10-04'), ['World Architecture Day']);
+  assert.deepEqual(names('ice', '2027-06-24'), ['Midsummer']);
+  assert.deepEqual(showsOn('ice', at('2026-12-21')), ['santa', 'bonfires']);
+  assert.deepEqual(showsOn('capital', at('2027-07-04')), ['flags', 'fireworks']);
+});
+
+test('every company planet keeps a holiday, and each runs forward within its year', () => {
+  for (const w of Object.values(COMPANY_WORLD)) assert.ok(HOLIDAYS.some((h) => h.world === w), w);
+  for (const h of HOLIDAYS) {
+    for (let y = 2026; y < 2046; y++) {
+      const [first, last] = h.days(y);
+      assert.ok(first <= last && first.getFullYear() === y && last.getFullYear() === y, `${h.name} ${y}`);
+    }
+  }
+});
+
+test('the address can ask for a day, and anything else in it is left alone', () => {
+  assert.equal(at('2026-12-24').getDate(), 24);
+  assert.ok(Math.abs(today('?day=soon').getTime() - Date.now()) < 5000);
+});
+
+test('what the holidays show is made of whole triangles and whole points', () => {
+  const meshes = [...Object.values(TRAINS).map((t) => t.mesh()), blossomMesh(), flagsMesh(), housesMesh(), tartansMesh(), woodMesh('ice'), woodMesh('highlands')];
+  for (const mesh of meshes) assert.ok(mesh.length > 0 && mesh.length % (MESH_CORNER * 3) === 0 && mesh.every(Number.isFinite));
+  for (const points of [fireworks(), flames('ice'), flames('highlands'), signals(), petals([[1, 1, 1]], 10, 0.1)]) {
+    assert.ok(points.length > 0 && points.length % SPARK === 0 && points.every(Number.isFinite));
+  }
 });
