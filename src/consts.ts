@@ -10,6 +10,9 @@ export const SITE_URL =
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : 'https://xhonibora.com');
 
+/** The year whose look the site wears. Its record is in src/content/years/. */
+export const SITE_YEAR = Number(process.env.SITE_YEAR || 2026);
+
 export const SPECIMENS = [
   {
     id: 'rcd3',
@@ -88,6 +91,7 @@ export const COMMANDS: { code: string; href: string; label: string; group: 'Expe
   { code: 'DEVOPS', href: '/tracks/', label: 'DevOps Vol. 1 & 2', group: 'Navigation' },
   { code: 'LINKS', href: '/links/', label: 'Live Endpoints', group: 'Navigation' },
   { code: 'RSS', href: '/rss.xml', label: 'RSS Feed', group: 'Navigation' },
+  { code: 'YEARS', href: '/years/', label: 'The Years', group: 'Navigation' },
   { code: 'ABOUT', href: '/about/', label: 'About', group: 'Navigation' },
   { code: 'CONTACT', href: '/contact/', label: 'Contact', group: 'Navigation' },
   { code: 'MCP', href: '/mcp/', label: 'MCP Server API', group: 'Navigation' },

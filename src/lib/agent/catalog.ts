@@ -26,6 +26,7 @@ const SECTIONS: Record<string, string> = {
   '': 'Home',
   method: 'Method',
   about: 'About',
+  years: 'Years',
   contact: 'Contact',
   privacy: 'Privacy',
   mcp: 'MCP Server',
@@ -57,7 +58,7 @@ export function shortTitle(title: string, brand: string): string {
   return title.endsWith(suffix) ? title.slice(0, -suffix.length) : title;
 }
 
-const SECTION_ORDER = ['Home', 'Method', 'About', 'Companies', 'System Ledger', 'Journal', 'Media Archive', 'DevOps Tracks', 'Live Endpoints', 'MCP Server', 'Contact', 'Privacy', 'Other'];
+const SECTION_ORDER = ['Home', 'Method', 'About', 'Years', 'Companies', 'System Ledger', 'Journal', 'Media Archive', 'DevOps Tracks', 'Live Endpoints', 'MCP Server', 'Contact', 'Privacy', 'Other'];
 
 export function sortPages(pages: CatalogPage[]): CatalogPage[] {
   return [...pages].sort((a, b) => {

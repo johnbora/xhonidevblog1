@@ -111,4 +111,25 @@ const journal = defineCollection({
   }),
 });
 
-export const collections = { companies, notes, projects, journal };
+// One record for each named year of the site. The body is the thesis of the year.
+const years = defineCollection({
+  loader: glob({
+    base: './src/content/years',
+    pattern: '*.md',
+  }),
+  schema: z.object({
+    year: z.number().int(),
+    /** In the form "The Year of ...". */
+    name: z.string().startsWith('The Year of '),
+    /** The question of the year, in one sentence. */
+    question: z.string().optional(),
+    summary: z.string(),
+    /** The site as it looked that year, kept at its own address. */
+    keptAt: z.url().optional(),
+    /** Twelve monthly themes, January first. */
+    months: z.array(z.string()).length(12).optional(),
+    published: z.boolean().default(false),
+  }),
+});
+
+export const collections = { companies, notes, projects, journal, years };

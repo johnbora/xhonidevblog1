@@ -1,0 +1,39 @@
+---
+import InfoPage from '@/components/InfoPage.astro';
+import { SITE_YEAR } from '@/consts';
+import { getYears } from '@/lib/years';
+
+const years = await getYears();
+---
+
+<InfoPage
+  title="The Years"
+  description="Each year of the site has a name, a subject and its own look."
+  lede="Each year has a name, a subject and its own look. The work of every year stays here."
+>
+  <ul class="years">
+    {years.map((y) => (
+      <li>
+        <h2><a href={`/years/${y.id}/`}>{y.data.name}</a></h2>
+        <p>{y.data.year}{y.data.year === SITE_YEAR && ', the present year'}. {y.data.question ?? y.data.summary}</p>
+      </li>
+    ))}
+  </ul>
+</InfoPage>
+
+<style>
+  .years {
+    padding: 0;
+    list-style: none;
+  }
+
+  .years h2 {
+    margin-block: 1.2em 0.2em;
+    padding: 0;
+    border: 0;
+  }
+
+  .years p {
+    margin: 0;
+  }
+</style>

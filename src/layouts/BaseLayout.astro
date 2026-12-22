@@ -2,6 +2,7 @@
 import Head, { type Props as HeadProps } from '@/components/Head.astro';
 import CommandPalette from '@/components/CommandPalette.astro';
 import PreviewDrawer from '@/components/PreviewDrawer.astro';
+import YearLine from '@/components/YearLine.astro';
 import TerminalBg from '@/components/TerminalBg.astro';
 import { SITE_BRAND } from '@/consts';
 
@@ -61,6 +62,8 @@ const RAIL_LINKS = [...(path === '/' ? [] : [{ href: '/', label: 'Desktop' }]), 
         </button>
       </div>
     </header>
+
+    <YearLine />
 
     {splashMode ? (
       <main id="main" class="splash-main">

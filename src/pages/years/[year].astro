@@ -1,0 +1,47 @@
+---
+/** One year: its thesis, and everything written and built in it. */
+import type { GetStaticPaths } from 'astro';
+import { render } from 'astro:content';
+import InfoPage from '@/components/InfoPage.astro';
+import { getJournalEntries } from '@/lib/journal';
+import { getNotes } from '@/lib/notes';
+import { getProjects } from '@/lib/projects';
+import { getYears } from '@/lib/years';
+
+export const getStaticPaths = (async () =>
+  (await getYears()).map((entry) => ({ params: { year: entry.id }, props: { entry } }))) satisfies GetStaticPaths;
+
+const { entry } = Astro.props;
+const { year, name, question, summary, keptAt, months } = entry.data;
+const { Content } = await render(entry);
+
+const [notes, projects, journal] = await Promise.all([getNotes(), getProjects(), getJournalEntries()]);
+const lists = [
+  { title: 'Essays', items: notes.filter((n) => n.data.pubDate.getUTCFullYear() === year).map((n) => ({ href: `/notes/${n.id}/`, name: n.data.title })) },
+  { title: 'Work', items: projects.filter((p) => p.data.year === year).map((p) => ({ href: `/portfolio/${p.id}/`, name: p.data.title })) },
+  { title: 'Pictures and film', items: journal.filter((j) => j.data.date.getUTCFullYear() === year).map((j) => ({ href: `/journal/${j.id}/`, name: j.data.title })) },
+].filter((l) => l.items.length > 0);
+const MONTHS = Array.from({ length: 12 }, (_, m) => new Date(Date.UTC(2000, m)).toLocaleString('en-US', { month: 'long', timeZone: 'UTC' }));
+---
+
+<InfoPage title={name} description={question ? `${question} ${summary}` : summary} lede={question ?? summary}>
+  <Content />
+  {keptAt && <p><a href={keptAt}>The site as it was in {year}</a> is kept at its own address.</p>}
+  {months && (
+    <>
+      <h2>Months</h2>
+      <ul>
+        {months.map((m, i) => <li>{MONTHS[i]}: {m}</li>)}
+      </ul>
+    </>
+  )}
+  {lists.map((l) => (
+    <>
+      <h2>{l.title}</h2>
+      <ul>
+        {l.items.map((i) => <li><a href={i.href}>{i.name}</a></li>)}
+      </ul>
+    </>
+  ))}
+  <p><a href="/years/">All years</a></p>
+</InfoPage>

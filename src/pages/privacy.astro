@@ -2,7 +2,7 @@
 import InfoPage from '@/components/InfoPage.astro';
 import { SITE_BRAND, SITE_REPO_URL } from '@/consts';
 
-const EFFECTIVE = '2026-12-21';
+const EFFECTIVE = '2026-12-22';
 ---
 
 <InfoPage
@@ -35,12 +35,15 @@ const EFFECTIVE = '2026-12-21';
   </p>
 
   <h2>Browser storage</h2>
-  <p>The interactive workbench stores two small settings in your own browser. Neither leaves your device.</p>
+  <p>The site stores a few small settings in your own browser. None of them leaves your device.</p>
   <ul>
-    <li><strong>localStorage:</strong> whether interface sound effects are switched on.</li>
-    <li><strong>sessionStorage:</strong> the open panel and folder-tree state, cleared when the tab is closed.</li>
+    <li><strong>Sound:</strong> whether interface sound effects are switched on (localStorage).</li>
+    <li><strong>Movement:</strong> whether pictures may move, once you use that switch (localStorage).</li>
+    <li><strong>Graphics:</strong> the level of detail your machine draws smoothly, and when that was measured (localStorage).</li>
+    <li><strong>Year:</strong> the year of the site you last saw, so that a later visit can say what changed (localStorage).</li>
+    <li><strong>Open tools:</strong> which tool was open and its last values, cleared when the tab is closed (sessionStorage).</li>
   </ul>
-  <p>You can clear both at any time in your browser settings.</p>
+  <p>You can clear all of them at any time in your browser settings.</p>
 
   <h2>Embedded media and links</h2>
   <p>
