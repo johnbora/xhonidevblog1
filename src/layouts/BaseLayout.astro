@@ -14,7 +14,7 @@ export interface Props {
 const { title = SITE_BRAND, headProps, splashMode = false } = Astro.props;
 const path = Astro.url.pathname;
 /** Everything else is in the folders on the desktop. */
-const RAIL_LINKS = [...(splashMode ? [] : [{ href: '/', label: 'Desktop' }]), { href: '/contact/', label: 'Contact' }];
+const RAIL_LINKS = [...(path === '/' ? [] : [{ href: '/', label: 'Desktop' }]), { href: '/contact/', label: 'Contact' }];
 ---
 
 <!doctype html>
@@ -376,7 +376,7 @@ const RAIL_LINKS = [...(splashMode ? [] : [{ href: '/', label: 'Desktop' }]), { 
 
   /* The narrowest phones: the mark alone stands for the name on inner pages. */
   @media (width <= 400px) {
-    :global(body:not(.is-splash-mode)) .brand-name {
+    .rail-left:has(+ .rail-right a[href='/']) .brand-name {
       position: absolute;
       clip-path: inset(50%);
     }

@@ -78,7 +78,7 @@ const ABOUT = [
       <div class="desk-grid">
         {companies.map((c) => (
           <GlassFolder
-            href={`/experience/#${c.id}`}
+            href={`/worlds/${c.id}/`}
             name={c.data.name}
             meta={c.data.role}
             tint={COMPANY_TINT[c.id]}
@@ -95,7 +95,7 @@ const ABOUT = [
 
     <Fragment slot="panes">
     {companies.map((c) => (
-      <section class="is-flush" data-pane={c.id} data-title={c.data.name} data-href={`/experience/#${c.id}`} data-href-label="Full record" hidden>
+      <section class="is-flush" data-pane={c.id} data-title={c.data.name} data-href={`/worlds/${c.id}/`} hidden>
         <PlanetView company={c} projects={projects} />
       </section>
     ))}

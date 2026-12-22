@@ -28,6 +28,27 @@ export const LOOKS: Record<World, WorldLook> = {
   bands: { air: '#ffffff', light: '#ffffff' },
 };
 
+/** What a world looks like from low orbit (ORBIT in shaders.ts). */
+export interface OrbitLook {
+  cloud: string;
+  /** Cloud thinner than this is not there: 1 is a clear sky. */
+  clear: number;
+  /** How thick the air is. */
+  breath: number;
+  /** How rough the ground is close up. */
+  grain: number;
+}
+
+export const ORBITS: Record<World, OrbitLook> = {
+  ice: { cloud: '#f2f8ff', clear: 0.42, breath: 1, grain: 0.5 },
+  moon: { cloud: '#ffffff', clear: 1, breath: 0.12, grain: 0.8 },
+  sea: { cloud: '#fbfaf8', clear: 0.56, breath: 1, grain: 0.3 },
+  dusk: { cloud: '#ffd9c6', clear: 0.46, breath: 1, grain: 0.55 },
+  forest: { cloud: '#efe3bd', clear: 0.5, breath: 0.8, grain: 0.6 },
+  trench: { cloud: '#a9c4ff', clear: 0.48, breath: 1.1, grain: 0.25 },
+  bands: { cloud: '#ffffff', clear: 1, breath: 1, grain: 0 },
+};
+
 export const COMPANY_WORLD: Record<string, World> = {
   'mcleans-hearth': 'ice',
   'silver-properties-group': 'moon',

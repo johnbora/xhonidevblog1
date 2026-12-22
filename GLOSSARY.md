@@ -38,6 +38,10 @@ _Avoid_: Panel, card
 The ball that turns inside a **Folder** or behind a **Sheet**, and at full size in a company's window, where it is turned by hand. One world stands for one **Company** and is shared by all its **Systems**, seen from different sides. Tracks share one banded planet in the track's own colour.
 _Avoid_: Orb, globe
 
+**Low orbit**:
+The close view of a **Planet** in a company's window and on its page under `/worlds/`: the planet fills the view, with cloud, air and stars, and each record has a mark on it.
+_Avoid_: Hero, globe view
+
 **Desktop**:
 The home screen: **Company** folders on a still wallpaper, a dock with the other folders, and one glass window that a folder opens into.
 _Avoid_: Splash, landing, portal

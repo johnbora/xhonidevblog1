@@ -25,7 +25,8 @@ layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outSlope;
 
 vec3 block(int n) {
-  ivec2 at = ivec2(uFace % 3, uFace / 3 + n * 2) * uSide + ivec2(gl_FragCoord.xy);
+  // The file's compression mixes in the next face at a border; read just inside it.
+  ivec2 at = ivec2(uFace % 3, uFace / 3 + n * 2) * uSide + clamp(ivec2(gl_FragCoord.xy), 2, uSide - 3);
   return texelFetch(uMap, at, 0).rgb;
 }
 /** The point on the cube for a place on this face. */
@@ -117,4 +118,116 @@ void main() {
   float under = 1.0 - smoothstep(uPane - uPx, uPane + uPx, p.y);
   float fade = 1.0 - smoothstep(uSpan * 0.86, uSpan, r);
   outColor = mix(open, frost, under) * fade;
+}`;
+
+/**
+ * A planet from low orbit: seen by an eye close to it, with cloud, air, fine
+ * grain and stars. Lengths are planet radii; the picture runs from -1 to 1 in
+ * height. The lens is shifted, not turned, so the edge stays a true circle.
+ */
+export const ORBIT = `#version 300 es
+precision highp float;
+in vec2 uv;
+uniform samplerCube uColorMap;
+uniform samplerCube uSlopeMap;
+uniform samplerCube uCloudMap;
+uniform sampler2D uGrainMap;
+uniform mat3 uTurn;      // view to planet
+uniform vec2 uAt;        // the planet's middle in the picture
+uniform float uAspect;
+uniform float uEye;      // eye to the planet's middle
+uniform float uFocal;
+uniform float uPx;       // one pixel of the picture
+uniform vec2 uDrift;     // cosine and sine of the cloud's own turn
+uniform vec3 uAir;
+uniform vec3 uLight;
+uniform vec3 uCloud;
+uniform float uClear;    // cloud below this density is not there
+uniform float uBreath;   // how thick the air is
+uniform float uGrain;    // how rough the ground is close up; 0 leaves it out
+out vec4 outColor;
+
+const vec3 SUN = normalize(vec3(-0.62, 0.52, 0.58));
+
+vec3 toLinear(vec3 c) { return c * c * (c * 0.305 + 0.682) + c * 0.0125; }
+vec3 toScreen(vec3 c) { c = c * (1.0 + 0.08 * c) / (1.0 + 0.62 * c); return pow(max(c, 0.0), vec3(0.4545)); }
+vec3 drift(vec3 d) { return vec3(uDrift.x * d.x + uDrift.y * d.z, d.y, uDrift.x * d.z - uDrift.y * d.x); }
+float cloud(vec3 d) {
+  float x = max(texture(uCloudMap, drift(d)).r - uClear, 0.0) / 0.5;
+  return 1.0 - exp(-3.4 * x * x);
+}
+float hash(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+
+void main() {
+  vec2 s = (uv * 2.0 - 1.0) * vec2(uAspect, 1.0);
+  vec3 ray = normalize(vec3((s - uAt) / uFocal, -1.0));
+  vec3 eye = vec3(0, 0, uEye);
+  float along = -dot(eye, ray);
+  float r = sqrt(max(uEye * uEye - along * along, 0.0));
+  float soft = uPx * along / uFocal;
+  float a = 1.0 - smoothstep(1.0 - soft, 1.0 + soft, r);
+
+  vec3 n = normalize(eye + ray * (along - sqrt(max(1.0 - r * r, 0.0))));
+  vec3 d = uTurn * n;
+  vec3 sun = uTurn * SUN;
+  float facing = dot(n, SUN);
+  float day = smoothstep(-0.12, 0.34, facing);
+  float look = max(dot(n, -ray), 0.0);
+
+  // The ground.
+  vec4 c = texture(uColorMap, d);
+  vec4 sl = texture(uSlopeMap, d);
+  vec3 col = toLinear(c.rgb);
+  vec3 m = sl.xyz * 2.0 - 1.0;
+  if (uGrain > 0.0) {
+    vec3 w = d * d * d * d;
+    w /= w.x + w.y + w.z;
+    vec3 gx = texture(uGrainMap, d.yz * 5.0).rgb + 0.6 * texture(uGrainMap, d.yz * 17.0).rgb;
+    vec3 gy = texture(uGrainMap, d.zx * 5.0).rgb + 0.6 * texture(uGrainMap, d.zx * 17.0).rgb;
+    vec3 gz = texture(uGrainMap, d.xy * 5.0).rgb + 0.6 * texture(uGrainMap, d.xy * 17.0).rgb;
+    gx -= 0.8; gy -= 0.8; gz -= 0.8;
+    float rough = uGrain * (1.0 - 0.75 * sl.a);
+    m += rough * (w.x * vec3(0, gx.r, gx.g) + w.y * vec3(gy.g, 0, gy.r) + w.z * vec3(gz.r, gz.g, 0));
+    col *= 1.0 + 0.5 * rough * dot(w, vec3(gx.b, gy.b, gz.b));
+  }
+  m = normalize(m);
+  float over = cloud(d);
+  float shade = cloud(normalize(d + (sun - d * facing) * 0.022));
+  float lit = max(dot(m, sun), 0.0) * day * (1.0 - 0.6 * shade);
+  vec3 v = col * (0.022 + 1.9 * lit);
+  vec3 h = normalize(SUN - ray);
+  float shine = max(dot(m, uTurn * h), 0.0);
+  v += toLinear(mix(uAir, vec3(1.0), 0.4)) * (pow(shine, 90.0) * 0.9 + pow(shine, 14.0) * 0.12) * sl.a * day * (1.0 - shade);
+  v += toLinear(uLight) * c.a * c.a * (0.3 + 1.4 * c.a * c.a + 3.2 * (1.0 - smoothstep(-0.05, 0.42, facing))) * (1.0 - 0.7 * over);
+
+  // Cloud, lit from the side by what it has in front of it.
+  float thick = over - shade;
+  vec3 white = toLinear(uCloud) * (0.012 + day * max(0.35 + 1.05 * facing + 1.3 * thick, 0.12));
+  v = mix(v, white, over * 0.93);
+
+  // Air: thin overhead, deep toward the edge, warm where the sun is low.
+  vec3 sky = toLinear(uAir);
+  vec3 dusk = mix(vec3(1.0, 0.36, 0.12), sky, smoothstep(-0.05, 0.26, facing));
+  float deep = pow(1.0 - look, 3.2);
+  float glow = smoothstep(-0.16, 0.34, facing);
+  v = v * (1.0 - clamp(uBreath * 0.8 * deep, 0.0, 0.9)) + dusk * glow * uBreath * (0.03 + 0.95 * deep);
+  vec3 ground = toScreen(v);
+
+  // Past the edge: the air's own light, then stars.
+  float high = max(r - 1.0, 0.0);
+  float rim = (0.85 * exp(-high / 0.014) + 0.3 * exp(-high / 0.06)) * glow * uBreath;
+  vec3 halo = pow(max(dusk, 0.0), vec3(0.4545)) * rim;
+  vec2 cell = s * 21.0;
+  vec2 id = floor(cell);
+  float pick = hash(id);
+  vec2 at = 0.2 + 0.6 * vec2(hash(id + 7.1), hash(id + 19.7));
+  float size = 21.0 * uPx * (0.7 + 1.1 * hash(id + 3.3));
+  float star = step(0.8, pick) * (1.0 - smoothstep(size * 0.4, size, distance(fract(cell), at))) * (0.25 + 0.75 * hash(id + 5.9));
+  vec3 space = halo + vec3(0.86, 0.92, 1.0) * star * (1.0 - min(rim * 2.0, 1.0));
+  float behind = clamp(max(max(space.r, space.g), space.b), 0.0, 1.0);
+  outColor = vec4(mix(min(space, vec3(1.0)), ground, a), mix(behind, 1.0, a));
 }`;

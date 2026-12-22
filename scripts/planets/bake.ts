@@ -2,10 +2,12 @@
  * Makes the planets' map files: public/planets/<world>-<side>.webp, five blocks
  * from the top (colour, lean across, lean up, light, gloss), each holding the
  * six cube faces, three wide and two high. UNPACK in src/lib/planets/shaders.ts
- * reads them. Run it after a change to surface.ts:
+ * reads them. The cloud every world shares is colour alone, one block. Run it
+ * after a change to surface.ts:
  *
  *   PLAYWRIGHT=/path/to/playwright-core/index.mjs node --experimental-strip-types scripts/planets/bake.ts
  *
+ * Names after it make only those: ... bake.ts ice cloud
  * CHROME names the browser to use. Needs no graphics card.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -27,10 +29,10 @@ const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 
-async function world(name: string, n: number) {
+async function world(name: string, n: number, blocks = 5) {
   const page = await browser.newPage();
   const files: [number, string][] = await page.evaluate(
-    async ({ vert, frag, drawn, sides }: { vert: string; frag: string; drawn: number; sides: number[] }) => {
+    async ({ vert, frag, drawn, sides, blocks }: { vert: string; frag: string; drawn: number; sides: number[]; blocks: number }) => {
       const gl = document.createElement('canvas').getContext('webgl2')!;
       const p = gl.createProgram()!;
       for (const [type, src] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]] as const) {
@@ -52,7 +54,7 @@ async function world(name: string, n: number) {
       const target = gl.createFramebuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, target);
 
-      const sheets = sides.map((side) => ({ side, image: new ImageData(side * 3, side * 10) }));
+      const sheets = sides.map((side) => ({ side, image: new ImageData(side * 3, side * 2 * blocks) }));
       for (let face = 0; face < 6; face++) {
         maps.forEach((m, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, m, 0));
         gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
@@ -93,6 +95,7 @@ async function world(name: string, n: number) {
               const b = [d[1]! * a[2]! - d[2]! * a[1]!, d[2]! * a[0]! - d[0]! * a[2]!, d[0]! * a[1]! - d[1]! * a[0]!];
               const s = unit([slope[i]! / 127.5 - 1, slope[i + 1]! / 127.5 - 1, slope[i + 2]! / 127.5 - 1]);
               put(0, x, y, color[i]!, color[i + 1]!, color[i + 2]!);
+              if (blocks === 1) continue;
               put(1, x, y, (dot(s, a) + 1) * 127.5);
               put(2, x, y, (dot(s, b) + 1) * 127.5);
               put(3, x, y, color[i + 3]!);
@@ -112,7 +115,7 @@ async function world(name: string, n: number) {
         }),
       );
     },
-    { vert: VERT, frag: bake(n), drawn: DRAWN, sides: name === 'bands' ? SIDES.slice(0, 2) : SIDES },
+    { vert: VERT, frag: bake(n), drawn: DRAWN, sides: name === 'bands' ? SIDES.slice(0, 2) : blocks === 1 ? [512] : SIDES, blocks },
   );
   await page.close();
   for (const [side, data] of files) {
@@ -122,5 +125,7 @@ async function world(name: string, n: number) {
   }
 }
 
-await Promise.all(WORLDS.map(world));
+const all = [...WORLDS.map((w, i) => [w, i, 5] as const), ['cloud', 7, 1] as const];
+const asked = process.argv.slice(2);
+await Promise.all(all.filter(([w]) => !asked.length || asked.includes(w)).map(([w, i, blocks]) => world(w, i, blocks)));
 await browser.close();

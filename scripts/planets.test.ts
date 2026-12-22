@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
-import { facing, handMatrix, nearest, places, toView } from '../src/lib/planets/turn.ts';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { cameraAt, facing, handMatrix, nearest, places, project, toView } from '../src/lib/planets/turn.ts';
 import { readScopes } from '../src/lib/scopes.ts';
 import { COMPANY_WORLD, FIRST_PLACE, LOOKS, WORLDS } from '../src/lib/planets/worlds.ts';
 
@@ -46,5 +46,30 @@ test('every company record gives at least three named scopes', () => {
     const scopes = readScopes(body);
     assert.ok(scopes.length >= 3, id);
     for (const s of scopes) assert.ok(!s.name.includes('*') && !s.name.endsWith(':') && s.text.length > 20, `${id}: ${s.name}`);
+  }
+});
+
+test('the planet has its set size at low orbit and grows as the eye comes closer', () => {
+  /** The circle the eye sees: the ground where the line of sight just touches it. */
+  const radius = (near: number) => {
+    const cam = cameraAt(near, 1.16, -0.4, -0.3);
+    const z = 1 / cam.eye;
+    return project(cam, [Math.sqrt(1 - z * z), 0, z]).x - cam.x;
+  };
+  assert.ok(Math.abs(radius(1) - 1.16) < 1e-9);
+  assert.ok(radius(0.18) < radius(1) * 0.3 && radius(1.9) > radius(1) * 1.4);
+});
+
+test('a place behind the edge is not in sight', () => {
+  const cam = cameraAt(1, 1, 0, 0);
+  assert.ok(project(cam, [0, 0, 1]).over > 0);
+  assert.ok(project(cam, [1, 0, 0]).over < 0, 'from close by, the edge is nearer than the middle of the side');
+});
+
+test('every company world has its map, its still pictures and its share card', () => {
+  for (const w of Object.values(COMPANY_WORLD)) {
+    for (const f of [`${w}-512.webp`, `${w}.webp`, `${w}-orbit.webp`, `${w}-card.jpg`]) {
+      assert.ok(existsSync(new URL(`../public/planets/${f}`, import.meta.url)), f);
+    }
   }
 });

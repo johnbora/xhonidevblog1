@@ -4,8 +4,10 @@
  * One hidden WebGL canvas draws every planet asked for and hands each its own
  * square.
  */
-import { DRAW, UNPACK, VERT } from './shaders';
-import { LOOKS, WORLDS, type World } from './worlds';
+import { grainPixels } from './grain';
+import { DRAW, ORBIT, UNPACK, VERT } from './shaders';
+import type { Camera } from './turn';
+import { LOOKS, ORBITS, type World } from './worlds';
 
 export interface Shot {
   ctx: CanvasRenderingContext2D;
@@ -21,6 +23,18 @@ export interface Shot {
   pane: number;
   /** 0 at rest, 1 when the folder is open: a little more air. */
   lift: number;
+}
+
+/** One planet from low orbit, over a whole canvas. */
+export interface OrbitShot {
+  ctx: CanvasRenderingContext2D;
+  world: World;
+  turn: Float32Array;
+  camera: Camera;
+  /** The cloud's own turn, in radians. */
+  drift: number;
+  /** Fine grain on the ground. Costs six texture reads a pixel. */
+  grain: boolean;
 }
 
 interface Baked {
@@ -88,6 +102,7 @@ export class Painter {
   private draw: Program;
   private worlds = new Map<World, Baked>();
   private face: number;
+  private low: { program: Program; cloud: WebGLTexture | null; grain: WebGLTexture } | null = null;
   /** Worlds whose map did not arrive. Their still picture stays. */
   readonly broken = new Set<World>();
   /** The graphics driver dropped the canvas. Make a new Painter. */
@@ -175,6 +190,92 @@ export class Painter {
       gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
     }
     this.worlds.set(world, baked);
+  }
+
+  /** Send for what low orbit needs besides the world; true once orbit() can draw. */
+  orbitReady(): boolean {
+    const { gl } = this;
+    if (!this.low) {
+      const side = 256;
+      const grain = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, grain);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, side, side, 0, gl.RGBA, gl.UNSIGNED_BYTE, grainPixels(side));
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      const low = (this.low = { program: new Program(gl, ORBIT), cloud: null as WebGLTexture | null, grain });
+      this.fetchCloud()
+        .catch((e) => {
+          console.warn(e);
+          return this.cloudFrom([]);
+        })
+        .then((t) => (low.cloud = t));
+    }
+    return this.low.program.ready() && !!this.low.cloud;
+  }
+
+  private async fetchCloud() {
+    const res = await fetch('/planets/cloud-512.webp');
+    if (!res.ok) throw new Error(`Cloud map: ${res.status}`);
+    const file = await res.blob();
+    return this.cloudFrom(await Promise.all([0, 1, 2, 3, 4, 5].map((f) => createImageBitmap(file, (f % 3) * 512, f > 2 ? 512 : 0, 512, 512, { colorSpaceConversion: 'none' }))));
+  }
+
+  /** No faces: a clear sky. */
+  private cloudFrom(faces: ImageBitmap[]) {
+    const { gl } = this;
+    const t = gl.createTexture()!;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, t);
+    for (let f = 0; f < 6; f++) {
+      const to = gl.TEXTURE_CUBE_MAP_POSITIVE_X + f;
+      if (faces[f]) gl.texImage2D(to, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, faces[f]!);
+      else gl.texImage2D(to, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      faces[f]?.close();
+    }
+    gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
+    gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    return t;
+  }
+
+  /** Draw one planet from low orbit. Only once has(world) and orbitReady() are true. */
+  orbit({ ctx, world, turn, camera, drift, grain }: OrbitShot) {
+    const { gl, canvas } = this;
+    const { program, cloud, grain: grainMap } = this.low!;
+    const { width, height } = ctx.canvas;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    const { color, slope } = this.worlds.get(world)!;
+    const look = LOOKS[world];
+    const far = ORBITS[world];
+    program.use();
+    const cubes = [['uColorMap', color], ['uSlopeMap', slope], ['uCloudMap', cloud]] as const;
+    cubes.forEach(([name, map], i) => {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(gl.TEXTURE_CUBE_MAP, map);
+      gl.uniform1i(program.at(name), i);
+    });
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, grainMap);
+    gl.uniform1i(program.at('uGrainMap'), 3);
+    gl.viewport(0, 0, width, height);
+    gl.uniformMatrix3fv(program.at('uTurn'), false, turn);
+    gl.uniform2f(program.at('uAt'), camera.x, camera.y);
+    gl.uniform1f(program.at('uAspect'), width / height);
+    gl.uniform1f(program.at('uEye'), camera.eye);
+    gl.uniform1f(program.at('uFocal'), camera.focal);
+    gl.uniform1f(program.at('uPx'), 2 / height);
+    gl.uniform2f(program.at('uDrift'), Math.cos(drift), Math.sin(drift));
+    gl.uniform3fv(program.at('uAir'), toRgb(look.air));
+    gl.uniform3fv(program.at('uLight'), toRgb(look.light));
+    gl.uniform3fv(program.at('uCloud'), toRgb(far.cloud));
+    gl.uniform1f(program.at('uClear'), far.clear);
+    gl.uniform1f(program.at('uBreath'), far.breath);
+    gl.uniform1f(program.at('uGrain'), grain ? far.grain : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    ctx.clearRect(0, 0, width, height);
+    ctx.drawImage(canvas, 0, 0);
   }
 
   /** Drop every painted world but one. A large world takes tens of megabytes. */

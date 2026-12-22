@@ -1,6 +1,6 @@
 ---
 /**
- * A company's planet and its records: what the company does, the systems built
+ * A company's planet from low orbit and its records: what the company does, the systems built
  * for it and the tools to try. Each record has a mark on the planet.
  * src/lib/planets/globe.ts turns the planet and ties the two together.
  */
@@ -13,6 +13,10 @@ import { readScopes } from '@/lib/scopes';
 export interface Props {
   company: CompanyEntry;
   projects: ProjectEntry[];
+  /** On the planet's own page the name is the page's heading. */
+  as?: 'h1' | 'h3';
+  /** The planet after this one, for its own page. */
+  next?: CompanyEntry;
 }
 
 interface Item {
@@ -21,7 +25,9 @@ interface Item {
   href?: string;
 }
 
-const { company: c, projects } = Astro.props;
+const { company: c, projects, as: Name = 'h3', next } = Astro.props;
+const Group = Name === 'h1' ? 'h2' : 'h4';
+const world = COMPANY_WORLD[c.id];
 const { name, role, summary, liveUrl, plannedDomain, secondaryUrl, secondaryLabel } = c.data;
 
 const groups: { title: string; items: Item[] }[] = [
@@ -49,23 +55,32 @@ const sites = [
 ---
 
 <div class="pw" style={`--tint: ${COMPANY_TINT[c.id]}`}>
-  <div class="pw-globe" data-world={COMPANY_WORLD[c.id]} style={`--still: url('/planets/${COMPANY_WORLD[c.id]}-whole.webp')`} aria-hidden="true">
-    <canvas></canvas>
-    <div class="pw-marks">
+  <div class="pw-globe" data-world={world}>
+    <span class="pw-still" style={`background-image: url('/planets/${world}-orbit.webp')`}></span>
+    <canvas aria-hidden="true"></canvas>
+    <div class="pw-marks" aria-hidden="true">
       {items.map((item, i) => (
         <button type="button" class="pw-mark" data-mark={i} tabindex="-1"><span>{item.name}</span></button>
       ))}
     </div>
+    <div class="pw-near">
+      <button type="button" data-near="1.3" aria-label="Closer">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+      </button>
+      <button type="button" data-near="0.77" aria-label="Farther">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 8h10" /></svg>
+      </button>
+    </div>
   </div>
 
   <div class="pw-side">
-    <h3 class="pw-name">{name}</h3>
+    <Name class="pw-name">{name}</Name>
     <p class="pw-role">{role}</p>
     <p class="pw-lead">{summary}</p>
 
     {groups.map((g) => (
       <section class="pw-group">
-        <h4>{g.title}</h4>
+        <Group>{g.title}</Group>
         <ul>
           {g.items.map((item) => (
             <li class="pw-record" data-record>
@@ -77,52 +92,114 @@ const sites = [
       </section>
     ))}
 
-    {sites.length > 0 && (
-      <p class="pw-sites">
-        {sites.map((s) => (
-          <a class="btn" href={s.url} data-preview-url={s.url} data-preview-title={name}>{s.label}</a>
-        ))}
-      </p>
-    )}
+    <p class="pw-sites">
+      {sites.map((s) => (
+        <a class="btn" href={s.url} data-preview-url={s.url} data-preview-title={name}>{s.label}</a>
+      ))}
+      <a class="btn" href={`/experience/#${c.id}`}>Full record</a>
+      {next && <a class="btn" href={`/worlds/${next.id}/`}>Next planet: {next.data.name}</a>}
+    </p>
   </div>
 </div>
 
 <style>
   .pw {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
+    position: relative;
     height: 100%;
+    overflow: hidden;
+    background: #05060a;
   }
 
-  /* The planet: a square in the middle of its column. */
+  /* The view from the ship. The planet's place in it is read by globe.ts. */
   .pw-globe {
-    position: relative;
-    align-self: center;
-    justify-self: center;
-    width: min(100%, var(--win-body, 70dvh));
-    aspect-ratio: 1;
+    --orbit-r: 1.16;
+    --orbit-w: 0.42;
+    --orbit-x: -0.34;
+    --orbit-y: -0.36;
+    position: absolute;
+    inset: 0;
+    container-type: size;
+    overflow: hidden;
     user-select: none;
   }
 
   .pw-globe canvas {
-    display: block;
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
+    opacity: 0;
     cursor: grab;
     touch-action: none;
+    transition: opacity 0.3s linear;
+  }
+
+  .pw-globe.is-live canvas {
+    opacity: 1;
   }
 
   .pw-globe canvas:active {
     cursor: grabbing;
   }
 
-  /* Until the first frame, or without WebGL: a still picture of the planet. */
-  .pw-globe:not(.is-live)::before {
-    content: '';
+  /* Until the first frame, or without WebGL: a still picture of the planet,
+     1.2 radii to each side, that flies in the same way. */
+  .pw-still {
     position: absolute;
-    inset: 0;
-    background: var(--still) center / 100% 100% no-repeat;
-    pointer-events: none;
+    left: calc(50% + var(--orbit-x) * 50%);
+    top: calc(50% - var(--orbit-y) * 50%);
+    width: min(var(--orbit-r) * 120cqh, var(--orbit-w) * 240cqw);
+    aspect-ratio: 1;
+    background: center / 100% 100% no-repeat;
+    translate: -50% -50%;
+    animation: pw-fly 1.7s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .pw-globe.is-live .pw-still {
+    visibility: hidden;
+    transition: visibility 0s 0.3s;
+  }
+
+  @keyframes pw-fly {
+    from {
+      left: 50%;
+      top: 50%;
+      scale: 0.27;
+    }
+  }
+
+  .pw-near {
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+    display: flex;
+    gap: 4px;
+  }
+
+  .pw-globe:not(.is-live) .pw-near {
+    visibility: hidden;
+  }
+
+  .pw-near button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: rgb(12 14 18 / 0.62);
+    color: var(--ink);
+    cursor: pointer;
+    transition: background-color var(--dur-hover) var(--ease-out);
+  }
+
+  .pw-near button:hover {
+    background: rgb(40 44 54 / 0.8);
+  }
+
+  .pw-near button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   .pw-marks {
@@ -188,10 +265,35 @@ const sites = [
     padding: 0;
   }
 
+  /* The records, on glass over the view. */
   .pw-side {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    bottom: 14px;
+    width: clamp(330px, 35%, 440px);
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: clamp(20px, 2.4vw, 36px) clamp(18px, 2.4vw, 36px) 32px 12px;
+    padding: 26px 26px 28px;
+    border-radius: var(--radius-lg);
+    background: rgb(15 17 22 / 0.66);
+    -webkit-backdrop-filter: blur(22px) saturate(1.4);
+    backdrop-filter: blur(22px) saturate(1.4);
+    box-shadow: var(--glass-edge);
+  }
+
+  :global(html:is([data-gfx='low'], [data-gfx='min'])) .pw-side {
+    background: rgb(15 17 22 / 0.94);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .pw-side {
+      background: rgb(15 17 22);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
   }
 
   .pw-name {
@@ -218,7 +320,7 @@ const sites = [
     margin-top: 26px;
   }
 
-  .pw-group h4 {
+  .pw-group > :is(h2, h4) {
     font-size: 14px;
     color: var(--muted);
     letter-spacing: 0;
@@ -273,13 +375,17 @@ const sites = [
 
   @media (width <= 860px) {
     .pw {
-      display: block;
       height: auto;
+      min-height: 100%;
     }
 
     .pw-globe {
-      width: min(100%, 52dvh);
-      margin-inline: auto;
+      --orbit-r: 0.9;
+      --orbit-w: 0.6;
+      --orbit-x: 0;
+      --orbit-y: -0.2;
+      position: relative;
+      height: 56dvh;
     }
 
     /* A finger that moves up or down scrolls the window; sideways turns the planet. */
@@ -288,12 +394,24 @@ const sites = [
     }
 
     .pw-side {
+      position: relative;
+      inset: auto;
+      width: auto;
+      margin: -28px 10px 10px;
+      padding: 24px 20px 32px;
       overflow: visible;
-      padding: 8px 20px 40px;
+    }
+
+    .pw-near {
+      bottom: 40px;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .pw-still {
+      animation: none;
+    }
+
     .pw-mark::before,
     .pw-record {
       transition: none;
@@ -304,9 +422,9 @@ const sites = [
 <script>
   import { createGlobe, type Globe } from '@/lib/planets/globe';
 
-  // One planet runs at a time: the one in the open window.
+  // One planet runs at a time: the one in the open window, or the one on its own page.
   const globes = new Map<HTMLElement, Globe>();
-  window.addEventListener('xb-desk', () => {
+  const look = () => {
     for (const view of document.querySelectorAll<HTMLElement>('.pw')) {
       const open = view.offsetParent !== null && !view.closest('.is-closing');
       if (open && !globes.has(view)) globes.set(view, createGlobe(view));
@@ -314,5 +432,7 @@ const sites = [
       if (open) globe?.start();
       else globe?.stop();
     }
-  });
+  };
+  window.addEventListener('xb-desk', look);
+  if (!document.getElementById('xb-desk')) look();
 </script>
