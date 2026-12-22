@@ -47,3 +47,31 @@ export function places(n: number, first: Vec3): Vec3[] {
     return [Math.sin(lon) * Math.cos(lat), Math.sin(lat), Math.cos(lon) * Math.cos(lat)];
   });
 }
+
+/** Where the eye stands at rest in low orbit, in planet radii from the middle. */
+export const LOW_ORBIT = 2;
+
+/** An eye near a planet. The picture runs from -1 to 1 in height. */
+export interface Camera {
+  /** Eye to the planet's middle, in planet radii. */
+  eye: number;
+  focal: number;
+  /** The planet's middle in the picture. */
+  x: number;
+  y: number;
+}
+
+/**
+ * near: 1 is low orbit, less is farther off, more is closer. The lens stays the
+ * same, so the planet grows as it does for someone who flies toward it.
+ * radius: the planet's radius in the picture at low orbit.
+ */
+export function cameraAt(near: number, radius: number, x: number, y: number): Camera {
+  return { eye: 1 + (LOW_ORBIT - 1) / near, focal: radius * Math.sqrt(LOW_ORBIT ** 2 - 1), x, y };
+}
+
+/** A place in the view, as a point in the picture. over: how far it stands inside the edge the eye can see. */
+export function project(cam: Camera, [x, y, z]: Vec3): { x: number; y: number; over: number } {
+  const k = cam.focal / (cam.eye - z);
+  return { x: cam.x + x * k, y: cam.y + y * k, over: z - 1 / cam.eye };
+}

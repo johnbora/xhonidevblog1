@@ -1,26 +1,30 @@
 /**
- * The large planet in a company's window (PlanetView.astro). It is turned by
- * hand, keeps turning a little when let go, and carries one mark for each
- * record. Choosing a record turns its mark to the front; choosing a mark
- * lights its record.
+ * A company's planet from low orbit (PlanetView.astro), in the desktop's window
+ * and on the planet's own page. On arrival the eye flies in from far off. After
+ * that the planet is turned by hand, keeps turning a little when let go, and
+ * carries one mark for each record. Choosing a record turns its mark to the
+ * front and goes closer; choosing a mark lights its record.
  *
- * One planet runs at a time. It is painted with the same shaders as the
- * folders, on a larger map.
+ * Where the planet stands in the picture is set in CSS: --orbit-r is its radius
+ * with the picture from -1 to 1 in height, but no more than --orbit-w of the
+ * picture's width; --orbit-x and --orbit-y are its
+ * middle, each from -1 to 1 across the picture.
  */
-import { FrameGovernor, settingsFor, startTier } from '@/lib/gfx-tier';
+import { FrameGovernor, markDocument, pixelRatioFor, settingsFor, startTier } from '@/lib/gfx-tier';
 import { MOVEMENT_EVENT, movementOn } from '@/lib/movement';
 import { Painter } from './painter';
-import { facing, handMatrix, nearest, places, toView, type Vec3 } from './turn';
+import { cameraAt, facing, handMatrix, nearest, places, project, toView, type Camera, type Vec3 } from './turn';
 import { FIRST_PLACE, type World } from './worlds';
 
-/** Half the picture in planet radii. Must match .pw-globe in PlanetView.astro. */
-const SPAN = 1.16;
-/** Seconds for one turn when left alone. */
-const TURN = 90;
+/** Seconds for one turn when left alone, and for the cloud to drift once round. */
+const TURN = 200;
+const DRIFT = 700;
 const SPRING = { stiffness: 60, damping: 14 };
 const MAX_PITCH = 1.2;
-/** A mark is shown while it stands this far toward the eye. */
-const EDGE = 0.2;
+/** The flight in: from how far (1 is low orbit), and how long. */
+const FAR = 0.18;
+const FLIGHT = 1.7;
+const NEAR = { least: 0.45, most: 1.9, record: 1.25 };
 
 export interface Globe {
   start(): void;
@@ -32,25 +36,40 @@ let retries = 0;
 /** All globes share the painter; whichever is open hears that it is gone. */
 const lostCanvas = new EventTarget();
 
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
 export function createGlobe(view: HTMLElement): Globe {
   const stage = view.querySelector<HTMLElement>('.pw-globe')!;
   const canvas = stage.querySelector('canvas')!;
   const ctx = canvas.getContext('2d')!;
+  const side = view.querySelector<HTMLElement>('.pw-side')!;
   const marks = [...stage.querySelectorAll<HTMLButtonElement>('[data-mark]')];
   const records = [...view.querySelectorAll<HTMLElement>('[data-record]')];
   const world = stage.dataset.world as World;
   const spots: Vec3[] = places(marks.length, FIRST_PLACE[world]);
 
   const gfx = settingsFor(startTier());
+  markDocument(gfx.tier);
+  const rich = gfx.tier === 'high' || gfx.tier === 'mid';
   const gap = gfx.tier === 'high' ? 0 : gfx.tier === 'min' ? 1000 / 20 : 1000 / 30;
-  let dpr = gfx.dpr;
+  let share = 1;
   let governor = new FrameGovernor(gap + 14, 45);
 
   const front = facing(spots[0] ?? [0, 0, 1]);
-  let yaw = front.yaw + 0.5;
-  let pitch = front.pitch * 0.5 - 0.1;
+  let yaw = front.yaw + 0.35;
+  let pitch = front.pitch * 0.5 - 0.25;
   let spin = 0;
   let tip = 0;
+  let drift = 0.4;
+  let near = 1;
+  let nearTo = 1;
+  /** 0 far off, 1 arrived. */
+  let flown = 0;
+  let startedAt = 0;
+  let first = true;
+  let place = { r: 1, x: 0, y: 0 };
+  let size = { w: 0, h: 0, edge: 0 };
+  let cam: Camera = cameraAt(1, 1, 0, 0);
   let aim: { yaw: number; pitch: number } | null = null;
   let chosen = -1;
   let held = false;
@@ -64,11 +83,32 @@ export function createGlobe(view: HTMLElement): Globe {
   };
 
   function fit() {
-    const side = Math.round(stage.clientWidth * Math.min(devicePixelRatio || 1, dpr));
-    if (side && side !== canvas.width) canvas.width = canvas.height = side;
+    const [w, h] = [stage.clientWidth, stage.clientHeight];
+    if (!w || !h) return;
+    const css = getComputedStyle(stage);
+    const read = (name: string) => parseFloat(css.getPropertyValue(name));
+    place = { r: Math.min(read('--orbit-r'), (read('--orbit-w') * 2 * w) / h), x: (read('--orbit-x') * w) / h, y: read('--orbit-y') };
+    // Beside the planet, the records cover the right of the picture.
+    const beside = side.offsetTop < h / 2;
+    size = { w, h, edge: beside ? side.offsetLeft : w };
+    const ratio = pixelRatioFor(gfx, w, h) * share;
+    const [cw, ch] = [Math.round(w * ratio), Math.round(h * ratio)];
+    if (cw !== canvas.width || ch !== canvas.height) {
+      canvas.width = cw;
+      canvas.height = ch;
+    }
   }
 
   function step(dt: number, moving: boolean) {
+    if (!moving) {
+      flown = 1;
+      near = nearTo;
+    } else {
+      flown = Math.min(flown + dt / FLIGHT, 1);
+      near += (nearTo - near) * (1 - Math.exp(-dt * 4));
+      if (Math.abs(nearTo - near) < 0.001) near = nearTo;
+      drift += ((Math.PI * 2) / DRIFT) * dt;
+    }
     if (held) return;
     if (aim) {
       if (!moving) {
@@ -95,19 +135,28 @@ export function createGlobe(view: HTMLElement): Globe {
     spin = idle + (spin - idle) * keep;
     tip *= keep;
     yaw += spin * dt;
-    pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitch + tip * dt));
+    pitch = clamp(pitch + tip * dt, -MAX_PITCH, MAX_PITCH);
+  }
+
+  function look(): Camera {
+    // Fast at first, slow to arrive.
+    const t = 1 - (1 - flown) ** 4;
+    return cameraAt(near * FAR ** (1 - t), place.r, place.x * t, place.y * t);
   }
 
   function placeMarks(m: Float32Array) {
-    const half = stage.clientWidth / 2;
+    const half = size.h / 2;
     marks.forEach((mark, i) => {
-      const [x, y, z] = toView(m, spots[i]!);
-      const seen = Math.min(Math.max((z - EDGE) / 0.25, 0), 1);
-      mark.style.transform = `translate(${(half * (1 + x / SPAN)).toFixed(1)}px, ${(half * (1 - y / SPAN)).toFixed(1)}px)`;
+      const at = project(cam, toView(m, spots[i]!));
+      const x = size.w / 2 + at.x * half;
+      const y = half - at.y * half;
+      const inside = Math.min(x - 12, size.edge - 12 - x, y - 12, size.h - 12 - y) / 24;
+      const seen = clamp(Math.min(at.over / 0.16, inside, (flown - 0.8) / 0.2), 0, 1);
+      mark.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       mark.style.opacity = seen.toFixed(2);
       mark.style.visibility = seen > 0 ? 'visible' : 'hidden';
-      // Words run toward the middle, so they stay on the planet.
-      mark.classList.toggle('is-left', x > 0.25);
+      // Words turn back where they would run off the picture or under the records.
+      mark.classList.toggle('is-left', x > size.edge * 0.62);
     });
   }
 
@@ -125,24 +174,29 @@ export function createGlobe(view: HTMLElement): Globe {
     last = now;
     try {
       painter ??= new Painter(gfx.tier === 'min' ? 256 : 512, () => lostCanvas.dispatchEvent(new Event('lost')));
+      const clear = painter.orbitReady();
       if (!painter.has(world)) {
         painter.keepOnly(world);
         if (painter.ready(world)) painter.paint(world);
-        return painter.broken.has(world) ? undefined : wake();
       }
+      if (!clear || !painter.has(world)) return painter.broken.has(world) ? undefined : wake();
       const moving = movementOn();
+      // The still picture has been flying in meanwhile (PlanetView.astro); take over where it is.
+      if (first) flown = Math.min((now - startedAt) / 1000 / FLIGHT, 1);
+      first = false;
       step(Math.min(since / 1000, 0.06), moving);
+      cam = look();
       const turn = handMatrix(yaw, pitch);
       const started = performance.now();
-      painter.sheet([{ ctx, size: canvas.width, world, tint: null, turn, span: SPAN, pane: -9, lift: 0 }]);
+      painter.orbit({ ctx, world, turn, camera: cam, drift, grain: rich });
       placeMarks(turn);
       stage.classList.add('is-live');
-      if (governor.push(now, since, performance.now() - started) && dpr > 0.75) {
-        dpr = dpr > 1 ? 1 : 0.75;
+      if (governor.push(now, since, performance.now() - started) && share > 0.6) {
+        share *= 0.75;
         governor = new FrameGovernor(gap + 14, 45);
         fit();
       }
-      const still = !held && !aim && Math.abs(spin) + Math.abs(tip) < 0.002 && (!moving || chosen >= 0 || over);
+      const still = !moving && !held && !aim && near === nearTo;
       if (!still) wake();
     } catch (e) {
       // The still picture in PlanetView.astro stays, and the records still read.
@@ -150,12 +204,19 @@ export function createGlobe(view: HTMLElement): Globe {
     }
   }
 
+  function goTo(n: number) {
+    nearTo = clamp(n, NEAR.least, NEAR.most);
+    wake();
+  }
+
   function choose(i: number, from: 'mark' | 'record') {
     chosen = i;
     marks.forEach((m, k) => m.classList.toggle('is-on', k === i));
     records.forEach((r, k) => r.classList.toggle('is-on', k === i));
     const to = facing(spots[i]!);
-    aim = { yaw: nearest(to.yaw, yaw), pitch: to.pitch * 0.8 };
+    // Above the planet's middle, where the picture has it in view.
+    aim = { yaw: nearest(to.yaw, yaw), pitch: clamp(to.pitch + 0.2, -MAX_PITCH, MAX_PITCH) };
+    if (nearTo < NEAR.record) nearTo = NEAR.record;
     if (from === 'mark') records[i]?.scrollIntoView({ block: 'nearest', behavior: movementOn() ? 'smooth' : 'auto' });
     wake();
   }
@@ -182,14 +243,15 @@ export function createGlobe(view: HTMLElement): Globe {
   });
   canvas.addEventListener('pointermove', (e) => {
     if (!held) return;
-    const r = stage.clientWidth / 2 / SPAN;
+    // One radian under the pointer, in pixels.
+    const r = ((cam.focal / (cam.eye - 1)) * size.h) / 2;
     const dt = Math.max((e.timeStamp - pt) / 1000, 0.004);
     const dx = -(e.clientX - px) / r;
     const dy = -(e.clientY - py) / r;
     yaw += dx;
-    pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitch + dy));
-    spin += (Math.max(-6, Math.min(6, dx / dt)) - spin) * 0.4;
-    tip += (Math.max(-6, Math.min(6, dy / dt)) - tip) * 0.4;
+    pitch = clamp(pitch + dy, -MAX_PITCH, MAX_PITCH);
+    spin += (clamp(dx / dt, -6, 6) - spin) * 0.4;
+    tip += (clamp(dy / dt, -6, 6) - tip) * 0.4;
     [px, py, pt] = [e.clientX, e.clientY, e.timeStamp];
     wake();
   });
@@ -203,13 +265,23 @@ export function createGlobe(view: HTMLElement): Globe {
   };
   canvas.addEventListener('pointerup', letGo);
   canvas.addEventListener('pointercancel', letGo);
-  stage.addEventListener('pointerenter', (e) => {
-    over = e.pointerType === 'mouse';
-  });
-  stage.addEventListener('pointerleave', () => {
-    over = false;
-    wake();
-  });
+  // The planet waits while the pointer is on a mark.
+  for (const m of marks) {
+    m.addEventListener('pointerenter', (e) => (over = e.pointerType === 'mouse'));
+    m.addEventListener('pointerleave', () => (over = false));
+  }
+
+  // Closer and farther
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      if (getComputedStyle(canvas).touchAction !== 'none') return;
+      e.preventDefault();
+      goTo(nearTo * Math.exp(-clamp(e.deltaY * (e.deltaMode ? 16 : 1), -120, 120) * 0.0016));
+    },
+    { passive: false },
+  );
+  for (const b of view.querySelectorAll<HTMLButtonElement>('[data-near]')) b.addEventListener('click', () => goTo(nearTo * Number(b.dataset.near)));
 
   new ResizeObserver(() => {
     fit();
@@ -221,8 +293,11 @@ export function createGlobe(view: HTMLElement): Globe {
 
   return {
     start() {
+      if (running) return;
       running = true;
-      last = performance.now();
+      flown = 0;
+      first = true;
+      startedAt = last = performance.now();
       fit();
       wake();
     },

@@ -157,6 +157,12 @@ void main() {
   col = mix(col, hex(0x43b9f0), smoothstep(0.6, 0.72, k));
   light = towns(d, 9.0, 0.3) + 0.8 * towns(d, 21.0, 0.34) * smoothstep(0.45, 0.6, k);
   gloss = 0.3;
+#elif WORLD == 7
+  // Cloud: density only, for every world. Torn by a wind that is itself noise.
+  vec3 w = d * vec3(1.5, 2.7, 1.5);
+  vec3 wind = vec3(fbm(w * 1.2 + 9.0), fbm(w * 1.2 + 23.0), fbm(w * 1.2 + 41.0)) - 0.5;
+  float v = 0.66 * fbm(w * 1.5 + 2.6 * wind) + 0.34 * fbm(d * 12.0 + 7.0 * wind);
+  col = vec3(clamp((v - 0.3) / 0.42, 0.0, 1.0));
 #else
   float lon = fbm(d * vec3(1.6, 5.0, 1.6) + 2.0);
   float v = fbm(vec3(d.y * 6.5 + lon * 1.5, d.y * 2.0, lon * 1.2));

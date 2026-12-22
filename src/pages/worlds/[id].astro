@@ -1,0 +1,38 @@
+---
+/** One page for each company's planet: the view from low orbit, to share. */
+import type { GetStaticPaths } from 'astro';
+import PlanetView from '@/components/desktop/PlanetView.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getCompanies } from '@/lib/companies';
+import { COMPANY_WORLD } from '@/lib/planets/worlds';
+import { getProjects } from '@/lib/projects';
+
+export const getStaticPaths = (async () => {
+  const companies = await getCompanies();
+  return companies.map((company, i) => ({
+    params: { id: company.id },
+    props: { company, next: companies[(i + 1) % companies.length]! },
+  }));
+}) satisfies GetStaticPaths;
+
+const { company, next } = Astro.props;
+const projects = await getProjects();
+const { name, summary } = company.data;
+---
+
+<BaseLayout
+  title={name}
+  splashMode={true}
+  headProps={{ title: name, description: summary, image: `/planets/${COMPANY_WORLD[company.id]}-card.jpg` }}
+>
+  <div class="world">
+    <PlanetView company={company} projects={projects} next={next} as="h1" />
+  </div>
+</BaseLayout>
+
+<style>
+  .world {
+    height: 100%;
+    overflow-y: auto;
+  }
+</style>
