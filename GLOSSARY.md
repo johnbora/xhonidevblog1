@@ -50,8 +50,8 @@ _Avoid_: Cutaway, inside view
 The place where one lands on the McLean's Hearth **Planet**: a stone hearth with a live fire in what is left of a house, on the night side of the ice. The snow thaws about the fire, farther with every log that is added.
 _Avoid_: Surface level, scene
 
-**Season**:
-Days on which a **Planet** shows something of its own, by the visitor's own date. From the first Sunday of Advent until the new year, Santa's sleigh goes round the North Pole of the McLean's Hearth planet. `?day=2026-12-24` after a planet's address shows it as it is on that day.
+**Holiday**:
+Days on which a **Planet** shows something of its own, by the visitor's own date: Santa's sleigh over McLean's Hearth from Advent until the new year, flags and fireworks on Silver Properties for the Fourth of July. The list is in `src/lib/seasons.ts`. `?day=2026-12-24` after a planet's address shows it as it is on that day.
 
 **Desktop**:
 The home screen: **Company** folders on a still wallpaper, a dock with the other folders, and one glass window that a folder opens into.

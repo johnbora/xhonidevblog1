@@ -2,21 +2,17 @@
  * Santa's sleigh, on its round of the North Pole from the first Sunday of
  * Advent until the new year (seasons.ts). One mesh and one draw. Each piece of
  * the train knows how far ahead of the sleigh it runs, so the shader can bend
- * the whole train along its round.
+ * the whole train along its round. In each piece x is to the right, y up and z
+ * ahead.
  */
+import { Mesh } from './mesh.ts';
 import type { Vec3 } from './turn.ts';
-
-/** How far north the round lies, in radians, how high, and the size of one unit of the mesh, both in planet radii. */
-export const ROUND = { north: 1.16, high: 0.085, unit: 0.042 };
-/** Seconds for one round. */
-export const LAP = 48;
-/** Floats a corner carries: place, direction of the surface, colour, own light, how far ahead, how far a hoof swings. */
-export const CORNER = 12;
 
 const RED: Vec3 = [0.62, 0.02, 0.025];
 const FUR: Vec3 = [0.92, 0.9, 0.86];
 const SKIN: Vec3 = [0.78, 0.45, 0.32];
-const HIDE: Vec3 = [0.3, 0.16, 0.075];
+const HARNESSED: Vec3 = [0.3, 0.16, 0.075];
+const RUSSET: Vec3 = [0.17, 0.075, 0.035];
 const PALE: Vec3 = [0.62, 0.48, 0.34];
 const HORN: Vec3 = [0.72, 0.58, 0.38];
 const GOLD: Vec3 = [0.85, 0.52, 0.1];
@@ -24,67 +20,15 @@ const SACK: Vec3 = [0.34, 0.2, 0.09];
 const DARK: Vec3 = [0.05, 0.035, 0.03];
 const NOSE: Vec3 = [1, 0.05, 0.03];
 
-const minus = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const unit = (a: Vec3): Vec3 => {
-  const l = Math.hypot(...a) || 1;
-  return [a[0] / l, a[1] / l, a[2] / l];
-};
-
-/** In each piece x is to the right, y up and z ahead. */
-class Train {
-  readonly out: number[] = [];
-  ahead = 0;
-  side = 0;
-
-  private corner(p: Vec3, n: Vec3, color: Vec3, glow: number, swing: number) {
-    this.out.push(p[0] + this.side, p[1], p[2], ...n, ...color, glow, this.ahead, swing);
-  }
-
-  flat(color: Vec3, ...ring: Vec3[]) {
-    const n = unit(cross(minus(ring[1]!, ring[0]!), minus(ring[2]!, ring[0]!)));
-    for (let i = 1; i < ring.length - 1; i++) for (const p of [ring[0]!, ring[i]!, ring[i + 1]!]) this.corner(p, n, color, 0, 0);
-  }
-
-  ball(color: Vec3, mid: Vec3, r: Vec3, glow = 0, round = 10, high = 6) {
-    const at = (i: number, k: number): Vec3 => {
-      const [a, b] = [(i / round) * Math.PI * 2, (k / high) * Math.PI];
-      return [Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)];
-    };
-    for (let i = 0; i < round; i++)
-      for (let k = 0; k < high; k++)
-        for (const n of [at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k), at(i + 1, k + 1), at(i, k + 1)])
-          this.corner([mid[0] + n[0] * r[0], mid[1] + n[1] * r[1], mid[2] + n[2] * r[2]], unit([n[0] / r[0], n[1] / r[1], n[2] / r[2]]), color, glow, 0);
-  }
-
-  /** A round bar. swing: how far its far end moves with the gallop. */
-  bar(color: Vec3, from: Vec3, to: Vec3, r0: number, r1 = r0, swing = 0) {
-    const along = unit(minus(to, from));
-    const a = unit(cross(along, Math.abs(along[0]) < 0.8 ? [1, 0, 0] : [0, 1, 0]));
-    const b = cross(along, a);
-    const n = (i: number): Vec3 => {
-      const [c, s] = [Math.cos((i / 6) * Math.PI * 2), Math.sin((i / 6) * Math.PI * 2)];
-      return [a[0] * c + b[0] * s, a[1] * c + b[1] * s, a[2] * c + b[2] * s];
-    };
-    const put = (i: number, end: 0 | 1) => {
-      const [p, r, d] = [end ? to : from, end ? r1 : r0, n(i)];
-      this.corner([p[0] + d[0] * r, p[1] + d[1] * r, p[2] + d[2] * r], d, color, 0, end * swing);
-    };
-    for (let i = 0; i < 6; i++) for (const [k, end] of [[i, 0], [i + 1, 0], [i + 1, 1], [i, 0], [i + 1, 1], [i, 1]] as const) put(k, end);
-  }
-
-  bars(color: Vec3, r: number, ...line: Vec3[]) {
-    line.slice(1).forEach((p, i) => this.bar(color, line[i]!, p, r));
-  }
-}
-
-function reindeer(t: Train, lead: boolean) {
+/** In harness, or a wild stag. */
+export function reindeer(t: Mesh, lead: boolean, wild = false) {
+  const HIDE = wild ? RUSSET : HARNESSED;
   t.ball(HIDE, [0, 1.02, 0], [0.24, 0.27, 0.62]);
   t.ball(PALE, [0, 1.06, -0.62], [0.09, 0.13, 0.09]);
   t.bar(PALE, [0, 1.1, 0.42], [0, 1.55, 0.74], 0.2, 0.12);
   t.ball(HIDE, [0, 1.64, 0.88], [0.12, 0.13, 0.25]);
   t.ball(lead ? NOSE : DARK, [0, 1.6, 1.12], lead ? [0.1, 0.1, 0.1] : [0.05, 0.05, 0.05], lead ? 1 : 0);
-  t.bar(RED, [0, 0.98, 0.3], [0, 1.0, 0.38], 0.3);
+  if (!wild) t.bar(RED, [0, 0.98, 0.3], [0, 1.0, 0.38], 0.3);
   for (const m of [-1, 1]) {
     // Fore legs reach as hind legs push.
     t.bar(HIDE, [m * 0.13, 0.95, 0.42], [m * 0.13, 0.3, 0.62], 0.085, 0.045, 0.34);
@@ -95,7 +39,7 @@ function reindeer(t: Train, lead: boolean) {
   }
 }
 
-function sleigh(t: Train) {
+function sleigh(t: Mesh) {
   // The body: two curved sides, a floor, a high back and a rolled front.
   const line: [number, number][] = [[-1.15, 1.75], [-1.2, 1.1], [-0.95, 0.55], [0.75, 0.5], [1.15, 0.8], [1.3, 1.3]];
   const top: [number, number][] = [[-1.15, 1.75], [-0.85, 1.3], [-0.3, 1.05], [0.5, 1.0], [1.05, 1.1], [1.3, 1.3]];
@@ -133,7 +77,7 @@ const PAIRS = [3.5, 5.6, 7.7, 9.8];
 const LEAD = 11.9;
 
 export function sleighMesh(): Float32Array {
-  const t = new Train();
+  const t = new Mesh();
   sleigh(t);
   for (const ahead of [...PAIRS, LEAD]) {
     for (const side of ahead === LEAD ? [0] : [-0.5, 0.5]) {

@@ -257,6 +257,7 @@ uniform float uClear;    // cloud below this density is not there
 uniform float uBreath;   // how thick the air is
 uniform float uGrain;    // how rough the ground is close up; 0 leaves it out
 uniform float uStars;    // 0 leaves the stars out
+uniform float uDay;      // 1 as ever, less when a holiday is kept at night
 out vec4 outColor;
 
 const vec3 SUN = normalize(vec3(-0.62, 0.52, 0.58));
@@ -287,7 +288,7 @@ ${core ? CORE_PARTS : ''}void main() {
   vec3 d = uTurn * n;
   vec3 sun = uTurn * SUN;
   float facing = dot(n, SUN);
-  float day = smoothstep(-0.12, 0.34, facing);
+  float day = smoothstep(-0.12, 0.34, facing) * uDay;
   float look = max(dot(n, -ray), 0.0);
 
   // The ground.
@@ -314,7 +315,7 @@ ${core ? CORE_PARTS : ''}void main() {
   vec3 h = normalize(SUN - ray);
   float shine = max(dot(m, uTurn * h), 0.0);
   v += toLinear(mix(uAir, vec3(1.0), 0.4)) * (pow(shine, 90.0) * 0.9 + pow(shine, 14.0) * 0.12) * sl.a * day * (1.0 - shade);
-  v += toLinear(uLight) * c.a * c.a * (0.3 + 1.4 * c.a * c.a + 3.2 * (1.0 - smoothstep(-0.05, 0.42, facing))) * (1.0 - 0.7 * over);
+  v += toLinear(uLight) * c.a * c.a * (0.3 + 1.4 * c.a * c.a + 3.2 * (1.0 - smoothstep(-0.05, 0.42, facing) * uDay)) * (1.0 - 0.7 * over);
 
   // Cloud, lit from the side by what it has in front of it.
   float thick = over - shade;
@@ -325,7 +326,7 @@ ${core ? CORE_PARTS : ''}void main() {
   vec3 sky = toLinear(uAir);
   vec3 dusk = mix(vec3(1.0, 0.36, 0.12), sky, smoothstep(-0.05, 0.26, facing));
   float deep = pow(1.0 - look, 3.2);
-  float glow = smoothstep(-0.16, 0.34, facing);
+  float glow = smoothstep(-0.16, 0.34, facing) * mix(0.3, 1.0, uDay);
   v = v * (1.0 - clamp(uBreath * 0.8 * deep, 0.0, 0.9)) + dusk * glow * uBreath * (0.03 + 0.95 * deep);
 ${core ? '  a *= inside(eye, ray, along - sqrt(max(1.0 - r * r, 0.0)), sun, v);\n' : ''}  vec3 ground = toScreen(v);
 
@@ -358,11 +359,13 @@ vec4 seen(vec3 v) {
   float far = uEye - v.z;
   return vec4((uAt * far + v.xy * uFocal) / vec2(uAspect, 1.0), far * 1.01 - 0.2, far);
 }
+uniform float uDay;
 const vec3 SUN = normalize(vec3(-0.62, 0.52, 0.58));`;
 
 /** Leaves out what the planet itself hides. */
 const BEHIND = `
 uniform float uEye;
+uniform float uDay;
 bool behind(vec3 at) {
   vec3 ray = at - vec3(0, 0, uEye);
   float far = length(ray);
@@ -420,7 +423,7 @@ ${BEHIND}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
   if (behind(vAt)) discard;
-  float day = smoothstep(-0.12, 0.34, vUp);
+  float day = smoothstep(-0.12, 0.34, vUp) * uDay;
   // Two kinds of marble, as on the one in Washington: the work stopped a third of the way up.
   vec3 marble = mix(vec3(0.74, 0.69, 0.60), vec3(0.95, 0.94, 0.90), smoothstep(0.27, 0.28, vOn.y));
   // Lines of a deed, cut into each side, once the shaft is near enough to show them.
@@ -454,7 +457,7 @@ void main() {
   float wide = aStands.w / 18.0 * (1.0 - 0.45 * aAlong.x);
   vec3 p = normalize(up + away * reach * aAlong.x + cross(up, away) * wide * aAlong.y);
   vAt = p * uTurn;
-  vDark = 0.62 * smoothstep(0.02, 0.2, high) * (1.0 - 0.4 * aAlong.x);
+  vDark = uDay * 0.62 * smoothstep(0.02, 0.2, high) * (1.0 - 0.4 * aAlong.x);
   gl_Position = seen(vAt);
 }`;
 
@@ -514,7 +517,7 @@ const vec3 SUN = normalize(vec3(-0.62, 0.52, 0.58));
 ${BEHIND}
 void main() {
   if (behind(vAt)) discard;
-  float day = smoothstep(-0.12, 0.34, vUp);
+  float day = smoothstep(-0.12, 0.34, vUp) * uDay;
   vec3 n = normalize(vFacing);
   if (dot(n, vec3(0, 0, uEye) - vAt) < 0.0) n = -n;
   vec3 made = vMade < 0.5 ? mix(vec3(0.40, 0.35, 0.29), vec3(0.62, 0.55, 0.45), vHigh)
@@ -546,53 +549,99 @@ void main() {
   vec3 away = -normalize(sun - up * high);
   float reach = min(sqrt(1.0 - high * high) / max(high, 0.05), 3.0);
   vAt = normalize(up + (across + away * reach * max(aAt.y, 0.0)) * aStands.w) * uTurn;
-  vDark = 0.6 * smoothstep(0.02, 0.2, high);
+  vDark = uDay * 0.6 * smoothstep(0.02, 0.2, high);
   gl_Position = seen(vAt);
 }`;
 
-/** Santa's sleigh (sleigh.ts): each corner is carried to its own place on the round. */
+/** What goes round the planet (trains.ts): each corner is carried to its own place on the round. */
 const TRAIN = `
 layout(location = 0) in vec3 aAt;       // right, up, ahead
 layout(location = 1) in vec3 aOut;
 layout(location = 2) in vec4 aColor;    // w = own light
-layout(location = 3) in vec2 aRun;      // how far ahead of the sleigh, how far a hoof swings
+layout(location = 3) in vec2 aRun;      // how far ahead of the train's middle, how far a hoof swings
 uniform vec4 uRound;     // cosine and sine of its latitude, height, size of a unit
-uniform float uLon;      // where on the round the sleigh is
-mat3 frame(out vec3 mid) {
+uniform vec3 uMove;      // gallop, rise and fall, angle from one train to the next
+uniform mat3 uLean;      // the round's own axis
+uniform float uLon;      // where on the round the train is
+void stand(out vec3 p, out vec3 n, out vec3 up) {
+  bool stays = aRun.y > 9.0;
   float far = 1.0 + uRound.z;
-  float lon = uLon + aRun.x * uRound.w / (far * uRound.x);
-  // Each pair is a little higher or lower than the one before.
-  far += 0.006 * sin(uLon * 14.0 - aRun.x * 0.7);
-  vec3 up = vec3(uRound.x * sin(lon), uRound.y, uRound.x * cos(lon));
+  float lon = stays ? aRun.x : uLon + aRun.x * uRound.w / (far * uRound.x);
+  // Each piece is a little higher or lower than the one before.
+  far += uMove.y * sin(uLon * 14.0 - aRun.x * 0.7);
+  up = vec3(uRound.x * sin(lon), uRound.y, uRound.x * cos(lon));
   vec3 ahead = vec3(cos(lon), 0.0, -sin(lon));
-  mid = up * far;
-  return mat3(cross(up, ahead), up, ahead);
-}
-vec3 on() {
-  vec3 p = aAt;
-  p.z += aRun.y * sin(uLon * 60.0 + aRun.x * 2.3);
-  return p * uRound.w;
+  vec3 q = aAt * uRound.w;
+  if (stays) {
+    // Taken up as a train comes by, back once it is far off.
+    float since = mod(uLon - lon, uMove.z);
+    q *= smoothstep(0.4, 0.55, since / uMove.z) * (1.0 - smoothstep(0.1, 0.05, uMove.z - since));
+  } else {
+    q.z += aRun.y * uRound.w * sin(uLon * uMove.x + aRun.x * 2.3);
+  }
+  mat3 f = mat3(cross(up, ahead), up, ahead);
+  p = (uLean * (up * far + f * q)) * uTurn;
+  n = (uLean * (f * aOut)) * uTurn;
+  up = (uLean * up) * uTurn;
 }`;
 
-export const SLEIGH_VERT = `#version 300 es
+/** What is put up on the planet (dressing.ts), already in its place. */
+const DRESSING = `
+layout(location = 0) in vec3 aAt;
+layout(location = 1) in vec3 aOut;
+layout(location = 2) in vec4 aColor;
+layout(location = 3) in vec2 aRun;      // see dressing.ts
+uniform float uClock;
+void stand(out vec3 p, out vec3 n, out vec3 up) {
+  p = aAt;
+  up = normalize(aAt);
+  if (aRun.x >= 0.0) p += aOut * aRun.y * sin(uClock * 5.0 * aRun.x + aRun.y * 200.0);
+  // Lines not drawn yet lie under the ground.
+  else if (uClock * 0.22 + aRun.x + 1.0 < aRun.y) p *= 0.5;
+  p = p * uTurn;
+  n = aOut * uTurn;
+  up = up * uTurn;
+}`;
+
+const solid = (stand: string) => `#version 300 es
 precision highp float;
-${TRAIN}
+${EYE}
+${stand}
 out vec3 vAt;
 out vec3 vFacing;
 out vec4 vColor;
 out float vUp;
-${EYE}
 void main() {
-  vec3 mid;
-  mat3 f = frame(mid);
-  vAt = (mid + f * on()) * uTurn;
-  vFacing = (f * aOut) * uTurn;
+  vec3 up;
+  stand(vAt, vFacing, up);
   vColor = aColor;
-  vUp = dot(normalize(mid) * uTurn, SUN);
+  vUp = dot(up, SUN);
   gl_Position = seen(vAt);
 }`;
 
-export const SLEIGH = `#version 300 es
+/** The shadow: each corner followed away from the sun until it meets the ground. */
+const shaded = (stand: string) => `#version 300 es
+precision highp float;
+${EYE}
+${stand}
+out vec3 vAt;
+out float vDark;
+void main() {
+  vec3 p, n, up;
+  stand(p, n, up);
+  float b = dot(p, SUN);
+  float c = b * b - dot(p, p) + 1.0;
+  vAt = normalize(p - SUN * (b - sqrt(max(c, 0.0))));
+  vDark = 0.5 * smoothstep(0.05, 0.3, dot(vAt, SUN)) * step(0.0, c) * step(0.0, b) * step(0.99, dot(p, p)) * uDay;
+  gl_Position = seen(vAt);
+}`;
+
+export const TRAIN_VERT = solid(TRAIN);
+export const TRAIN_SHADOW_VERT = shaded(TRAIN);
+export const DRESSING_VERT = solid(DRESSING);
+export const DRESSING_SHADOW_VERT = shaded(DRESSING);
+
+export const FESTIVE = `#version 300 es
 precision highp float;
 in vec3 vAt;
 in vec3 vFacing;
@@ -605,28 +654,130 @@ void main() {
   if (behind(vAt)) discard;
   vec3 n = normalize(vFacing);
   if (dot(n, vec3(0, 0, uEye) - vAt) < 0.0) n = -n;
-  // High up, it stays in the sun a little longer than the ground; the snow lights it from below.
-  float day = smoothstep(-0.3, 0.2, vUp);
+  // It stays in the sun a little longer than the ground.
+  float day = smoothstep(-0.3, 0.2, vUp) * mix(0.25, 1.0, uDay);
   vec3 v = vColor.rgb * (0.07 + day * (0.42 + 1.9 * max(dot(n, SUN), 0.0)));
   v += vColor.rgb * vColor.a * 2.5;
   v = v * (1.0 + 0.08 * v) / (1.0 + 0.62 * v);
   outColor = vec4(pow(max(v, 0.0), vec3(0.4545)), 1.0);
 }`;
 
-/** Its shadow: each corner followed away from the sun until it meets the ground. */
-export const SLEIGH_SHADOW_VERT = `#version 300 es
+/** Fireworks, petals, flames, signals (sparks.ts). */
+export const SPARK_VERT = `#version 300 es
 precision highp float;
-${TRAIN}
-out vec3 vAt;
-out float vDark;
+layout(location = 0) in vec4 aP;
+layout(location = 1) in vec4 aD;
+uniform highp int uKind;
+uniform float uClock;
+uniform float uTall;     // half the picture's height, in pixels
+flat out vec3 vAt;
+flat out vec4 vColor;    // w = how solid
+flat out vec2 vSpin;
+flat out float vSeed;
 ${EYE}
 void main() {
-  vec3 mid;
-  mat3 f = frame(mid);
-  vec3 p = (mid + f * on()) * uTurn;
-  float b = dot(p, SUN);
-  float c = b * b - dot(p, p) + 1.0;
-  vAt = normalize(p - SUN * (b - sqrt(max(c, 0.0))));
-  vDark = 0.5 * smoothstep(0.05, 0.3, dot(vAt, SUN)) * step(0.0, c);
+  vec3 p = aP.xyz;
+  float size = 0.01;
+  float spin = 0.0;
+  vSeed = aP.w;
+  vColor = vec4(1);
+  if (uKind == 0) {
+    float t = fract(uClock / 4.2 + aP.w);
+    float trail = fract(aD.w + 0.001) ;
+    float rise = min(t / 0.24, 1.0);
+    float g = max((t - 0.24) / 0.76 - trail * 0.3, 0.0);
+    float high = 0.2 + 0.1 * fract(aP.w * 7.0);
+    vec3 up = p;
+    p = up * (1.0 + high * (1.0 - (1.0 - rise) * (1.0 - rise)) - 0.1 * g * g);
+    p += aD.xyz * (0.12 + 0.05 * fract(aP.w * 13.0)) * (1.0 - exp(-5.0 * g));
+    float hue = floor(aD.w + 0.001);
+    vec3 c = hue < 0.5 ? vec3(1.0, 0.16, 0.14) : hue < 1.5 ? vec3(1.0, 0.95, 0.86) : hue < 2.5 ? vec3(0.3, 0.5, 1.0) : vec3(1.0, 0.72, 0.28);
+    float glow = t < 0.24 ? 0.1 : pow(1.0 - g, 1.4) * (1.0 - trail * 2.2) * step(0.001, g + 1.0 - trail * 9.0);
+    vColor = vec4(mix(vec3(1.0, 0.95, 0.85), c, smoothstep(0.0, 0.12, g)), glow);
+    size = 0.016 * (1.0 - trail * 1.5);
+  } else if (uKind == 1) {
+    float turn = uClock * (0.012 + 0.012 * aP.w);
+    p = vec3(cos(turn) * p.x + sin(turn) * p.z, p.y, cos(turn) * p.z - sin(turn) * p.x);
+    p.y += 0.03 * sin(uClock * 0.35 + aP.w * 40.0);
+    p = normalize(p) * (1.0 + aD.w + 0.006 * sin(uClock * 0.8 + aP.w * 90.0));
+    spin = uClock * (0.5 + aP.w) + aP.w * 30.0;
+    float day = smoothstep(-0.3, 0.3, dot(p * uTurn, SUN)) * uDay;
+    vColor = vec4(aD.rgb * (0.18 + 0.82 * day), 0.96);
+    size = 0.012 + 0.01 * fract(aP.w * 17.0);
+  } else if (uKind == 2) {
+    vec4 foot = seen(p * uTurn), tip = seen(p * (1.0 + aP.w) * uTurn);
+    vec2 way = (tip.xy / tip.w - foot.xy / foot.w) * vec2(uAspect, 1.0);
+    spin = atan(way.x, way.y);
+    size = aP.w * 2.0;
+    // From above it is short.
+    float full = aP.w * uFocal / foot.w;
+    vColor.x = clamp(length(way) / full, 0.55, 1.0);
+    // Seen from straight above, the flame still has some height.
+    vec3 q = p * uTurn;
+    q.xy += normalize(way + vec2(0.0, 1e-4)) * aP.w * 0.45 * vColor.x;
+    p = uTurn * (q + vec3(0, 0, aP.w));
+    vSeed = aD.w;
+  } else {
+    bool ring = aD.w > 9.0;
+    if (ring) {
+      float r = fract(uClock * 0.16 + aP.w);
+      p = normalize(p + aD.xyz * r * 0.2) * 1.004;
+      vColor = vec4(0.35, 0.95, 1.0, 0.75 * (1.0 - r) * smoothstep(0.0, 0.1, r));
+      size = 0.009;
+    } else {
+      float w = acos(clamp(dot(p, aD.xyz), -1.0, 1.0));
+      float s = aP.w;
+      p = (sin((1.0 - s) * w) * p + sin(s * w) * aD.xyz) / sin(w);
+      p *= 1.004 + 0.3 * w * s * (1.0 - s);
+      float head = fract(uClock * 0.17 + aD.w) * 1.5;
+      float after = head - s;
+      float pulse = after < 0.0 ? 0.0 : exp(-after * 9.0);
+      vColor = vec4(mix(vec3(0.18, 0.75, 0.9), vec3(0.9, 1.0, 1.0), pulse), 0.16 + 0.84 * pulse);
+      size = 0.007 + 0.012 * pulse;
+    }
+  }
+  vAt = p * uTurn;
+  vSpin = vec2(cos(spin), sin(spin));
   gl_Position = seen(vAt);
+  gl_PointSize = max(size * uFocal / (uEye - vAt.z) * uTall, 1.5);
+}`;
+
+export const SPARK = `#version 300 es
+precision highp float;
+flat in vec3 vAt;
+flat in vec4 vColor;
+flat in vec2 vSpin;
+flat in float vSeed;
+uniform highp int uKind;
+uniform float uClock;
+out vec4 outColor;
+${BEHIND}
+void main() {
+  if (behind(vAt)) discard;
+  vec2 q = gl_PointCoord * 2.0 - 1.0;
+  q.y = -q.y;
+  q = vec2(q.x * vSpin.x - q.y * vSpin.y, q.x * vSpin.y + q.y * vSpin.x);
+  if (uKind == 1) {
+    // A petal: an oval with a notch.
+    float edge = length(q * vec2(1.0, 1.7)) + 0.35 * smoothstep(0.3, 0.0, abs(q.y)) * smoothstep(0.4, 1.0, q.x);
+    float a = (1.0 - smoothstep(0.75, 0.95, edge)) * vColor.a;
+    outColor = vec4(vColor.rgb * (0.86 + 0.14 * q.x) * a, a);
+  } else if (uKind == 2) {
+    float t = uClock * 2.6 + vSeed * 40.0;
+    q.y /= vColor.x;
+    float y = (q.y + 0.75) / 1.5;
+    float sway = (0.05 * sin(y * 5.0 - t * 2.1) + 0.03 * sin(y * 12.0 - t * 3.7)) * y;
+    float wide = 0.42 * pow(max(1.0 - y, 0.0), 0.9) * smoothstep(-0.05, 0.16, y) * (1.0 + 0.16 * sin(t * 1.7));
+    float in_ = 1.0 - abs(q.x + sway) / max(wide, 0.001);
+    float body = smoothstep(0.0, 0.35, in_) * step(0.0, wide);
+    float heat = clamp(in_ * 1.1 - y * 0.55, 0.0, 1.0);
+    vec3 c = mix(vec3(0.95, 0.2, 0.03), vec3(1.0, 0.72, 0.18), smoothstep(0.0, 0.45, heat));
+    c = mix(c, vec3(1.0, 0.96, 0.75), smoothstep(0.45, 0.9, heat));
+    // Its light on the snow and the smoke.
+    float glow = 0.5 * exp(-dot(q - vec2(0, -0.35), q - vec2(0, -0.35)) * 4.5) * (1.0 - smoothstep(0.75, 1.0, length(q)));
+    outColor = vec4(c * body, body) + vec4(1.0, 0.42, 0.1, 0.75) * glow * (1.0 - body);
+  } else {
+    float a = pow(max(1.0 - length(q), 0.0), 1.3) * vColor.a;
+    outColor = vec4(vColor.rgb * min(a * 1.8, 1.0), min(a * 1.8, 1.0));
+  }
 }`;

@@ -5,12 +5,13 @@
  * square.
  */
 import { grainPixels } from './grain';
+import { Pageant } from './pageant';
 import { Program } from './program';
-import { DRAW, OBELISK, OBELISK_VERT, ORBIT, ORBIT_CORE, SHADOW, SLEIGH, SLEIGH_SHADOW_VERT, SLEIGH_VERT, SHADOW_VERT, THING, THING_SHADOW_VERT, THING_VERT, UNPACK, VERT } from './shaders';
-import { CORNER, ROUND, sleighMesh } from './sleigh';
+import { DRAW, OBELISK, OBELISK_VERT, ORBIT, ORBIT_CORE, SHADOW, SHADOW_VERT, THING, THING_SHADOW_VERT, THING_VERT, UNPACK, VERT } from './shaders';
 import { strataPixels } from './strata';
 import { antlers, highlands, obeliskMesh, obelisks, pine, shadowMesh, towerHouse, type Standing } from './standing';
 import type { Camera, Vec3 } from './turn';
+import type { Show } from '../seasons';
 import { LOOKS, ORBITS, type World } from './worlds';
 
 export interface Shot {
@@ -56,8 +57,11 @@ export interface OrbitShot {
   stars?: boolean;
   /** The way down to the core. Left out, the planet is closed. */
   core?: CoreShot;
-  /** Where Santa's sleigh is on its round, in radians. Left out, there is none. */
-  sleigh?: number;
+  /** What the planet shows on a holiday, and its clock in seconds. */
+  shows?: Show[];
+  clock?: number;
+  /** 1 by day. A holiday kept at night has less. */
+  day?: number;
 }
 
 interface Baked {
@@ -148,7 +152,7 @@ class Skyline {
     return this.passes.map((p) => p.program.ready()).every(Boolean);
   }
 
-  draw({ turn, camera }: OrbitShot, aspect: number, light: [number, number, number]) {
+  draw({ turn, camera, day = 1 }: OrbitShot, aspect: number, light: [number, number, number]) {
     const { gl } = this;
     const before = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
     // The picture stays as solid as it was; a shadow only darkens it, and only once.
@@ -163,66 +167,12 @@ class Skyline {
       gl.uniform1f(program.at('uEye'), camera.eye);
       gl.uniform1f(program.at('uFocal'), camera.focal);
       gl.uniform3fv(program.at('uLight'), light);
+      gl.uniform1f(program.at('uDay'), day);
       gl.bindVertexArray(vao);
       gl[shadow ? 'disable' : 'enable'](gl.DEPTH_TEST);
       gl[shadow ? 'enable' : 'disable'](gl.STENCIL_TEST);
       gl[shadow ? 'enable' : 'disable'](gl.BLEND);
       gl.drawArraysInstanced(gl.TRIANGLES, 0, corners, count);
-    }
-    gl.disable(gl.DEPTH_TEST);
-    gl.bindVertexArray(before);
-  }
-}
-
-/** Santa's sleigh, over the ground and whatever stands on it. */
-class Sleigh {
-  private shape: Program;
-  private shadow: Program;
-  private vao: WebGLVertexArrayObject;
-  private corners: number;
-
-  constructor(private gl: WebGL2RenderingContext) {
-    this.shape = new Program(gl, SLEIGH, SLEIGH_VERT);
-    this.shadow = new Program(gl, SHADOW, SLEIGH_SHADOW_VERT);
-    const before = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
-    const mesh = sleighMesh();
-    this.corners = mesh.length / CORNER;
-    this.vao = gl.createVertexArray()!;
-    gl.bindVertexArray(this.vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
-    for (const [at, n, from] of [[0, 3, 0], [1, 3, 3], [2, 4, 6], [3, 2, 10]] as const) {
-      gl.enableVertexAttribArray(at);
-      gl.vertexAttribPointer(at, n, gl.FLOAT, false, CORNER * 4, from * 4);
-    }
-    gl.bindVertexArray(before);
-  }
-
-  ready(): boolean {
-    return [this.shape.ready(), this.shadow.ready()].every(Boolean);
-  }
-
-  draw({ turn, camera, sleigh }: OrbitShot, aspect: number) {
-    const { gl } = this;
-    const before = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
-    gl.bindVertexArray(this.vao);
-    gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
-    gl.stencilFunc(gl.EQUAL, 0, 255);
-    gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
-    for (const program of [this.shadow, this.shape]) {
-      const flat = program === this.shadow;
-      program.use();
-      gl.uniformMatrix3fv(program.at('uTurn'), false, turn);
-      gl.uniform2f(program.at('uAt'), camera.x, camera.y);
-      gl.uniform1f(program.at('uAspect'), aspect);
-      gl.uniform1f(program.at('uEye'), camera.eye);
-      gl.uniform1f(program.at('uFocal'), camera.focal);
-      gl.uniform4f(program.at('uRound'), Math.cos(ROUND.north), Math.sin(ROUND.north), ROUND.high, ROUND.unit);
-      gl.uniform1f(program.at('uLon'), sleigh!);
-      gl[flat ? 'disable' : 'enable'](gl.DEPTH_TEST);
-      gl[flat ? 'enable' : 'disable'](gl.STENCIL_TEST);
-      gl[flat ? 'enable' : 'disable'](gl.BLEND);
-      gl.drawArrays(gl.TRIANGLES, 0, this.corners);
     }
     gl.disable(gl.DEPTH_TEST);
     gl.bindVertexArray(before);
@@ -244,7 +194,7 @@ export class Painter {
   private low: { program: Program; cloud: WebGLTexture | null; grain: WebGLTexture } | null = null;
   private core: { program: Program; strata: WebGLTexture } | null = null;
   private warm = false;
-  private sleigh: Sleigh | null = null;
+  private pageants = new Map<string, Pageant>();
   /** Worlds whose map did not arrive. Their still picture stays. */
   readonly broken = new Set<World>();
   /** The graphics driver dropped the canvas. Make a new Painter. */
@@ -357,9 +307,15 @@ export class Painter {
     return a && b && !!this.low.cloud;
   }
 
-  /** Send for Santa's sleigh; true once orbit() can draw it. */
-  sleighReady(): boolean {
-    return (this.sleigh ??= new Sleigh(this.gl)).ready();
+  private pageant(world: World, shows: Show[]): Pageant {
+    const key = [world, ...shows].join(' ');
+    if (!this.pageants.has(key)) this.pageants.set(key, new Pageant(this.gl, world, shows));
+    return this.pageants.get(key)!;
+  }
+
+  /** Send for what a holiday shows; true once orbit() can draw it. */
+  showsReady(world: World, shows: Show[]): boolean {
+    return this.pageant(world, shows).ready();
   }
 
   /** Send for the way down; true once orbit() can draw it. */
@@ -471,6 +427,7 @@ export class Painter {
     gl.uniform1f(program.at('uBreath'), far.breath);
     gl.uniform1f(program.at('uGrain'), grain ? far.grain : 0);
     gl.uniform1f(program.at('uStars'), stars ? 1 : 0);
+    gl.uniform1f(program.at('uDay'), shot.day ?? 1);
     if (way) {
       gl.activeTexture(gl.TEXTURE4);
       gl.bindTexture(gl.TEXTURE_2D, this.core!.strata);
@@ -482,13 +439,13 @@ export class Painter {
       gl.uniform1f(program.at('uHeat'), way.heat);
     }
     const skyline = this.skylines.get(world);
-    const sleigh = shot.sleigh === undefined ? null : this.sleigh;
-    if (skyline || sleigh) {
+    const pageant = shot.shows?.length ? this.pageant(world, shot.shows) : null;
+    if (skyline || pageant) {
       const target = this.smoothTarget(width, height);
       gl.clear(gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       skyline?.draw(shot, width / height, toRgb(look.light));
-      sleigh?.draw(shot, width / height);
+      pageant?.draw(shot, width / height, height);
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, target);
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
       gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
