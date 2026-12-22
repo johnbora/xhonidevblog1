@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { obelisks } from '../src/lib/planets/standing.ts';
+import { antlers, highlands, obelisks, pine, towerHouse } from '../src/lib/planets/standing.ts';
 import { cameraAt, facing, handMatrix, nearest, places, project, toView, flight, flightCurves } from '../src/lib/planets/turn.ts';
 import { readScopes } from '../src/lib/scopes.ts';
 import { COMPANY_WORLD, FIRST_PLACE, RECORDS, LOOKS, WORLDS } from '../src/lib/planets/worlds.ts';
@@ -96,6 +96,7 @@ test('the worlds made for a number of records have that many', () => {
   };
   assert.equal(count('mcleans-hearth'), RECORDS.ice);
   assert.equal(count('silver-properties-group'), RECORDS.capital);
+  assert.equal(count('antlerthorne'), RECORDS.highlands);
 });
 
 test('obelisks stand upright on the planet, apart from each other, some unfinished', () => {
@@ -105,4 +106,15 @@ test('obelisks stand upright on the planet, apart from each other, some unfinish
   all.forEach((a, i) => {
     for (const b of all.slice(i + 1)) assert.ok(Math.hypot(...a.place.map((v, k) => v - b.place[k]!)) > 0.05);
   });
+});
+
+test('the highlands have a house at each record, and nothing stands inside a house', () => {
+  const { houses, antlers: horns, pines } = highlands();
+  assert.deepEqual(houses.slice(0, 3).map((h) => h.place), places(RECORDS.highlands, FIRST_PLACE.highlands));
+  assert.ok(horns.length > 15 && pines.length > 300);
+  for (const h of houses) for (const o of [...horns, ...pines]) assert.ok(Math.hypot(...h.place.map((v, k) => v - o.place[k]!)) > h.height * 0.5);
+  for (const mesh of [towerHouse(), antlers(), pine()]) {
+    assert.equal(mesh.length % 21, 0, 'whole triangles of seven numbers a corner');
+    assert.ok(mesh.every(Number.isFinite));
+  }
 });

@@ -355,3 +355,84 @@ void main() {
   if (behind(vAt)) discard;
   outColor = vec4(0, 0, 0, vDark);
 }`;
+
+/** What stands on the highlands (standing.ts): one shader for all its shapes. */
+const PLACED = `
+layout(location = 0) in vec3 aAt;
+layout(location = 1) in vec3 aOut;
+layout(location = 2) in vec4 aStands;   // place, height
+layout(location = 3) in float aSpin;
+layout(location = 4) in float aMade;`;
+
+export const THING_VERT = `#version 300 es
+precision highp float;
+${PLACED}
+out vec3 vAt;
+out vec3 vFacing;
+out float vUp;
+out float vHigh;
+flat out float vMade;
+${EYE}
+void main() {
+  vec3 up = aStands.xyz;
+  vec3 east = normalize(cross(vec3(0, 1, 0), up));
+  vec3 north = cross(up, east);
+  float c = cos(aSpin), s = sin(aSpin);
+  mat3 stand = mat3(east * c + north * s, up, north * c - east * s);
+  vec3 p = up + stand * aAt * aStands.w;
+  vAt = p * uTurn;
+  vFacing = (stand * aOut) * uTurn;
+  vUp = dot(up * uTurn, SUN);
+  vHigh = aAt.y;
+  vMade = aMade;
+  gl_Position = seen(vAt);
+}`;
+
+export const THING = `#version 300 es
+precision highp float;
+in vec3 vAt;
+in vec3 vFacing;
+in float vUp;
+in float vHigh;
+flat in float vMade;
+uniform vec3 uLight;
+out vec4 outColor;
+const vec3 SUN = normalize(vec3(-0.62, 0.52, 0.58));
+${BEHIND}
+void main() {
+  if (behind(vAt)) discard;
+  float day = smoothstep(-0.12, 0.34, vUp);
+  vec3 n = normalize(vFacing);
+  if (dot(n, vec3(0, 0, uEye) - vAt) < 0.0) n = -n;
+  vec3 made = vMade < 0.5 ? mix(vec3(0.40, 0.35, 0.29), vec3(0.62, 0.55, 0.45), vHigh)
+            : vMade < 1.5 ? vec3(0.11, 0.13, 0.17)
+            : vMade < 2.5 ? vec3(0.05, 0.05, 0.06)
+            : vMade < 3.5 ? mix(vec3(0.34, 0.22, 0.12), vec3(0.93, 0.86, 0.70), smoothstep(0.1, 1.0, vHigh))
+            : mix(vec3(0.012, 0.04, 0.02), vec3(0.05, 0.12, 0.05), vHigh);
+  vec3 v = made * (0.015 + day * (0.26 + 1.6 * max(dot(n, SUN), 0.0)));
+  if (vMade > 1.5 && vMade < 2.5) v += pow(uLight, vec3(2.2)) * mix(2.2, 0.12, day);
+  v = v * (1.0 + 0.08 * v) / (1.0 + 0.62 * v);
+  outColor = vec4(pow(max(v, 0.0), vec3(0.4545)), 1.0);
+}`;
+
+/** The same shapes laid flat along the ground, away from the sun. */
+export const THING_SHADOW_VERT = `#version 300 es
+precision highp float;
+${PLACED}
+out vec3 vAt;
+out float vDark;
+${EYE}
+void main() {
+  vec3 up = aStands.xyz;
+  vec3 east = normalize(cross(vec3(0, 1, 0), up));
+  vec3 north = cross(up, east);
+  float c = cos(aSpin), s = sin(aSpin);
+  vec3 across = (east * c + north * s) * aAt.x + (north * c - east * s) * aAt.z;
+  vec3 sun = uTurn * SUN;
+  float high = dot(up, sun);
+  vec3 away = -normalize(sun - up * high);
+  float reach = min(sqrt(1.0 - high * high) / max(high, 0.05), 3.0);
+  vAt = normalize(up + (across + away * reach * max(aAt.y, 0.0)) * aStands.w) * uTurn;
+  vDark = 0.6 * smoothstep(0.02, 0.2, high);
+  gl_Position = seen(vAt);
+}`;

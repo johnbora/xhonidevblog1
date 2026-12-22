@@ -5,8 +5,8 @@
  * square.
  */
 import { grainPixels } from './grain';
-import { DRAW, OBELISK, OBELISK_VERT, ORBIT, SHADOW, SHADOW_VERT, UNPACK, VERT } from './shaders';
-import { MESH_SIZE, obeliskMesh, obelisks, shadowMesh } from './standing';
+import { DRAW, OBELISK, OBELISK_VERT, ORBIT, SHADOW, SHADOW_VERT, THING, THING_SHADOW_VERT, THING_VERT, UNPACK, VERT } from './shaders';
+import { antlers, highlands, obeliskMesh, obelisks, pine, shadowMesh, towerHouse, type Standing } from './standing';
 import type { Camera } from './turn';
 import { LOOKS, ORBITS, type World } from './worlds';
 
@@ -96,60 +96,91 @@ class Program {
   }
 }
 
-/** Everything that stands on a planet, ready to draw in one call for the shapes and one for their shadows. */
-class Skyline {
-  readonly shape: Program;
-  readonly shadow: Program;
-  private solid: WebGLVertexArrayObject;
-  private flat: WebGLVertexArrayObject;
-  private count: number;
-  private corners: [number, number];
+/** One draw: a shape, or its shadow, at every place it stands. */
+interface Pass {
+  program: Program;
+  vao: WebGLVertexArrayObject;
+  corners: number;
+  count: number;
+  shadow: boolean;
+}
 
-  constructor(private gl: WebGL2RenderingContext) {
-    this.shape = new Program(gl, OBELISK, OBELISK_VERT);
-    this.shadow = new Program(gl, SHADOW, SHADOW_VERT);
-    const all = obelisks();
-    this.count = all.length;
-    const fill = (data: Float32Array) => {
-      const b = gl.createBuffer()!;
-      gl.bindBuffer(gl.ARRAY_BUFFER, b);
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-      return b;
-    };
-    const stands = fill(new Float32Array(all.flatMap((o) => [...o.place, o.height, o.built])));
+/** Everything that stands on a planet. The shadows are laid down first. */
+class Skyline {
+  private passes: Pass[] = [];
+
+  constructor(private gl: WebGL2RenderingContext, world: World) {
     const before = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
-    const lay = (mesh: WebGLBuffer, parts: number[]) => {
-      const vao = gl.createVertexArray()!;
-      gl.bindVertexArray(vao);
-      const put = (at: number, size: number, from: number, stride: number, each: number) => {
-        gl.enableVertexAttribArray(at);
-        gl.vertexAttribPointer(at, size, gl.FLOAT, false, stride * 4, from * 4);
-        gl.vertexAttribDivisor(at, each);
-      };
-      gl.bindBuffer(gl.ARRAY_BUFFER, mesh);
-      const stride = parts.reduce((a, b) => a + b);
-      parts.forEach((size, i) => put(i, size, parts.slice(0, i).reduce((a, b) => a + b, 0), stride, 0));
-      gl.bindBuffer(gl.ARRAY_BUFFER, stands);
-      put(2, 4, 0, 5, 1);
-      put(3, 1, 4, 5, 1);
-      return vao;
-    };
-    const [solid, flat] = [obeliskMesh(), shadowMesh()];
-    this.corners = [solid.length / MESH_SIZE, flat.length / 2];
-    this.solid = lay(fill(solid), [3, 3]);
-    this.flat = lay(fill(flat), [2]);
+    if (world === 'capital') {
+      const stands = this.stands(obelisks());
+      this.add(new Program(gl, SHADOW, SHADOW_VERT), shadowMesh(), [[0, 2]], stands, true);
+      this.add(new Program(gl, OBELISK, OBELISK_VERT), obeliskMesh(), [[0, 3], [1, 3]], stands, false);
+    } else {
+      const { houses, antlers: horns, pines } = highlands();
+      const [shape, shadow] = [new Program(gl, THING, THING_VERT), new Program(gl, SHADOW, THING_SHADOW_VERT)];
+      const kinds = [[towerHouse(), houses], [antlers(), horns], [pine(), pines]] as const;
+      for (const [mesh, at] of kinds) {
+        const stands = this.stands(at);
+        const vao = this.add(shadow, mesh, [[0, 3], [1, 3], [4, 1]], stands, true);
+        this.passes.push({ ...vao, program: shape, shadow: false });
+      }
+      this.passes.sort((a, b) => Number(b.shadow) - Number(a.shadow));
+    }
     gl.bindVertexArray(before);
   }
 
+  static for(world: World) {
+    return world === 'capital' || world === 'highlands';
+  }
+
+  private fill(data: Float32Array) {
+    const { gl } = this;
+    const buffer = gl.createBuffer()!;
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    return buffer;
+  }
+
+  private stands(all: Standing[]) {
+    return { buffer: this.fill(new Float32Array(all.flatMap((o) => [...o.place, o.height, o.built]))), count: all.length };
+  }
+
+  /** parts: for each number a corner carries, its place in the shader and how many floats it takes, in order. */
+  private add(program: Program, mesh: Float32Array, parts: [number, number][], stands: { buffer: WebGLBuffer; count: number }, shadow: boolean): Pass {
+    const { gl } = this;
+    const vao = gl.createVertexArray()!;
+    gl.bindVertexArray(vao);
+    const size = parts.reduce((sum, [, n]) => sum + n, 0);
+    this.fill(mesh);
+    let from = 0;
+    for (const [at, n] of parts) {
+      gl.enableVertexAttribArray(at);
+      gl.vertexAttribPointer(at, n, gl.FLOAT, false, size * 4, from * 4);
+      from += n;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, stands.buffer);
+    for (const [at, n, start] of [[2, 4, 0], [3, 1, 4]] as const) {
+      gl.enableVertexAttribArray(at);
+      gl.vertexAttribPointer(at, n, gl.FLOAT, false, 20, start * 4);
+      gl.vertexAttribDivisor(at, 1);
+    }
+    const pass = { program, vao, corners: mesh.length / size, count: stands.count, shadow };
+    this.passes.push(pass);
+    return pass;
+  }
+
   ready(): boolean {
-    const [a, b] = [this.shape.ready(), this.shadow.ready()];
-    return a && b;
+    return this.passes.map((p) => p.program.ready()).every(Boolean);
   }
 
   draw({ turn, camera }: OrbitShot, aspect: number, light: [number, number, number]) {
     const { gl } = this;
     const before = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
-    for (const [program, vao, corners] of [[this.shadow, this.flat, this.corners[1]], [this.shape, this.solid, this.corners[0]]] as const) {
+    // The picture stays as solid as it was; a shadow only darkens it, and only once.
+    gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+    gl.stencilFunc(gl.EQUAL, 0, 255);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
+    for (const { program, vao, corners, count, shadow } of this.passes) {
       program.use();
       gl.uniformMatrix3fv(program.at('uTurn'), false, turn);
       gl.uniform2f(program.at('uAt'), camera.x, camera.y);
@@ -158,12 +189,10 @@ class Skyline {
       gl.uniform1f(program.at('uFocal'), camera.focal);
       gl.uniform3fv(program.at('uLight'), light);
       gl.bindVertexArray(vao);
-      const solid = vao === this.solid;
-      gl[solid ? 'enable' : 'disable'](gl.DEPTH_TEST);
-      gl[solid ? 'disable' : 'enable'](gl.BLEND);
-      // The picture stays as solid as it was; a shadow only darkens it.
-      gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, corners, this.count);
+      gl[shadow ? 'disable' : 'enable'](gl.DEPTH_TEST);
+      gl[shadow ? 'enable' : 'disable'](gl.STENCIL_TEST);
+      gl[shadow ? 'enable' : 'disable'](gl.BLEND);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, corners, count);
     }
     gl.disable(gl.DEPTH_TEST);
     gl.bindVertexArray(before);
@@ -179,7 +208,7 @@ export class Painter {
   private draw: Program;
   private worlds = new Map<World, Baked>();
   private face: number;
-  private skyline: Skyline | null = null;
+  private skylines = new Map<World, Skyline>();
   /** Four samples a pixel, for clean edges on what stands. */
   private smooth: { target: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer; size: string } | null = null;
   private low: { program: Program; cloud: WebGLTexture | null; grain: WebGLTexture } | null = null;
@@ -290,8 +319,8 @@ export class Painter {
         })
         .then((t) => (low.cloud = t));
     }
-    if (world === 'capital') this.skyline ??= new Skyline(gl);
-    const [a, b] = [this.low.program.ready(), world !== 'capital' || this.skyline!.ready()];
+    if (Skyline.for(world) && !this.skylines.has(world)) this.skylines.set(world, new Skyline(gl, world));
+    const [a, b] = [this.low.program.ready(), this.skylines.get(world)?.ready() ?? true];
     return a && b && !!this.low.cloud;
   }
 
@@ -327,7 +356,7 @@ export class Painter {
     gl.bindFramebuffer(gl.FRAMEBUFFER, smooth.target);
     if (smooth.size !== size) {
       const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
-      for (const [buffer, format, at] of [[smooth.color, gl.RGBA8, gl.COLOR_ATTACHMENT0], [smooth.depth, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]] as const) {
+      for (const [buffer, format, at] of [[smooth.color, gl.RGBA8, gl.COLOR_ATTACHMENT0], [smooth.depth, gl.DEPTH24_STENCIL8, gl.DEPTH_STENCIL_ATTACHMENT]] as const) {
         gl.bindRenderbuffer(gl.RENDERBUFFER, buffer);
         gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, width, height);
         gl.framebufferRenderbuffer(gl.FRAMEBUFFER, at, gl.RENDERBUFFER, buffer);
@@ -375,11 +404,12 @@ export class Painter {
     gl.uniform1f(program.at('uBreath'), far.breath);
     gl.uniform1f(program.at('uGrain'), grain ? far.grain : 0);
     gl.uniform1f(program.at('uStars'), stars ? 1 : 0);
-    if (world === 'capital') {
+    const skyline = this.skylines.get(world);
+    if (skyline) {
       const target = this.smoothTarget(width, height);
-      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.clear(gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      this.skyline!.draw(shot, width / height, toRgb(look.light));
+      skyline.draw(shot, width / height, toRgb(look.light));
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, target);
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
       gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);

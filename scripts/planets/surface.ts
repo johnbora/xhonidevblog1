@@ -69,13 +69,13 @@ float warmth(vec3 d) {
   return near * (1.0 + ragged);
 }
 /** Meltwater: pools in the low ground of the thaw. */
-float pool(vec3 d, float near) {
-  return smoothstep(0.5, 0.54, fbm(d * 6.0 + 30.0) + 0.1 * near) * fall(0.7, 0.78, near) * smoothstep(0.16, 0.22, near);
+float pool(vec3 d, float near, float bank) {
+  return smoothstep(0.5 - bank, 0.54, fbm(d * 6.0 + 30.0) + 0.1 * near) * fall(0.7, 0.78 + bank, near) * smoothstep(0.16 - bank, 0.22, near);
 }
 
-/** Capital: a river that winds through the plan. */
-float river(vec3 d) {
-  return fall(0.012, 0.02, abs(fbm(d * 1.5 + 0.35 * fbm(d * 5.0) + 3.0) - 0.47));
+/** Capital: a river that winds through the plan. bank: how far the shore slopes; its colour ends at once. */
+float river(vec3 d, float bank) {
+  return fall(0.012 - 0.3 * bank, 0.02 + bank, abs(fbm(d * 1.5 + 0.35 * fbm(d * 5.0) + 3.0) - 0.47));
 }
 /** Distance to the nearest line of a grid, in planet radii. step: degrees between lines. */
 float grid(vec2 deg, float narrow, float every) {
@@ -83,21 +83,53 @@ float grid(vec2 deg, float narrow, float every) {
   return min(q.x, q.y);
 }
 
+/** Highlands: ridges that branch as antlers do. */
+float hills(vec3 d) {
+  vec3 p = d * vec3(2.3, 2.9, 2.3) + fbm(d * 2.2) * 0.9;
+  return 0.62 * ridge(p) + 0.38 * fbm(d * 3.4 + 8.0);
+}
+float loch(vec3 d, float bank) {
+  float w = fall(0.30 - 0.3 * bank, 0.315 + bank, hills(d) + 0.12 * (fbm(d * 1.7 + 5.0) - 0.45));
+  for (int i = 0; i < SITES; i++) {
+    vec3 a = sites[i].xyz;
+    vec3 east = normalize(cross(vec3(0, 1, 0), a));
+    vec2 q = vec2(dot(d - a, east), dot(d - a, cross(a, east))) - vec2(0.05, -0.1);
+    q = vec2(q.x * 0.8 + q.y * 0.6, q.y * 0.8 - q.x * 0.6);
+    float far = length(q / vec2(0.2, 0.055)) + (fbm(d * 11.0) - 0.5) * 1.1;
+    w = max(w, fall(0.95 - 3.0 * bank, 1.02 + 7.0 * bank, far) * step(0.0, dot(d, a)));
+    // Dry ground for the house.
+    w *= smoothstep(0.03, 0.036, distance(d, a));
+  }
+  return w;
+}
+vec2 degrees_(vec3 d) { return vec2(asin(d.y), atan(d.x, d.z)) * 57.29578; }
+/** Where the tartan lies: the open flanks, not the tops, the glens or the poles. */
+float cloth(vec3 d) {
+  return smoothstep(0.44, 0.5, fbm(d * 1.6 + 15.0) + 0.12 * (fbm(d * 9.0) - 0.5)) * fall(52.0, 58.0, abs(degrees_(d).x));
+}
+/** The slanting ribs of a twill. */
+float twill(vec3 d) {
+  vec2 g = degrees_(d);
+  return abs(fract((g.x + g.y) / 0.9) - 0.5) * 2.0;
+}
+
 float height(vec3 d) {
 #if WORLD == 0
   float near = warmth(d);
   float snow = fbm(d * 2.4) * 0.7 - ridge(d * 2.1 + fbm(d * 3.0)) * 0.35;
   // The thaw lies lower than the snow round it, and its water is flat.
-  float bed = 0.1 + fbm(d * 13.0) * 0.12 * (1.0 - pool(d, near));
+  float bed = 0.1 + fbm(d * 13.0) * 0.12 * (1.0 - pool(d, near, 0.1));
   return mix(bed, snow, smoothstep(0.78, 1.05, near));
 #elif WORLD == 1
-  return fbm(d * 2.0) * 0.3 - 0.05 * river(d);
+  return fbm(d * 2.0) * 0.3 - 0.022 * river(d, 0.022);
 #elif WORLD == 2
   return max(fbm(d * 1.9 + 4.0), 0.535) * 0.8;
 #elif WORLD == 3
   return fbm(d * 2.2 + fbm(d * 1.7) * 1.4) * 0.9;
 #elif WORLD == 4
-  return ridge(d * 2.7 + fbm(d * 2.6) * 1.1) * 0.4;
+  // Hills with long glens, lochs lying flat in them, and cloth that has a weave to it.
+  float w = loch(d, 0.06);
+  return mix(hills(d) * 0.5 + 0.0035 * twill(d) * cloth(d), 0.12, w);
 #elif WORLD == 5
   return floor(fbm(d * 1.8 + fbm(d * 1.3 + 2.0)) * 11.0) / 11.0 * 0.5;
 #else
@@ -106,6 +138,19 @@ float height(vec3 d) {
 }
 
 vec3 hex(int c) { return vec3((c >> 16) & 255, (c >> 8) & 255, c & 255) / 255.0; }
+/** One thread of the sett: broad green and navy, with gilt and oxblood lines. t: degrees. */
+vec3 thread(float t) {
+  float x = abs(fract(t / 15.0) - 0.5) * 2.0;
+  vec3 c = x < 0.44 ? hex(0x2f4a38) : hex(0x22324a);
+  if (x > 0.41 && x < 0.47) c = hex(0x14181c);
+  if (x < 0.045) c = hex(0xb8a470);
+  if (abs(x - 0.2) < 0.035) c = hex(0x7c2f2d);
+  if (abs(x - 0.72) < 0.022) c = hex(0xb8a470);
+  if (x > 0.95) c = hex(0xd8d2c0);
+  return c;
+}
+
+
 
 void main() {
   // Past the face on each side by a 32nd of it: the margin in the map file.
@@ -119,7 +164,7 @@ void main() {
   float h = height(d);
   vec3 g = vec3(height(d + vec3(E, 0, 0)), height(d + vec3(0, E, 0)), height(d + vec3(0, 0, E))) - h;
   g /= E;
-  const float relief =  WORLD == 5 ? 0.05 : WORLD == 4 ? 0.34 : 0.17;
+  const float relief =  WORLD == 5 ? 0.05 : WORLD == 4 ? 0.3 : 0.17;
   vec3 n = normalize(d - relief * (g - dot(g, d) * d));
 
   vec3 col = vec3(0.5);
@@ -135,7 +180,7 @@ void main() {
   // Round each fire: wet earth at the snow line, then green, then meltwater.
   float near = warmth(d);
   float thaw = fall(0.86, 1.0, near);
-  float water = pool(d, near);
+  float water = pool(d, near, 0.0);
   vec3 green = mix(hex(0x23402c), hex(0x74834c), smoothstep(0.35, 0.65, fbm(d * 26.0)));
   vec3 bare = mix(hex(0x4b382c), hex(0x7d6a50), f);
   vec3 open = mix(green, bare, smoothstep(0.62, 0.86, near + (f - 0.5) * 0.4));
@@ -173,7 +218,7 @@ void main() {
   col = mix(col, hex(0xe4e2dc), max(street * 0.7, avenue));
   float lamps = max(street * 0.45, avenue * 0.8) * step(0.4, noise(d * 110.0));
   // The river, then the squares with their long pools.
-  float water = river(d) * (1.0 - avenue);
+  float water = river(d, 0.0) * (1.0 - avenue);
   for (int i = 0; i < SITES; i++) {
     vec3 a = sites[i].xyz;
     vec3 east = normalize(cross(vec3(0, 1, 0), a));
@@ -214,12 +259,23 @@ void main() {
   col = mix(col, hex(0xffe3d2), fall(0.012, 0.035, min(q.x, q.y)) * 0.34);
   light = towns(d, 17.0, 0.5) * smoothstep(0.46, 0.56, k);
 #elif WORLD == 4
-  float b = ridge(d * 2.7 + fbm(d * 2.6) * 1.1);
-  col = mix(hex(0x1c2114), hex(0x4a4a2a), f * 1.2);
-  float gilt = smoothstep(0.52, 0.72, b);
-  col = mix(col, mix(hex(0xa8935a), hex(0xffeebc), smoothstep(0.66, 0.88, b)), gilt);
-  light = smoothstep(0.72, 0.92, b) * 0.5;
-  gloss = gilt * 0.8;
+  float top = hills(d);
+  float water = loch(d, 0.0);
+  // Heather, moss and bracken on the moor; stone and old snow on the tops.
+  vec3 moor = mix(hex(0x4a5a34), hex(0x7a6a3c), smoothstep(0.35, 0.65, fbm(d * 6.0 + 2.0)));
+  moor = mix(moor, hex(0x7d5474), smoothstep(0.5, 0.62, fbm(d * 4.2 + 21.0)) * 0.8);
+  moor *= 0.75 + 0.5 * fbm(d * 30.0);
+  col = moor;
+  vec2 at = degrees_(d);
+  vec3 warp = thread(at.y), weft = thread(at.x + 4.0);
+  vec3 woven = mix(warp, weft, smoothstep(0.35, 0.65, twill(d))) * (0.82 + 0.36 * f);
+  col = mix(col, woven * 1.15, cloth(d) * 0.92);
+  float stone = smoothstep(0.6, 0.68, top + 0.1 * (f - 0.5));
+  col = mix(col, mix(hex(0x5d5c58), hex(0x8f8d86), f), stone);
+  col = mix(col, hex(0xeef1f2), smoothstep(0.69, 0.75, top + 0.12 * (f - 0.5) + 0.16 * smoothstep(0.75, 1.0, abs(d.y))));
+  col = mix(col, mix(hex(0x14262e), hex(0x35525c), f), water);
+  light = towns(d, 15.0, 0.12) * (1.0 - water) * (1.0 - stone) * 0.8;
+  gloss = water;
 #elif WORLD == 5
   float k = floor(fbm(d * 1.8 + fbm(d * 1.3 + 2.0)) * 11.0) / 11.0;
   col = mix(hex(0x0b1030), hex(0x1c3594), smoothstep(0.26, 0.44, k));

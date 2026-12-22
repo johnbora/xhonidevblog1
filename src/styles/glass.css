@@ -232,7 +232,7 @@ html[data-gfx='min'] {
   &[data-world='capital'] { --still: url('/planets/capital.webp'); }
   &[data-world='sea'] { --still: url('/planets/sea.webp'); }
   &[data-world='dusk'] { --still: url('/planets/dusk.webp'); }
-  &[data-world='forest'] { --still: url('/planets/forest.webp'); }
+  &[data-world='highlands'] { --still: url('/planets/highlands.webp'); }
   &[data-world='trench'] { --still: url('/planets/trench.webp'); }
   &[data-world='bands'] {
     --still: url('/planets/bands.webp');

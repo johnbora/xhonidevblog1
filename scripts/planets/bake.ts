@@ -47,6 +47,9 @@ function oases(): Site[] {
 /** The great squares of the capital: one at each record of Silver Properties. */
 const squares = () => places(RECORDS.capital, FIRST_PLACE.capital).map((p): Site => [...p, 0.3]);
 
+/** A loch beside each tower house of the highlands. */
+const lochs = () => places(RECORDS.highlands, FIRST_PLACE.highlands).map((p): Site => [...p, 0.2]);
+
 async function world(name: string, n: number, blocks = 5) {
   const page = await browser.newPage();
   const files: [number, string][] = await page.evaluate(
@@ -136,7 +139,7 @@ async function world(name: string, n: number, blocks = 5) {
         }),
       );
     },
-    { vert: VERT, frag: bake(n, name === 'ice' ? oases() : name === 'capital' ? squares() : []), drawn: DRAWN, sides: name === 'bands' ? SIDES.slice(0, 2) : blocks === 1 ? [512] : SIDES, blocks },
+    { vert: VERT, frag: bake(n, name === 'ice' ? oases() : name === 'capital' ? squares() : name === 'highlands' ? lochs() : []), drawn: DRAWN, sides: name === 'bands' ? SIDES.slice(0, 2) : blocks === 1 ? [512] : SIDES, blocks },
   );
   await page.close();
   for (const [side, data] of files) {
