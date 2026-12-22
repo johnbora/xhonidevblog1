@@ -1,9 +1,14 @@
+import type { Vec3 } from '../../src/lib/planets/turn.ts';
+
+/** A place the surface is shaped round, and how far that reaches, in planet radii. */
+export type Site = [...Vec3, number];
+
 /**
  * How each world's surface is worked out: noise, craters, cracks, towns. Run
  * once by bake.ts, on this side; visitors get the finished maps. It is far too
  * long for a visitor's machine to build: Direct3D took a minute on an RTX 3090.
  */
-export const bake = (world: number) => `#version 300 es
+export const bake = (world: number, sites: Site[] = []) => `#version 300 es
 #define WORLD ${world}
 precision highp float;
 precision highp int;
@@ -67,11 +72,28 @@ float towns(vec3 d, float s, float where) {
   return min(v, 1.0);
 }
 
-const vec3 FIRE = vec3(0.44, 0.16, 0.884);
+#define SITES ${Math.max(sites.length, 1)}
+const vec4 sites[SITES] = vec4[SITES](${(sites.length ? sites : [[0, 1, 0, 0.1]]).map((p) => `vec4(${p.map((v) => v!.toFixed(5)).join(', ')})`).join(', ')});
+
+/** Ice world: how far a place is from the nearest fire, in reaches of its warmth. */
+float warmth(vec3 d) {
+  float near = 9.0;
+  float ragged = (fbm(d * 7.0 + 2.0) - 0.5) * 0.9 + (fbm(d * 19.0) - 0.5) * 0.35;
+  for (int i = 0; i < SITES; i++) near = min(near, distance(d, sites[i].xyz) / sites[i].w);
+  return near * (1.0 + ragged);
+}
+/** Meltwater: pools in the low ground of the thaw. */
+float pool(vec3 d, float near) {
+  return smoothstep(0.5, 0.54, fbm(d * 6.0 + 30.0) + 0.1 * near) * fall(0.7, 0.78, near) * smoothstep(0.16, 0.22, near);
+}
 
 float height(vec3 d) {
 #if WORLD == 0
-  return fbm(d * 2.4) * 0.7 - ridge(d * 2.1 + fbm(d * 3.0)) * 0.35;
+  float near = warmth(d);
+  float snow = fbm(d * 2.4) * 0.7 - ridge(d * 2.1 + fbm(d * 3.0)) * 0.35;
+  // The thaw lies lower than the snow round it, and its water is flat.
+  float bed = 0.1 + fbm(d * 13.0) * 0.12 * (1.0 - pool(d, near));
+  return mix(bed, snow, smoothstep(0.78, 1.05, near));
 #elif WORLD == 1
   return fbm(d * 3.0) * 0.45 + craters(d, 2.6) * 0.8 + craters(d + 3.1, 5.5) * 0.45 + craters(d + 9.2, 11.0) * 0.24;
 #elif WORLD == 2
@@ -113,10 +135,22 @@ void main() {
   col = mix(hex(0x9fb6d2), hex(0xf1fbfb), smoothstep(0.3, 0.62, fbm(d * 2.4)));
   col = mix(col, hex(0x4a6f9e), crack * 0.75);
   col = mix(col, vec3(1.0), smoothstep(0.62, 0.9, abs(d.y) + f * 0.22) * 0.7);
-  float a = distance(d, normalize(FIRE));
-  col = mix(col, hex(0x5b3a2c), fall(0.05, 0.17, a + (f - 0.5) * 0.12));
-  light = exp(-a * a / 0.0016) + 0.42 * exp(-a * a / 0.02);
   gloss = 0.35 * (1.0 - crack);
+  // Round each fire: wet earth at the snow line, then green, then meltwater.
+  float near = warmth(d);
+  float thaw = fall(0.86, 1.0, near);
+  float water = pool(d, near);
+  vec3 green = mix(hex(0x23402c), hex(0x74834c), smoothstep(0.35, 0.65, fbm(d * 26.0)));
+  vec3 bare = mix(hex(0x4b382c), hex(0x7d6a50), f);
+  vec3 open = mix(green, bare, smoothstep(0.62, 0.86, near + (f - 0.5) * 0.4));
+  open = mix(open, mix(hex(0x1e8f96), hex(0x7fe0d6), smoothstep(0.35, 0.75, near)), water);
+  open = mix(open, hex(0x2b1a14), fall(0.08, 0.2, near));
+  col = mix(col, open, thaw);
+  gloss = mix(gloss, water, thaw);
+  for (int i = 0; i < SITES; i++) {
+    float a = distance(d, sites[i].xyz) / sites[i].w;
+    light = max(light, exp(-a * a / 0.0045) + 0.3 * exp(-a * a / 0.09));
+  }
 #elif WORLD == 1
   col = mix(hex(0x5c6370), hex(0xc3c9d4), smoothstep(0.28, 0.7, fbm(d * 2.1 + 6.0)));
   col *= 0.86 + 0.28 * f;

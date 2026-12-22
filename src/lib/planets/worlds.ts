@@ -13,7 +13,7 @@ export interface WorldLook {
 }
 
 export const LOOKS: Record<World, WorldLook> = {
-  // McLean's Hearth: a frozen planet with one fire on it.
+  // McLean's Hearth: a frozen planet, thawed round a fire for each part of the work. Heat is what the company brings.
   ice: { air: '#cfe6ff', light: '#ff7a3d' },
   // Silver Properties: a silver moon of lots, crossed by one lit road.
   moon: { air: '#aeb6c6', light: '#ffe2a6' },
@@ -68,7 +68,10 @@ export const COMPANY_TINT: Record<string, string> = {
   'agency-interregnum': '#5773e0',
 };
 
-/** Where the first record stands on each world. On the ice world it is the fire (FIRE in shaders.ts). */
+/** The ice world has a fire and an oasis at each record of McLean's Hearth, so its map is made for this many. */
+export const MCLEANS_RECORDS = 4;
+
+/** Where the first record stands on each world. On the ice world it is the largest fire. */
 export const FIRST_PLACE: Record<World, [number, number, number]> = {
   ice: [0.44, 0.16, 0.884],
   moon: [0, 0.2, 0.98],
