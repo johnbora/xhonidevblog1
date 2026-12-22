@@ -4,10 +4,12 @@
  * files, working tools, roadmap, ways to work together. Shown at /method/.
  */
 import { CASE_FILES, CHAPTERS, DOORS, HARD_PART, METHOD_CASES, METHOD_STEPS, ROADMAP, ROADMAP_COLUMNS, TOOLS } from '@/data/story';
+import GlassSheet from '@/components/glass/GlassSheet.astro';
 import { getCompanies } from '@/lib/companies';
 import { getProjects } from '@/lib/projects';
 
 const [companies, projects] = await Promise.all([getCompanies(), getProjects()]);
+const companyId = new Map(companies.map((c) => [c.data.name, c.id]));
 const figures = [
   { value: String(companies.length), label: 'companies owned, run or led' },
   { value: String(projects.length), label: 'systems built for them' },
@@ -88,7 +90,7 @@ const figures = [
       <h2>Four case files</h2>
       <p class="st-lead">The same questions asked of each system, so they can be compared.</p>
       {CASE_FILES.map((c) => (
-        <article class="case">
+        <GlassSheet as="article" class="case" company={companyId.get(c.company)}>
           <header>
             <p class="case-id">{c.title}, {c.company}</p>
             <h3>{c.headline}</h3>
@@ -102,7 +104,7 @@ const figures = [
             {c.toMeasure && <div><dt>Next to measure</dt><dd>{c.toMeasure}</dd></div>}
             <div><dt>Also fits</dt><dd>{c.transfer}</dd></div>
           </dl>
-        </article>
+        </GlassSheet>
       ))}
       <p class="st-more"><a href="/portfolio/">All {projects.length} systems</a></p>
     </section>
@@ -436,44 +438,42 @@ const figures = [
 
   /* CASE FILES */
   .case {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 24px clamp(24px, 4vw, 56px);
-    padding-block: 36px;
-    border-top: 1px solid var(--border);
+    margin-bottom: 40px;
   }
 
-  .case:first-of-type {
-    margin-top: 36px;
+  .case header {
+    padding-right: calc(var(--planet) * 0.86);
+    min-height: 92px;
   }
 
   .case-id {
-    font-size: 13.5px;
+    font-size: 14px;
     color: var(--ink-secondary);
   }
 
   .case h3 {
-    margin: 8px 0 14px;
-    font-size: clamp(20px, 2.1vw, 26px);
+    max-width: 24ch;
+    margin: 8px 0 10px;
+    font-size: clamp(21px, 2.3vw, 28px);
     line-height: 1.2;
   }
 
   .case dl {
     display: grid;
-    gap: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px clamp(24px, 4vw, 56px);
+    margin-top: 28px;
   }
 
   .case dl > div {
-    display: grid;
-    grid-template-columns: 124px minmax(0, 1fr);
-    gap: 16px;
-    font-size: 15px;
+    font-size: 15.5px;
+    line-height: 1.55;
   }
 
   .case dt {
-    font-size: 13px;
-    line-height: 1.75;
-    color: var(--ink-secondary);
+    margin-bottom: 2px;
+    font-size: 14px;
+    color: var(--muted);
   }
 
   .case-result dt,
@@ -482,8 +482,7 @@ const figures = [
   }
 
   .st-more {
-    padding-top: 24px;
-    border-top: 1px solid var(--border);
+    margin-top: 28px;
   }
 
   /* TOOLS */
@@ -573,7 +572,7 @@ const figures = [
 
     .m-row,
     .r-row,
-    .case,
+    .case dl,
     .doors {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -599,10 +598,6 @@ const figures = [
       color: var(--accent);
     }
 
-    .case dl > div {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {

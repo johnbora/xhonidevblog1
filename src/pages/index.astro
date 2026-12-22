@@ -14,7 +14,7 @@ import { getCompanies } from '@/lib/companies';
 import { getProjects } from '@/lib/projects';
 import { getNotes } from '@/lib/notes';
 import { getJournalEntries } from '@/lib/journal';
-import { COMPANY_WORLD } from '@/lib/planets/worlds';
+import { COMPANY_TINT, COMPANY_WORLD } from '@/lib/planets/worlds';
 
 const [companies, projects, notes, rawJournal] = await Promise.all([
   getCompanies(),
@@ -36,16 +36,6 @@ const jsonLd = buildHomeJsonLd({
   knowsAbout: HOME_KNOWS_ABOUT,
   organizations: companies.map((c) => ({ name: c.data.name, url: c.data.liveUrl })),
 });
-
-/** Folder colour for each company. The two without a brand colour use warm ember and plain silver. */
-const COMPANY_TINT: Record<string, string> = {
-  'mcleans-hearth': '#d9743f',
-  'silver-properties-group': '#8b93a3',
-  reduced: '#75ccbc',
-  'rosecloud-design': '#eb6747',
-  antlerthorne: '#b09d68',
-  'agency-interregnum': '#5773e0',
-};
 
 const COMPANY_MARK: Record<string, string> = {
   reduced: '/brands/reduced/shell-r-pearl.svg',

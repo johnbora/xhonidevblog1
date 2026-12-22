@@ -30,8 +30,12 @@ _Avoid_: Portfolio grid, showcase
 One **System**, **Company** or track on the home screen: a glass folder with a turning **Planet** inside and a frosted pocket that carries its one-line summary. Facts from the record stand under the name. The whole folder opens the record.
 _Avoid_: Card, tile
 
+**Sheet**:
+A pane of glass for long reading: a **Company** record, a case file or an **Essay**. A company's sheet takes its colour and has its **Planet** behind the top edge.
+_Avoid_: Panel, card
+
 **Planet**:
-The ball that turns inside a **Folder**. One world stands for one **Company** and is shared by all its **Systems**, seen from different sides. Tracks share one banded planet in the track's own colour.
+The ball that turns inside a **Folder** or behind a **Sheet**. One world stands for one **Company** and is shared by all its **Systems**, seen from different sides. Tracks share one banded planet in the track's own colour.
 _Avoid_: Orb, globe
 
 **Endpoint**:
