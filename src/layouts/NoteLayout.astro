@@ -1,6 +1,7 @@
 ---
 import type { MarkdownHeading } from 'astro';
 import type { CollectionEntry } from 'astro:content';
+import GlassSheet from '@/components/glass/GlassSheet.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import NoteHeader from '@/components/NoteHeader.astro';
 import NoteNav from '@/components/NoteNav.astro';
@@ -35,9 +36,11 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
         specimenId={frontmatter.specimenId}
       />
 
-      <article class="prose">
-        <slot />
-      </article>
+      <GlassSheet as="article" class="note-sheet">
+        <div class="prose">
+          <slot />
+        </div>
+      </GlassSheet>
 
       <NoteNav {prev} {next} />
     </div>
@@ -63,6 +66,14 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
     grid-template-columns: minmax(0, 1fr) 210px;
     gap: 32px;
     align-items: start;
+  }
+
+  .note-sheet {
+    max-width: 860px;
+  }
+
+  .note-sheet :global(.prose > :first-child) {
+    margin-top: 0;
   }
 
   .article-toc {

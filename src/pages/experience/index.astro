@@ -1,5 +1,6 @@
 ---
 import { render } from 'astro:content';
+import GlassSheet from '@/components/glass/GlassSheet.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { SPECIMENS } from '@/consts';
 import { getCompanies } from '@/lib/companies';
@@ -15,6 +16,14 @@ const rendered = await Promise.all(
     return { entry: c, Content };
   }),
 );
+
+const MARK: Record<string, string> = {
+  reduced: '/brands/reduced/shell-r-pearl.svg',
+  'rosecloud-design': '/brands/rosecloud/rcd-crest-bone.png',
+  antlerthorne: '/brands/antlerthorne/monogram-gilt.png',
+};
+const stageWord = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
+const bare = (url: string) => url.replace(/^https?:\/\//, '').replace(/\/$/, '');
 ---
 
 <BaseLayout
@@ -26,138 +35,79 @@ const rendered = await Promise.all(
   }}
 >
   <header class="head-bar">
-    <div>
-      <h1>Where I've Been ({companies.length} Companies)</h1>
-      <p class="sub">
-        Owner, operator, broker, and principal across physical field businesses, real estate, studios, and commerce.
-      </p>
-    </div>
+    <h1>Where I've Been</h1>
+    <p class="sub">
+      Owner, operator, broker, and principal across physical field businesses, real estate, studios, and commerce.
+    </p>
+    <nav class="jump" aria-label="Companies">
+      {companies.map((c) => <a class="btn" href={`#${c.id}`}>{c.data.name}</a>)}
+    </nav>
   </header>
 
-  <!-- JUMP INDEX BAR -->
-  <nav class="jump-bar mono" aria-label="Companies index">
-    {companies.map((c) => (
-      <a href={`#${c.id}`} class={`jb-${c.id}`}>
-        <span class="j-code">{c.data.code}</span>
-        <span class={`j-name brand-name-${c.id}`}>{c.data.name}</span>
-        <span class="j-stage">{c.data.stage}</span>
-      </a>
-    ))}
-  </nav>
-
-  <!-- STRUCTURED OPERATING SHEETS -->
-  <div class="sheets">
+  <div class="records">
     {rendered.map(({ entry: c, Content }) => {
-      const linkedSystems = c.data.systems.map((id) => projectMap.get(id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
-      const linkedSpecs = c.data.specimens.map((id) => specimenMap.get(id as (typeof SPECIMENS)[number]['id'])).filter((x): x is NonNullable<typeof x> => Boolean(x));
-      const stageClass = c.data.stage === 'OPERATING' ? 'tag-ok' : c.data.stage === 'ROLLOUT' ? 'tag-amber' : 'tag';
-      const showDomainText = Boolean(c.data.plannedDomain);
-      const showDifferentLive = Boolean(c.data.liveUrl && (!c.data.plannedDomain || !c.data.liveUrl.includes(c.data.plannedDomain)));
-      const brandTone =
-        c.id === 'reduced'
-          ? 'sheet-reduced'
-          : c.id === 'rosecloud-design'
-            ? 'sheet-rosecloud'
-            : c.id === 'antlerthorne'
-              ? 'sheet-antlerthorne'
-              : '';
+      const { name, role, industry, stage, summary, plannedDomain, liveUrl, secondaryUrl, secondaryLabel } = c.data;
+      const systems = c.data.systems.map((id) => projectMap.get(id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
+      const tools = c.data.specimens.map((id) => specimenMap.get(id as (typeof SPECIMENS)[number]['id'])).filter((x): x is NonNullable<typeof x> => Boolean(x));
+      // A planned domain that is not live yet stays plain text beside the preview.
+      const domainIsLive = Boolean(plannedDomain && liveUrl?.includes(plannedDomain));
 
       return (
-        <section class:list={['sheet', brandTone]} id={c.id}>
-          {c.id === 'reduced' && <div class="sheet-nacre-stripe" aria-hidden="true"></div>}
-          <div class="sheet-bar mono">
-            <div class="sb-left">
-              {c.id === 'reduced' && (
-                <img src="/brands/reduced/shell-r-pearl.svg" alt="" class="sb-mark sb-mark-red" width="22" height="22" />
-              )}
-              {c.id === 'rosecloud-design' && (
-                <img src="/brands/rosecloud/rcd-crest-bone.png" alt="" class="sb-mark sb-mark-rcd" />
-              )}
-              {c.id === 'antlerthorne' && (
-                <img src="/brands/antlerthorne/monogram-gilt.png" alt="" class="sb-mark sb-mark-ath" />
-              )}
-              <span class="tag sb-code">{c.data.code}</span>
-              {c.id === 'antlerthorne' ? (
-                <h2 class={`brand-name-${c.id} sb-wordmark-head`}>
-                  <img src="/brands/antlerthorne/wordmark-gilt.png" alt="Antlerthorne" class="sb-wordmark-ath" />
-                  <span class="visually-hidden">{c.data.name}</span>
-                </h2>
-              ) : (
-                <h2 class={`brand-name-${c.id}`}>{c.data.name}</h2>
-              )}
-            </div>
-            <span class={`tag sb-stage ${stageClass}`}>{c.data.stage}</span>
-          </div>
-
-          <dl class="sheet-meta mono">
+        <GlassSheet as="section" company={c.id} id={c.id} class="record">
+          <header class="rec-head">
+            {MARK[c.id] && <img class="rec-mark" src={MARK[c.id]} alt="" />}
             <div>
-              <dt>ROLE</dt>
-              <dd>{c.data.role}</dd>
+              <h2 class={`brand-name-${c.id}`}>{name}</h2>
+              <p>{role}</p>
             </div>
-            <div>
-              <dt>INDUSTRY</dt>
-              <dd>{c.data.industry}</dd>
-            </div>
-            {(showDomainText || c.data.liveUrl) && (
-              <div class="wide">
-                <dt>WEB</dt>
-                <dd class="web-links">
-                  {showDomainText && <span class="planned-domain">{c.data.plannedDomain}</span>}
-                  {c.data.liveUrl && (
-                    <a
-                      href={c.data.liveUrl}
-                      data-preview-url={c.data.liveUrl}
-                      data-preview-title={c.data.name}
-                    >
-                      {showDifferentLive ? `PREVIEW (${c.data.liveUrl.replace(/^https?:\/\//, '')}) ↗` : 'OPEN SITE ↗'}
-                    </a>
-                  )}
-                  {c.data.secondaryUrl && (
-                    <a
-                      href={c.data.secondaryUrl}
-                      data-preview-url={c.data.secondaryUrl}
-                      data-preview-title={`${c.data.name} · ${c.data.secondaryLabel ?? 'Endpoint'}`}
-                    >
-                      {c.data.secondaryLabel ?? 'SECONDARY'} ↗
-                    </a>
-                  )}
-                </dd>
-              </div>
-            )}
-          </dl>
+          </header>
 
-          <div class="sheet-body">
-            <p class="lead">{c.data.summary}</p>
-            <div class="prose sheet-prose">
-              <Content />
+          <div class="rec-grid">
+            <div class="rec-read">
+              <p class="rec-lead">{summary}</p>
+              <div class="prose rec-prose">
+                <Content />
+              </div>
             </div>
 
-            {(linkedSystems.length > 0 || linkedSpecs.length > 0) && (
-              <div class="sheet-links mono">
-                {linkedSpecs.length > 0 && (
-                  <div class="link-row">
-                    <span class="lr-lbl">SPECIMENS</span>
-                    <div class="lr-items">
-                      {linkedSpecs.map((s) => (
-                        <a class="btn" href={`/?spec=${s.id}`}>[{s.code}] {s.docNo} &rarr;</a>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {linkedSystems.length > 0 && (
-                  <div class="link-row">
-                    <span class="lr-lbl">SYSTEMS</span>
-                    <div class="lr-items">
-                      {linkedSystems.map((p) => (
-                        <a class="btn" href={`/portfolio/${p.id}/`}>{p.data.docCode ?? 'SYS'} · {p.data.title}</a>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
+            <dl class="rec-facts">
+              <div><dt>Industry</dt><dd>{industry}</dd></div>
+              <div><dt>Stage</dt><dd>{stageWord(stage)}</dd></div>
+              {(plannedDomain || liveUrl) && (
+                <div>
+                  <dt>Web</dt>
+                  {plannedDomain && !domainIsLive && <dd>{plannedDomain}</dd>}
+                  {liveUrl && (
+                    <dd>
+                      <a href={liveUrl} data-preview-url={liveUrl} data-preview-title={name}>
+                        {domainIsLive || !plannedDomain ? bare(liveUrl) : 'Preview'}
+                      </a>
+                    </dd>
+                  )}
+                  {secondaryUrl && (
+                    <dd>
+                      <a href={secondaryUrl} data-preview-url={secondaryUrl} data-preview-title={`${name} · ${secondaryLabel ?? 'Second site'}`}>
+                        {secondaryLabel ?? 'Second site'}
+                      </a>
+                    </dd>
+                  )}
+                </div>
+              )}
+              {systems.length > 0 && (
+                <div>
+                  <dt>Systems</dt>
+                  {systems.map((p) => <dd><a href={`/portfolio/${p.id}/`}>{p.data.title}</a></dd>)}
+                </div>
+              )}
+              {tools.length > 0 && (
+                <div>
+                  <dt>Tools to try</dt>
+                  {tools.map((s) => <dd><a href={`/?spec=${s.id}`}>{s.label}</a></dd>)}
+                </div>
+              )}
+            </dl>
           </div>
-        </section>
+        </GlassSheet>
       );
     })}
   </div>
@@ -165,9 +115,8 @@ const rendered = await Promise.all(
 
 <style>
   .head-bar {
-    padding-bottom: 14px;
-    margin-bottom: 16px;
-    border-bottom: 1px solid var(--border-strong);
+    max-width: 1120px;
+    margin-inline: auto;
   }
 
   h1 {
@@ -181,393 +130,123 @@ const rendered = await Promise.all(
     color: var(--ink-secondary);
   }
 
-  .jump-bar {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--bg-elevated);
-    backdrop-filter: blur(12px);
-    box-shadow: var(--rim-top);
-    overflow: hidden;
-    margin-bottom: 22px;
-  }
-
-  .jump-bar a {
-    display: grid;
-    grid-template-columns: 38px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 12px;
-    border-right: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
-    text-decoration: none;
-    font-size: 11px;
-    transition: background-color 0.24s var(--snap), box-shadow 0.24s var(--snap);
-  }
-
-  .jump-bar a:hover {
-    background: var(--surface);
-  }
-
-  .j-code {
-    color: var(--accent);
-    font-weight: 600;
-  }
-
-  .j-name {
-    color: var(--ink);
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .j-stage {
-    color: var(--muted);
-    font-size: 9.5px;
-    letter-spacing: 0.08em;
-  }
-
-  .sheets {
-    display: grid;
-    gap: 20px;
-  }
-
-  .sheet {
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--bg-elevated);
-    backdrop-filter: blur(12px);
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.28), var(--rim-top);
-    overflow: hidden;
-    scroll-margin-top: calc(var(--rail-h) + 16px);
-    transition: border-color 0.3s var(--snap), box-shadow 0.36s var(--snap);
-  }
-
-  .sheet:hover {
-    border-color: rgba(95, 211, 243, 0.28);
-    box-shadow: 0 20px 56px rgba(0, 0, 0, 0.36), 0 0 32px rgba(95, 211, 243, 0.06);
-  }
-
-  .sheet-bar {
+  .jump {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 9px 12px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border-strong);
+    gap: 4px 24px;
+    margin-top: 18px;
   }
 
-  .sb-left {
+  .records {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+    max-width: 1120px;
+    margin: 16px auto 0;
+  }
+
+  .record {
+    scroll-margin-top: calc(var(--rail-h) + 130px);
+  }
+
+  .rec-head {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 16px;
+    min-height: 72px;
+    padding-right: calc(var(--planet) * 0.86);
   }
 
-  .sheet-bar h2 {
+  .rec-head h2 {
+    font-size: clamp(21px, 2.3vw, 28px);
+    line-height: 1.2;
+  }
+
+  .rec-head p {
+    margin-top: 3px;
     font-size: 15px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    color: var(--ink-secondary);
   }
 
-  .sb-code {
-    color: var(--accent);
-  }
-
-  .sb-mark {
-    display: block;
-    flex-shrink: 0;
-  }
-
-  .sb-mark-red {
-    width: 22px;
-    height: 22px;
-  }
-
-  .sb-mark-rcd {
-    height: 26px;
-    width: auto;
+  .rec-mark {
+    width: 44px;
+    height: 44px;
+    flex: none;
     object-fit: contain;
   }
 
-  .sb-mark-ath {
-    height: 22px;
-    width: auto;
-    object-fit: contain;
-  }
-
-  .sb-wordmark-head {
-    display: inline-flex;
-    align-items: center;
-  }
-
-  .sb-wordmark-ath {
-    height: 17px;
-    width: auto;
-    display: block;
-    object-fit: contain;
-  }
-
-  /* JUMP BAR BRAND ACCENTS */
-  .jump-bar a.jb-reduced:hover {
-    background: var(--red-abyss);
-    box-shadow: inset 0 -2px 0 var(--red-seaglass);
-  }
-
-  .jump-bar a.jb-reduced .j-code { color: var(--red-seaglass); }
-  .jump-bar a.jb-reduced .j-name { font-size: 10.5px; }
-
-  .jump-bar a.jb-rosecloud-design:hover {
-    background: var(--rcd-charcoal);
-    box-shadow: inset 0 -2px 0 var(--rcd-vermilion);
-  }
-
-  .jump-bar a.jb-rosecloud-design .j-code { color: var(--rcd-vermilion); }
-  .jump-bar a.jb-rosecloud-design .j-name { font-size: 12.5px; }
-
-  .jump-bar a.jb-antlerthorne:hover {
-    background: var(--ath-nightfall);
-    box-shadow: inset 0 -2px 0 var(--ath-gilt);
-  }
-
-  .jump-bar a.jb-antlerthorne .j-code { color: var(--ath-gilt); }
-  .jump-bar a.jb-antlerthorne .j-name { font-size: 11px; letter-spacing: 0.05em; }
-
-  /* AUTHENTIC BRAND SHEET: REDUCED (FLAT V3) */
-  .sheet-reduced {
-    border-color: var(--red-line);
-    background: #0c1822;
-  }
-
-  .sheet-nacre-stripe {
-    height: 3px;
-    width: 100%;
-    background: var(--red-nacre-stripe);
-  }
-
-  .sheet-reduced .sheet-bar {
-    background: var(--red-abyss);
-    border-bottom-color: var(--red-line);
-    padding-block: 12px;
-  }
-
-  .sheet-reduced .sheet-bar h2 {
-    font-family: var(--red-font-display);
-    font-size: 16px;
-    letter-spacing: 0.02em;
-    text-transform: none;
-    color: var(--red-pearl);
-  }
-
-  .sheet-reduced .sb-code,
-  .sheet-reduced .sb-stage {
-    color: var(--red-seaglass);
-  }
-
-  .sheet-reduced .web-links a {
-    color: var(--red-seaglass);
-  }
-
-  /* AUTHENTIC BRAND SHEET: ROSECLOUD DESIGN */
-  .sheet-rosecloud {
-    border-color: var(--rcd-rule);
-    background: var(--rcd-charcoal);
-  }
-
-  .sheet-rosecloud .sheet-bar {
-    background:
-      linear-gradient(to right, rgba(234, 103, 71, 0.06) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(234, 103, 71, 0.06) 1px, transparent 1px),
-      var(--rcd-surface);
-    background-size: 28px 28px;
-    border-bottom-color: var(--rcd-vermilion);
-    padding-block: 12px;
-  }
-
-  .sheet-rosecloud .sheet-bar h2 {
-    font-family: var(--rcd-font-display);
-    font-size: 20px;
-    font-weight: 400;
-    letter-spacing: -0.015em;
-    text-transform: none;
-    color: var(--rcd-bone);
-  }
-
-  .sheet-rosecloud .sb-code,
-  .sheet-rosecloud .sb-stage {
-    color: var(--rcd-vermilion);
-  }
-
-  .sheet-rosecloud .web-links a {
-    color: var(--rcd-vermilion);
-    font-family: var(--rcd-font-display);
-    font-style: italic;
-    letter-spacing: 0.01em;
-  }
-
-  /* AUTHENTIC BRAND SHEET: ANTLERTHORNE */
-  .sheet-antlerthorne {
-    border-color: rgba(198, 180, 129, 0.48);
-    background: #1d2525;
-  }
-
-  .sheet-antlerthorne .sheet-bar {
-    background: var(--ath-nightfall);
-    border-bottom: 1px solid rgba(198, 180, 129, 0.45);
-    box-shadow: inset 0 -1px 0 rgba(198, 180, 129, 0.14);
-    padding-block: 12px;
-  }
-
-  .sheet-antlerthorne .sheet-bar h2 {
-    font-family: var(--ath-font-display);
-    font-size: 19px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--ath-bone);
-  }
-
-  .sheet-antlerthorne .sb-code,
-  .sheet-antlerthorne .sb-stage {
-    font-family: var(--ath-font-sc);
-    color: var(--ath-gilt);
-  }
-
-  .sheet-antlerthorne .sheet-meta dt {
-    font-family: var(--ath-font-sc);
-    letter-spacing: 0.1em;
-    color: var(--ath-gilt);
-  }
-
-  .sheet-antlerthorne .web-links a {
-    color: var(--ath-gilt);
-  }
-
-  .sheet-meta {
+  .rec-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    border-bottom: 1px solid var(--border);
-    background: var(--bg);
-    font-size: 11.5px;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+    gap: 28px clamp(28px, 5vw, 72px);
+    margin-top: 26px;
   }
 
-  .sheet-meta > div {
-    display: grid;
-    grid-template-columns: 78px minmax(0, 1fr);
-    gap: 8px;
-    padding: 7px 12px;
-    border-right: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
+  .rec-lead {
+    max-width: 62ch;
+    font-size: 18px;
+    line-height: 1.55;
+    text-wrap: pretty;
   }
 
-  .sheet-meta > div.wide {
-    grid-column: 1 / -1;
-    border-right: 0;
+  .rec-prose {
+    max-width: 66ch;
   }
 
-  .sheet-meta dt {
-    color: var(--muted);
-  }
-
-  .sheet-meta dd {
+  .rec-prose :global(h2) {
+    margin-top: 1.5em;
+    padding: 0;
+    border: 0;
+    font-size: 15px;
     color: var(--ink);
   }
 
-  .web-links {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
+  .rec-prose :global(ul) {
+    margin-block: 0.5em 0;
+    font-size: 15.5px;
+    line-height: 1.62;
   }
 
-  .planned-domain {
-    color: var(--ink);
-    font-weight: 600;
-  }
-
-  .web-links a {
-    color: var(--accent);
-    text-decoration: none;
-    font-weight: 600;
-  }
-
-  .web-links a:hover {
-    text-decoration: underline;
-  }
-
-  .sheet-body {
-    padding: 14px 16px 16px;
-  }
-
-  .lead {
-    max-width: 74ch;
-    font-size: 14.5px;
-    color: var(--ink);
-    margin-bottom: 12px;
-  }
-
-  .sheet-prose :global(h2) {
-    margin-top: 1em;
-    font-size: 12px;
-    color: var(--muted);
-    border-bottom-color: var(--border);
-  }
-
-  .sheet-prose :global(ul) {
-    margin-block: 0.6em;
-    font-size: 13.5px;
-  }
-
-  .sheet-links {
-    margin-top: 16px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
+  .rec-facts {
     display: grid;
-    gap: 10px;
-    font-size: 11px;
+    align-content: start;
+    gap: 16px;
+    font-size: 15px;
+    line-height: 1.5;
   }
 
-  .link-row {
-    display: grid;
-    grid-template-columns: 78px minmax(0, 1fr);
-    align-items: center;
-    gap: 10px;
-  }
-
-  .lr-lbl {
+  .rec-facts dt {
+    font-size: 14px;
     color: var(--muted);
-    letter-spacing: 0.08em;
   }
 
-  .lr-items {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+  .rec-facts dd + dd {
+    margin-top: 2px;
   }
 
   @media (width <= 860px) {
-    .jump-bar {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .rec-grid {
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .sheet-meta {
-      grid-template-columns: 1fr;
-    }
-
-    .sheet-meta > div {
-      border-right: 0;
-    }
-
-    .link-row {
-      grid-template-columns: 1fr;
-      gap: 6px;
+    .rec-facts {
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      padding-top: 20px;
+      border-top: 1px solid rgb(255 255 255 / 0.12);
     }
   }
 
+  /* The mark stands beside the planet, the name below both. */
   @media (width <= 520px) {
-    .jump-bar {
-      grid-template-columns: 1fr;
+    .rec-head {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+      padding-right: 0;
+    }
+
+    .rec-head > div:only-child {
+      padding-right: calc(var(--planet) * 0.8);
     }
   }
 </style>

@@ -2,7 +2,8 @@
  * The glass kit: one surface, and the parts made from it.
  *
  *   .glass          a frosted pane with a lit top edge
- *   .gf             a folder with papers in a glass pocket (GlassFolder.astro)
+ *   .gf             a folder with a planet in a glass pocket (GlassFolder.astro)
+ *   .gs             a sheet for long reading, a planet behind it (GlassSheet.astro)
  *   .g-field        text input, select or textarea
  *   .g-btn          boxed button for forms (.is-solid for the one main action)
  *   .g-tabs         a row of words with an underline that slides
@@ -222,10 +223,51 @@ html[data-gfx='min'] {
 }
 
 /* Until the first frame, or without WebGL: a plain lit ball. */
-.gf:not(.is-turning) .gf-planet {
+:is(.gf, .gs):not(.is-turning) .gf-planet {
   background: radial-gradient(circle at 30% 24%, color-mix(in oklab, var(--tint) 65%, #fff), var(--tint) 32%, color-mix(in oklab, var(--tint) 14%, #0b0c0e) 88%) center / 72% 72% no-repeat;
   -webkit-mask: radial-gradient(circle closest-side, #000 70%, transparent 72%);
   mask: radial-gradient(circle closest-side, #000 70%, transparent 72%);
+}
+
+/* ----------------------------------------------------------------- Sheet --- */
+
+/* Long reading on glass. The pane is apart from its words, as in the folder.
+   Nothing moves behind the text but the planet, whose frosted half is drawn
+   by folder-planets.ts, so a sheet needs no live blur. */
+.gs {
+  --tint: #7f93a8;
+  position: relative;
+  isolation: isolate;
+  padding: clamp(22px, 3vw, 40px);
+}
+
+.gs::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(rgb(12 13 16 / 0.08), rgb(12 13 16 / 0.5) 220px),
+    linear-gradient(115deg, color-mix(in oklab, var(--tint) 26%, transparent), color-mix(in oklab, var(--tint) 11%, transparent) 60%);
+  box-shadow: var(--glass-edge), var(--glass-drop);
+}
+
+/* The planet's middle sits on the top edge. It rises by the same share of its
+   radius as in a folder, so the drawn frost line stays on the edge. */
+.gs.has-planet {
+  --planet: clamp(168px, 19vw, 244px);
+  margin-top: calc(var(--planet) * 0.42);
+}
+
+.gs > .gf-planet {
+  z-index: -2;
+  left: auto;
+  right: clamp(4px, 2.4vw, 32px);
+  top: calc(var(--planet) / -2);
+  width: var(--planet);
+  height: var(--planet);
+  transform: translateY(calc(-18.8% * var(--open, 0)));
 }
 
 .gf-caption {

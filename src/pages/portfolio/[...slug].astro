@@ -1,5 +1,6 @@
 ---
 import { render } from 'astro:content';
+import GlassSheet from '@/components/glass/GlassSheet.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { PROJECT_PILLARS } from '@/consts';
 import { getCompanies } from '@/lib/companies';
@@ -16,53 +17,43 @@ export async function getStaticPaths() {
 
 const { project, parentCompany } = Astro.props;
 const { Content, headings } = await render(project);
-const { title, docCode, subtitle, description, pillar, year, impact, stack, url, repo, specimenId, visibility, image, imageAlt } = project.data;
+const { title, subtitle, description, pillar, year, impact, stack, url, repo, specimenId, visibility, image, imageAlt } = project.data;
 const pillarObj = PROJECT_PILLARS.find((p) => p.id === pillar);
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const ogImage = /[^\x00-\x7F]/.test(title) ? '/og/portfolio.png' : `/og/work-${project.id}.png`;
 ---
 
 <BaseLayout title={title} headProps={{ title, description, image: ogImage }}>
-  <div class="dossier-grid">
-    <div class="dossier-main">
-      <header class="dossier-head">
-        <div class="head-tags mono">
-          {docCode && <span class="tag tag-amber">{docCode}</span>}
-          <span class="tag">{pillarObj?.label ?? pillar}</span>
-          <span class="tag">{year}</span>
-          {visibility === 'private-case-study' && <span class="tag">PRIVATE REPO</span>}
-        </div>
-
+  <div class:list={['case-grid', { 'has-toc': toc.length > 0 }]}>
+    <GlassSheet as="article" company={project.data.company}>
+      <header class="case-head">
+        <p class="case-kind">{pillarObj?.label ?? pillar}, {year}</p>
         <h1>{title}</h1>
-        {subtitle && <p class="subtitle">{subtitle}</p>}
+        {subtitle && <p class="case-sub">{subtitle}</p>}
+      </header>
 
-        {impact && (
-          <div class="proof-box mono">
-            <span class="p-lbl">SUMMARY //</span> {impact}
+      {impact && <p class="case-impact">{impact}</p>}
+
+      <dl class="case-facts">
+        {parentCompany && (
+          <div>
+            <dt>Company</dt>
+            <dd><a href={`/experience/#${parentCompany.id}`}>{parentCompany.data.name}</a>, {parentCompany.data.role}</dd>
           </div>
         )}
+        <div><dt>Works with</dt><dd>{stack.join(', ')}</dd></div>
+        {visibility === 'private-case-study' && <div><dt>Source</dt><dd>Private</dd></div>}
+      </dl>
 
-        <dl class="meta-tbl mono">
-          {parentCompany && (
-            <div>
-              <dt>COMPANY</dt>
-              <dd><a href={`/experience/#${parentCompany.id}`}>{parentCompany.data.name} ({parentCompany.data.role}) &rarr;</a></dd>
-            </div>
-          )}
-          <div><dt>STACK</dt><dd>{stack.join(' · ')}</dd></div>
-        </dl>
-
-        <div class="actions">
-          {specimenId && <a class="btn btn-primary" href={`/?spec=${specimenId}`}>Mount Live Specimen &rarr;</a>}
+      {(specimenId || url || repo) && (
+        <div class="case-links">
+          {specimenId && <a class="btn btn-primary" href={`/?spec=${specimenId}`}>Try the tool</a>}
           {url && (
-            <a class="btn btn-primary" href={url} data-preview-url={url} data-preview-title={title}>
-              Open Live Preview ↗
-            </a>
+            <a class="btn btn-primary" href={url} data-preview-url={url} data-preview-title={title}>Open live preview</a>
           )}
-          {repo && <a class="btn" href={repo} target="_blank" rel="noopener noreferrer">Source Repo ↗</a>}
-          <a class="btn" href="/portfolio/">&larr; Ledger</a>
+          {repo && <a class="btn" href={repo} target="_blank" rel="noopener noreferrer">Source code</a>}
         </div>
-      </header>
+      )}
 
       {image && (
         <figure class="shot">
@@ -70,17 +61,18 @@ const ogImage = /[^\x00-\x7F]/.test(title) ? '/og/portfolio.png' : `/og/work-${p
         </figure>
       )}
 
-      <article class="prose">
+      <div class="prose case-prose">
         <Content />
-      </article>
-    </div>
+      </div>
+
+      <p class="case-back"><a class="btn" href="/portfolio/">All systems</a></p>
+    </GlassSheet>
 
     {toc.length > 0 && (
-      <aside class="toc mono" aria-label="Sections">
-        <div class="toc-head">SECTIONS</div>
+      <aside class="toc" aria-label="Sections">
         <ol>
           {toc.map((h) => (
-            <li class:list={[`d-${h.depth}`]}><a href={`#${h.slug}`}>{h.text}</a></li>
+            <li><a class="btn" href={`#${h.slug}`}>{h.text}</a></li>
           ))}
         </ol>
       </aside>
@@ -89,128 +81,109 @@ const ogImage = /[^\x00-\x7F]/.test(title) ? '/og/portfolio.png' : `/og/work-${p
 </BaseLayout>
 
 <style>
-  .dossier-grid {
+  .case-grid {
     display: grid;
-    grid-template-columns: minmax(0, 78ch) 210px;
-    justify-content: center;
     gap: 36px;
     align-items: start;
-    max-width: 1120px;
+    max-width: 860px;
     margin-inline: auto;
   }
 
-  .dossier-head {
-    max-width: 74ch;
-    padding-bottom: 18px;
-    margin-bottom: 22px;
-    border-bottom: 1px solid var(--border-strong);
+  .case-grid.has-toc {
+    grid-template-columns: minmax(0, 1fr) 170px;
+    max-width: 1060px;
   }
 
-  .head-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 10px;
+  .case-head {
+    min-height: 92px;
+    padding-right: calc(var(--planet, 0px) * 0.86);
+  }
+
+  .case-kind {
+    font-size: 14px;
+    color: var(--ink-secondary);
   }
 
   h1 {
-    font-size: clamp(20px, 3vw, 28px);
-    text-transform: uppercase;
-    margin-bottom: 6px;
+    margin: 4px 0 8px;
+    font-size: clamp(25px, 3.2vw, 36px);
+    line-height: 1.14;
   }
 
-  .subtitle {
+  .case-sub {
+    font-size: 17px;
+    line-height: 1.5;
     color: var(--ink-secondary);
-    font-size: 14.5px;
-    margin-bottom: 12px;
+    text-wrap: pretty;
   }
 
-  .proof-box {
-    padding: 8px 10px;
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    border-left: 2px solid var(--accent-2);
-    font-size: 11.5px;
-    color: var(--ink);
-    margin-bottom: 12px;
+  .case-impact {
+    max-width: 58ch;
+    margin-top: 24px;
+    font-size: 18px;
+    line-height: 1.5;
+    text-wrap: pretty;
   }
 
-  .p-lbl {
-    color: var(--accent-2);
-    font-weight: 600;
-  }
-
-  .meta-tbl {
-    border: 1px solid var(--border);
-    background: var(--bg-elevated);
-    margin-bottom: 14px;
-    font-size: 11.5px;
-  }
-
-  .meta-tbl > div {
+  .case-facts {
     display: grid;
-    grid-template-columns: 76px minmax(0, 1fr);
-    padding: 6px 10px;
-    border-bottom: 1px solid var(--border);
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px 32px;
+    margin-top: 24px;
+    font-size: 15px;
+    line-height: 1.5;
   }
 
-  .meta-tbl > div:last-child {
-    border-bottom: 0;
-  }
-
-  .meta-tbl dt {
+  .case-facts dt {
+    font-size: 14px;
     color: var(--muted);
   }
 
-  .meta-tbl dd {
-    color: var(--ink);
-  }
-
-  .actions {
+  .case-links {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px 24px;
+    margin-top: 20px;
   }
 
   .shot {
-    max-width: 74ch;
-    margin-bottom: 22px;
-    border: 1px solid var(--border-strong);
+    margin-top: 28px;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+
+  .case-prose {
+    margin-top: 32px;
+    padding-top: 4px;
+    border-top: 1px solid rgb(255 255 255 / 0.12);
+  }
+
+  .case-prose :global(h2) {
+    margin-top: 1.4em;
+    padding: 0;
+    border: 0;
+  }
+
+  .case-back {
+    margin-top: 24px;
   }
 
   .toc {
     position: sticky;
-    top: calc(var(--rail-h) + 18px);
-    padding-left: 12px;
-    border-left: 1px solid var(--border);
-    font-size: 11px;
-  }
-
-  .toc-head {
-    color: var(--muted);
-    letter-spacing: 0.1em;
-    margin-bottom: 8px;
+    top: calc(var(--rail-h) + 32px);
+    margin-top: 108px;
   }
 
   .toc ol {
-    list-style: none;
-    padding: 0;
     display: grid;
-    gap: 6px;
-  }
-
-  .toc a {
-    color: var(--muted);
-    text-decoration: none;
-  }
-
-  .toc a:hover {
-    color: var(--accent);
+    justify-items: start;
+    padding: 0;
+    list-style: none;
   }
 
   @media (width <= 960px) {
-    .dossier-grid {
-      grid-template-columns: 1fr;
+    .case-grid.has-toc {
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .toc {

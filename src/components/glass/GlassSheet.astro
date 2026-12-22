@@ -1,0 +1,30 @@
+---
+/**
+ * A sheet of glass for long reading: a company record, a case file, an essay.
+ * A sheet that belongs to a company takes its colour, and the company's
+ * planet stands behind the top edge. src/lib/planets/folder-planets.ts turns it.
+ */
+import { COMPANY_TINT, COMPANY_WORLD } from '@/lib/planets/worlds';
+
+export interface Props {
+  as?: 'section' | 'article' | 'div';
+  /** Company record id. Without one the sheet is clear glass. */
+  company?: string;
+  id?: string;
+  class?: string;
+}
+
+const { as: Tag = 'div', company = '', id, class: className, ...rest } = Astro.props;
+const world = COMPANY_WORLD[company];
+const tint = COMPANY_TINT[company];
+---
+
+<Tag id={id} class:list={['gs', { 'has-planet': world }, className]} style={tint && `--tint: ${tint}`} {...rest}>
+  {world && <canvas class="gf-planet" data-world={world} aria-hidden="true" />}
+  <slot />
+</Tag>
+
+<script>
+  import { startFolderPlanets } from '@/lib/planets/folder-planets';
+  startFolderPlanets();
+</script>

@@ -1,5 +1,6 @@
 /**
- * Turns the planets in the glass folders (.gf-planet in FolderArt.astro).
+ * Turns the planets in the glass folders (.gf-planet in FolderArt.astro) and
+ * behind the glass sheets (GlassSheet.astro).
  *
  * One hidden WebGL canvas draws every planet in view into one sheet; each
  * folder then copies its own square. Worlds are painted once, one a frame, and
@@ -221,7 +222,7 @@ export function startFolderPlanets(scope: ParentNode = document) {
   }
 
   const folders = canvases.map((canvas, i): Folder => {
-    const root = canvas.closest<HTMLElement>('.gf')!;
+    const root = canvas.closest<HTMLElement>('.gf, .gs')!;
     const world = canvas.dataset.world as World;
     // A company's folders show the same world from different sides.
     const angle = (i * 2.4) % (Math.PI * 2);

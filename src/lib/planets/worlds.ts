@@ -36,3 +36,13 @@ export const COMPANY_WORLD: Record<string, World> = {
   antlerthorne: 'forest',
   'agency-interregnum': 'trench',
 };
+
+/** Glass colour for each company. The two without a brand colour use warm ember and plain silver. */
+export const COMPANY_TINT: Record<string, string> = {
+  'mcleans-hearth': '#d9743f',
+  'silver-properties-group': '#8b93a3',
+  reduced: '#75ccbc',
+  'rosecloud-design': '#eb6747',
+  antlerthorne: '#b09d68',
+  'agency-interregnum': '#5773e0',
+};
