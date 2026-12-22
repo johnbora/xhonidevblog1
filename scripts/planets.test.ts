@@ -5,6 +5,8 @@ import { antlers, highlands, obelisks, pine, towerHouse } from '../src/lib/plane
 import { cameraAt, facing, handMatrix, nearest, places, project, toView, flight, flightCurves } from '../src/lib/planets/turn.ts';
 import { CORNER, firelight, groundHeight, groundMesh, pines, refugeMesh } from '../src/lib/planets/refuge.ts';
 import { LAYERS, strataPixels } from '../src/lib/planets/strata.ts';
+import { CORNER as SLEIGH_CORNER, sleighMesh } from '../src/lib/planets/sleigh.ts';
+import { adventSunday, seasonAt, today } from '../src/lib/seasons.ts';
 import { readScopes } from '../src/lib/scopes.ts';
 import { COMPANY_WORLD, FIRST_PLACE, RECORDS, LOOKS, WORLDS } from '../src/lib/planets/worlds.ts';
 
@@ -156,4 +158,29 @@ test('every corner of the landing has a place, a direction and its share of fire
   }
   const { corners, order } = groundMesh(false);
   assert.ok(order.every((n) => n < corners.length / 6));
+});
+
+test('Christmas runs from the first Sunday of Advent until the new year, every year', () => {
+  const sundays = { 2026: '11-29', 2027: '11-28', 2028: '12-3', 2029: '12-2', 2033: '11-27' };
+  for (const [year, day] of Object.entries(sundays)) {
+    const d = adventSunday(Number(year));
+    assert.equal(`${d.getMonth() + 1}-${d.getDate()}`, day);
+    assert.equal(d.getDay(), 0);
+    assert.equal(seasonAt(new Date(d.getTime() - 1)), null);
+    assert.equal(seasonAt(d), 'christmas');
+  }
+  assert.equal(seasonAt(new Date(2026, 11, 31, 23, 59)), 'christmas');
+  assert.equal(seasonAt(new Date(2027, 0, 1)), null);
+  assert.equal(seasonAt(new Date(2027, 6, 4)), null);
+});
+
+test('the address can ask for a day, and anything else in it is left alone', () => {
+  assert.equal(today('?day=2026-12-24').getDate(), 24);
+  assert.ok(Math.abs(today('?day=soon').getTime() - Date.now()) < 5000);
+});
+
+test('the sleigh is made of whole triangles', () => {
+  const mesh = sleighMesh();
+  assert.equal(mesh.length % (SLEIGH_CORNER * 3), 0);
+  assert.ok(mesh.every(Number.isFinite));
 });

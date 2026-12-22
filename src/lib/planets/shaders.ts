@@ -549,3 +549,84 @@ void main() {
   vDark = 0.6 * smoothstep(0.02, 0.2, high);
   gl_Position = seen(vAt);
 }`;
+
+/** Santa's sleigh (sleigh.ts): each corner is carried to its own place on the round. */
+const TRAIN = `
+layout(location = 0) in vec3 aAt;       // right, up, ahead
+layout(location = 1) in vec3 aOut;
+layout(location = 2) in vec4 aColor;    // w = own light
+layout(location = 3) in vec2 aRun;      // how far ahead of the sleigh, how far a hoof swings
+uniform vec4 uRound;     // cosine and sine of its latitude, height, size of a unit
+uniform float uLon;      // where on the round the sleigh is
+mat3 frame(out vec3 mid) {
+  float far = 1.0 + uRound.z;
+  float lon = uLon + aRun.x * uRound.w / (far * uRound.x);
+  // Each pair is a little higher or lower than the one before.
+  far += 0.006 * sin(uLon * 14.0 - aRun.x * 0.7);
+  vec3 up = vec3(uRound.x * sin(lon), uRound.y, uRound.x * cos(lon));
+  vec3 ahead = vec3(cos(lon), 0.0, -sin(lon));
+  mid = up * far;
+  return mat3(cross(up, ahead), up, ahead);
+}
+vec3 on() {
+  vec3 p = aAt;
+  p.z += aRun.y * sin(uLon * 60.0 + aRun.x * 2.3);
+  return p * uRound.w;
+}`;
+
+export const SLEIGH_VERT = `#version 300 es
+precision highp float;
+${TRAIN}
+out vec3 vAt;
+out vec3 vFacing;
+out vec4 vColor;
+out float vUp;
+${EYE}
+void main() {
+  vec3 mid;
+  mat3 f = frame(mid);
+  vAt = (mid + f * on()) * uTurn;
+  vFacing = (f * aOut) * uTurn;
+  vColor = aColor;
+  vUp = dot(normalize(mid) * uTurn, SUN);
+  gl_Position = seen(vAt);
+}`;
+
+export const SLEIGH = `#version 300 es
+precision highp float;
+in vec3 vAt;
+in vec3 vFacing;
+in vec4 vColor;
+in float vUp;
+out vec4 outColor;
+const vec3 SUN = normalize(vec3(-0.62, 0.52, 0.58));
+${BEHIND}
+void main() {
+  if (behind(vAt)) discard;
+  vec3 n = normalize(vFacing);
+  if (dot(n, vec3(0, 0, uEye) - vAt) < 0.0) n = -n;
+  // High up, it stays in the sun a little longer than the ground; the snow lights it from below.
+  float day = smoothstep(-0.3, 0.2, vUp);
+  vec3 v = vColor.rgb * (0.07 + day * (0.42 + 1.9 * max(dot(n, SUN), 0.0)));
+  v += vColor.rgb * vColor.a * 2.5;
+  v = v * (1.0 + 0.08 * v) / (1.0 + 0.62 * v);
+  outColor = vec4(pow(max(v, 0.0), vec3(0.4545)), 1.0);
+}`;
+
+/** Its shadow: each corner followed away from the sun until it meets the ground. */
+export const SLEIGH_SHADOW_VERT = `#version 300 es
+precision highp float;
+${TRAIN}
+out vec3 vAt;
+out float vDark;
+${EYE}
+void main() {
+  vec3 mid;
+  mat3 f = frame(mid);
+  vec3 p = (mid + f * on()) * uTurn;
+  float b = dot(p, SUN);
+  float c = b * b - dot(p, p) + 1.0;
+  vAt = normalize(p - SUN * (b - sqrt(max(c, 0.0))));
+  vDark = 0.5 * smoothstep(0.05, 0.3, dot(vAt, SUN)) * step(0.0, c);
+  gl_Position = seen(vAt);
+}`;

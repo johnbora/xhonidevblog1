@@ -14,8 +14,10 @@
  */
 import { FrameGovernor, markDocument, pixelRatioFor, settingsFor, startTier } from '@/lib/gfx-tier';
 import { MOVEMENT_EVENT, movementOn } from '@/lib/movement';
+import { seasonAt, today } from '@/lib/seasons';
 import { createLanding } from './landing';
 import { Painter } from './painter';
+import { LAP } from './sleigh';
 import { cameraAt, facing, flight, FLIGHT, handMatrix, nearest, places, project, toView, type Camera, type Vec3 } from './turn';
 import { FIRST_PLACE, type World } from './worlds';
 
@@ -34,6 +36,8 @@ const DOWN = 2.8;
 const UP = 2;
 /** How far the hand may turn the planet before the shaft would leave the view, in radians. */
 const LEAN = 0.5;
+/** At Christmas the planet leans its pole into view on arrival, and stands a little farther off, so that the round fits. */
+const POLE = { pitch: -0.55, near: 0.78 };
 
 type Way = 'ground' | 'fire' | 'core';
 
@@ -82,6 +86,11 @@ export function createGlobe(view: HTMLElement): Globe {
   let down = false;
   let deep = 0;
   let heat = 1;
+  /** Santa's sleigh goes round the pole of the ice world in its season, and only there. */
+  let santa = false;
+  /** How near the planet rests with nothing chosen. */
+  let rest = 1;
+  let lap = 0;
   let fine = false;
   let where: Way = 'ground';
   /** By the fire, or on the way there, the landing's picture covers the planet; once it does, the planet rests. */
@@ -145,6 +154,7 @@ export function createGlobe(view: HTMLElement): Globe {
       if (Math.abs(nearTo - near) < 0.001) near = nearTo;
       drift += ((Math.PI * 2) / DRIFT) * dt;
       if (deep > 0) heat += dt * 0.035;
+      lap += ((Math.PI * 2) / LAP) * dt;
     }
     if (held) return;
     if (aim) {
@@ -239,8 +249,9 @@ export function createGlobe(view: HTMLElement): Globe {
       cam = look();
       const turn = handMatrix(yaw, pitch);
       if (core) painter.warmCore({ ctx, world, turn, camera: cam, drift, grain: rich, core: { axis: spots[0]!, open: 0.5, heat } });
+      const sleigh = santa && painter.sleighReady() ? lap : undefined;
       const started = performance.now();
-      painter.orbit({ ctx, world, turn, camera: cam, drift, grain: rich, core: deep > 0 ? { axis: spots[0]!, open: depth(), heat } : undefined });
+      painter.orbit({ ctx, world, turn, camera: cam, drift, grain: rich, core: deep > 0 ? { axis: spots[0]!, open: depth(), heat } : undefined, sleigh });
       placeMarks(turn);
       stage.classList.add('is-live');
       if (where === 'fire' && !landed && flown === 1 && deep === 0 && (near > CLOUD - 0.35 || !moving)) land();
@@ -251,7 +262,7 @@ export function createGlobe(view: HTMLElement): Globe {
         refit = true;
       }
       const atRest = !moving && !held && !aim && near === nearTo && deep === (down ? 1 : 0) && (where !== 'fire' || landed);
-      if (!atRest) wake();
+      if (!atRest || (santa && sleigh === undefined)) wake();
     } catch (e) {
       // The still picture in PlanetView.astro stays, and the records still read.
       console.warn(e);
@@ -303,7 +314,7 @@ export function createGlobe(view: HTMLElement): Globe {
     stage.classList.toggle('is-core', down);
     if (to === 'ground') {
       aim = null;
-      nearTo = 1;
+      nearTo = rest;
     } else {
       chosen = -1;
       for (const el of [...marks, ...records]) el.classList.remove('is-on');
@@ -423,7 +434,15 @@ export function createGlobe(view: HTMLElement): Globe {
       flown = 0;
       go('ground');
       deep = 0;
-      near = nearTo = 1;
+      santa = world === 'ice' && seasonAt(today()) === 'christmas';
+      rest = santa ? POLE.near : 1;
+      near = 1;
+      nearTo = rest;
+      if (santa) {
+        // It comes in from the left as the planet arrives.
+        lap = yaw - 1.1;
+        aim = { yaw, pitch: POLE.pitch };
+      }
       last = performance.now();
       fit();
       wake();
