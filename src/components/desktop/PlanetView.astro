@@ -59,7 +59,7 @@ const sites = [
 ---
 
 <div class="pw" style={`--tint: ${COMPANY_TINT[c.id]}`}>
-  <div class="pw-globe" data-world={world}>
+  <div class="pw-globe" data-world={world} tabindex="0" role="group" aria-label={`The planet of ${name}. Arrow keys turn it, plus and minus go closer and farther.`}>
     <span
       class="pw-still"
       style={`background-image: url('/planets/${world}-orbit.webp'); --fly-time: ${FLIGHT}s; --fly-from: ${fly.from}; --fly-size: ${fly.size}; --fly-place: ${fly.place}`}
@@ -137,6 +137,21 @@ const sites = [
     container-type: size;
     overflow: hidden;
     user-select: none;
+  }
+
+  .pw-globe:focus-visible {
+    outline: none;
+  }
+
+  /* Over the picture, which would cover an outline of its own box. */
+  .pw-globe:focus-visible::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    z-index: 1;
+    border: 2px solid var(--accent);
+    border-radius: var(--radius-sm);
+    pointer-events: none;
   }
 
   .pw-globe canvas {

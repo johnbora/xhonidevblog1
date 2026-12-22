@@ -24,11 +24,11 @@ const kinds = ['render', 'video', 'study', 'photo', 'embed'] as const;
     </div>
 
     <div class="filter-bar mono" role="toolbar" aria-label="Filter media">
-      <button type="button" class="btn is-active" data-jfilter="all" aria-pressed="true">ALL ({entries.length})</button>
+      <button type="button" class="btn is-active" data-jfilter="all" aria-pressed="true">All ({entries.length})</button>
       {kinds.map((k) => {
         const count = entries.filter((e) => e.data.kind === k).length;
         return count > 0 ? (
-          <button type="button" class="btn" data-jfilter={k} aria-pressed="false">{k.toUpperCase()} ({count})</button>
+          <button type="button" class="btn" data-jfilter={k} aria-pressed="false">{k[0]!.toUpperCase() + k.slice(1)} ({count})</button>
         ) : null;
       })}
     </div>
@@ -158,22 +158,21 @@ const kinds = ['render', 'video', 'study', 'photo', 'embed'] as const;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 10.5px;
+    font-size: 13px;
     color: var(--muted);
   }
 
   .plate-meta h2 {
     font-size: 14px;
-    text-transform: uppercase;
   }
 
   .plate-meta p {
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--ink-secondary);
   }
 
   .pm-tools {
-    font-size: 10.5px;
+    font-size: 13px;
     color: var(--muted);
     padding-top: 4px;
     border-top: 1px solid var(--border);

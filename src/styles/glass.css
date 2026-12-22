@@ -341,6 +341,16 @@ html[data-gfx='min'] {
   font-size: 13px;
 }
 
+@media (pointer: coarse) {
+  .gf-more .btn::before { inset-block: -6px; }
+
+  .g-tab::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
+}
+
 .gf:has(.gf-name > a:focus-visible) .gf-art {
   outline: 2px solid var(--ink);
   outline-offset: 10px;
@@ -554,6 +564,7 @@ textarea.g-field { min-height: 120px; line-height: 1.5; resize: vertical; }
 }
 
 .g-tab {
+  position: relative;
   padding: 8px 0;
   border: 0;
   background: none;

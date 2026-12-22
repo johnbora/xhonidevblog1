@@ -53,11 +53,11 @@ const COLS = 5;
             </th>
           </tr>
           <tr class="col-row mono" aria-hidden={gi > 0 ? 'true' : undefined}>
-            <th scope="col">DOC</th>
-            <th scope="col">SYSTEM</th>
-            <th scope="col">COMPANY</th>
-            <th scope="col">YEAR</th>
-            <th scope="col">WHAT IT DOES</th>
+            <th scope="col">Doc</th>
+            <th scope="col">System</th>
+            <th scope="col">Company</th>
+            <th scope="col">Year</th>
+            <th scope="col">What it does</th>
           </tr>
           {g.rows.map((p) => {
             const comp = p.data.company ? companyMap.get(p.data.company) : undefined;
@@ -241,6 +241,7 @@ void main(){
   }
 
   .c-doc { width: 96px; }
+  .sheet td:first-child { white-space: nowrap; }
   .c-name { width: 40%; }
   .c-comp { width: 170px; }
   .c-year { width: 72px; }
@@ -301,17 +302,14 @@ void main(){
     position: absolute;
     top: 14px;
     right: 18px;
-    font-size: 10.5px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-size: 13px;
     color: rgba(233, 231, 225, 0.7);
     pointer-events: none;
   }
 
   .col-row th {
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 600;
-    letter-spacing: 0.1em;
     color: var(--muted);
     background: rgba(0, 0, 0, 0.18);
   }
@@ -363,7 +361,7 @@ void main(){
   }
 
   .sheet td.mono {
-    font-size: 12.5px;
+    font-size: 13px;
   }
 
   /* Narrow screens: keep the sheet on screen. Drop company and year; the
@@ -386,7 +384,7 @@ void main(){
 
     .sheet td:first-child {
       white-space: nowrap;
-      font-size: 11px;
+      font-size: 13px;
     }
 
     .sheet td,

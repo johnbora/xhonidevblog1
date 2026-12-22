@@ -47,7 +47,7 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 
     {toc.length > 0 && (
       <aside class="article-toc mono" aria-label="Contents">
-        <div class="toc-title">CONTENTS</div>
+        <div class="toc-title">Contents</div>
         <ol>
           {toc.map((h) => (
             <li class:list={[`d-${h.depth}`]}>
@@ -81,12 +81,11 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
     top: calc(var(--rail-h) + 18px);
     padding-left: 12px;
     border-left: 1px solid var(--border);
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .toc-title {
     color: var(--muted);
-    letter-spacing: 0.1em;
     margin-bottom: 8px;
   }
 
