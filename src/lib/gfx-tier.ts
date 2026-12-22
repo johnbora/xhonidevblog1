@@ -2,9 +2,8 @@
  * Graphics quality for the 3D scenes, picked per machine.
  *
  * Old laptops with a built-in graphics chip draw the homepage at a few frames
- * a second when they get the full scene: two-times pixel density, smoothed
- * edges, iridescent clearcoat on the tubes and a five-level glow. Each tier keeps the same picture and trims what costs the
- * most per pixel.
+ * a second when they get the full scene. Each tier keeps the same picture and
+ * trims what costs the most per pixel.
  *
  * The first guess comes from the graphics chip's name and the machine's core
  * count. After that, the scene watches its own frame times and steps down if
@@ -90,8 +89,14 @@ function isTier(v: unknown): v is GfxTier {
   return v === 'high' || v === 'mid' || v === 'low' || v === 'min';
 }
 
+let gpu: string | undefined;
+
 /** The graphics chip's name, from a throwaway context. Empty if hidden. */
 function gpuName(): string {
+  return (gpu ??= askGpu());
+}
+
+function askGpu(): string {
   try {
     const c = document.createElement('canvas');
     c.width = c.height = 1;

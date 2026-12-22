@@ -1,6 +1,6 @@
 # Glass Surfaces and Plain Type
 
-The site was styled as a terminal: a condensed monospaced face, uppercase codes, a command field in the top bar, a status bar at the foot and hairline tables. It read as clutter. The home screen now uses one proportional sans face, sentence case and frosted glass, modelled on the look and motion of the Glass Folder component by Gelatin UI.
+The site was styled as a terminal: a condensed monospaced face, uppercase codes, a command field in the top bar, a status bar at the foot and hairline tables. It read as clutter. The site now uses one proportional sans face, sentence case and frosted glass, modelled on the look and motion of the Glass Folder component by Gelatin UI.
 
 ## Considered Options
 
@@ -27,4 +27,4 @@ The site was styled as a terminal: a condensed monospaced face, uppercase codes,
 - The command field, the status bar and the breadcrumb are gone. Search keeps every code they accepted.
 - The **Ledger** at `/portfolio/` stays a table. On the home screen the same records are **Folders**.
 - The tables at `/portfolio/`, `/tracks/` and `/links/` take the type and colours only.
-- The hourglass follows the same glass (2026-12-21): two large tubes, an empty glass body drawn on the lines of a blackletter X, and a sun at the waist whose burst is the one interaction. The sand, the stream, the orbiting planets, the chimes and the turning by hand were removed.
+- The hourglass left the site on 2026-12-22 and the home screen became a desktop (ADR 0003). The branch `archive/hourglass` keeps it.

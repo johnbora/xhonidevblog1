@@ -1,0 +1,319 @@
+---
+/**
+ * A company's planet and its records: what the company does, the systems built
+ * for it and the tools to try. Each record has a mark on the planet.
+ * src/lib/planets/globe.ts turns the planet and ties the two together.
+ */
+import { SPECIMENS } from '@/consts';
+import type { CompanyEntry } from '@/lib/companies';
+import type { ProjectEntry } from '@/lib/projects';
+import { COMPANY_TINT, COMPANY_WORLD } from '@/lib/planets/worlds';
+import { readScopes } from '@/lib/scopes';
+
+export interface Props {
+  company: CompanyEntry;
+  projects: ProjectEntry[];
+}
+
+interface Item {
+  name: string;
+  text?: string;
+  href?: string;
+}
+
+const { company: c, projects } = Astro.props;
+const { name, role, summary, liveUrl, plannedDomain, secondaryUrl, secondaryLabel } = c.data;
+
+const groups: { title: string; items: Item[] }[] = [
+  { title: 'What it does', items: readScopes(c.body) },
+  {
+    title: 'Systems',
+    items: c.data.systems
+      .map((id) => projects.find((p) => p.id === id))
+      .filter((p): p is ProjectEntry => Boolean(p))
+      .map((p) => ({ name: p.data.title, text: p.data.subtitle, href: `/portfolio/${p.id}/` })),
+  },
+  {
+    title: 'Tools to try',
+    items: SPECIMENS.filter((s) => c.data.specimens.includes(s.id)).map((s) => ({ name: s.label, href: s.href })),
+  },
+].filter((g) => g.items.length > 0);
+const items = groups.flatMap((g) => g.items);
+
+const bare = (url: string) => url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+const domainIsLive = Boolean(plannedDomain && liveUrl?.includes(plannedDomain));
+const sites = [
+  liveUrl && { url: liveUrl, label: domainIsLive ? bare(liveUrl) : 'Website preview' },
+  secondaryUrl && { url: secondaryUrl, label: secondaryLabel ?? bare(secondaryUrl) },
+].filter((s): s is { url: string; label: string } => Boolean(s));
+---
+
+<div class="pw" style={`--tint: ${COMPANY_TINT[c.id]}`}>
+  <div class="pw-globe" data-world={COMPANY_WORLD[c.id]} aria-hidden="true">
+    <canvas></canvas>
+    <div class="pw-marks">
+      {items.map((item, i) => (
+        <button type="button" class="pw-mark" data-mark={i} tabindex="-1"><span>{item.name}</span></button>
+      ))}
+    </div>
+  </div>
+
+  <div class="pw-side">
+    <h3 class="pw-name">{name}</h3>
+    <p class="pw-role">{role}</p>
+    <p class="pw-lead">{summary}</p>
+
+    {groups.map((g) => (
+      <section class="pw-group">
+        <h4>{g.title}</h4>
+        <ul>
+          {g.items.map((item) => (
+            <li class="pw-record" data-record>
+              {item.href ? <a href={item.href}>{item.name}</a> : <button type="button">{item.name}</button>}
+              {item.text && <p>{item.text}</p>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+
+    {sites.length > 0 && (
+      <p class="pw-sites">
+        {sites.map((s) => (
+          <a class="btn" href={s.url} data-preview-url={s.url} data-preview-title={name}>{s.label}</a>
+        ))}
+      </p>
+    )}
+  </div>
+</div>
+
+<style>
+  .pw {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
+    height: 100%;
+  }
+
+  /* The planet: a square in the middle of its column. */
+  .pw-globe {
+    position: relative;
+    align-self: center;
+    justify-self: center;
+    width: min(100%, var(--win-body, 70dvh));
+    aspect-ratio: 1;
+    user-select: none;
+  }
+
+  .pw-globe canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .pw-globe canvas:active {
+    cursor: grabbing;
+  }
+
+  /* Until the first frame, or without WebGL: a plain lit ball. */
+  .pw-globe:not(.is-live)::before {
+    content: '';
+    position: absolute;
+    inset: 6.9%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 24%, color-mix(in oklab, var(--tint) 65%, #fff), var(--tint) 32%, color-mix(in oklab, var(--tint) 14%, #0b0c0e) 88%);
+    pointer-events: none;
+  }
+
+  .pw-marks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* A mark is a point of light with its name beside it. */
+  .pw-mark {
+    position: absolute;
+    left: -22px;
+    top: -22px;
+    height: 44px;
+    padding: 0 6px 0 38px;
+    border: 0;
+    background: none;
+    color: #fff;
+    font: 500 14px/20px var(--font-sans);
+    white-space: nowrap;
+    opacity: 0;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  /* A soft shade with no edge, so the name reads over snow and cloud. */
+  .pw-mark > span {
+    border-radius: 6px;
+    background: rgb(8 9 12 / 0.5);
+    box-shadow: 0 0 9px 6px rgb(8 9 12 / 0.5);
+  }
+
+  .pw-globe:not(.is-live) .pw-mark {
+    visibility: hidden;
+  }
+
+  .pw-mark::before {
+    content: '';
+    position: absolute;
+    left: 16px;
+    top: 16px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 1.5px rgb(8 9 12 / 0.75), 0 0 14px 3px color-mix(in oklab, var(--tint) 70%, #fff);
+    transition: transform var(--dur-indicator) var(--ease-panel);
+  }
+
+  .pw-mark:hover::before,
+  .pw-mark.is-on::before {
+    transform: scale(1.45);
+  }
+
+  .pw-mark.is-left > span {
+    position: absolute;
+    right: calc(100% - 6px);
+    top: 12px;
+  }
+
+  .pw-mark.is-left {
+    width: 44px;
+    padding: 0;
+  }
+
+  .pw-side {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: clamp(20px, 2.4vw, 36px) clamp(18px, 2.4vw, 36px) 32px 12px;
+  }
+
+  .pw-name {
+    font-size: clamp(26px, 2.6vw, 36px);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+
+  .pw-role {
+    margin-top: 6px;
+    color: color-mix(in oklab, var(--tint) 55%, #fff);
+  }
+
+  .pw-lead {
+    max-width: 52ch;
+    margin-top: 14px;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+    text-wrap: pretty;
+  }
+
+  .pw-group {
+    margin-top: 26px;
+  }
+
+  .pw-group h4 {
+    font-size: 14px;
+    color: var(--muted);
+    letter-spacing: 0;
+  }
+
+  .pw-group ul {
+    margin: 6px 0 0 -14px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pw-record {
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    transition: background-color var(--dur-hover) var(--ease-out);
+  }
+
+  .pw-record.is-on {
+    background: color-mix(in oklab, var(--tint) 20%, transparent);
+  }
+
+  .pw-record > :is(a, button) {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: 500 16px/24px var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .pw-record > :is(a, button):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  .pw-record > p {
+    margin-top: 2px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+    text-wrap: pretty;
+  }
+
+  .pw-sites {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    margin-top: 22px;
+  }
+
+  @media (width <= 860px) {
+    .pw {
+      display: block;
+      height: auto;
+    }
+
+    .pw-globe {
+      width: min(100%, 52dvh);
+      margin-inline: auto;
+    }
+
+    /* A finger that moves up or down scrolls the window; sideways turns the planet. */
+    .pw-globe canvas {
+      touch-action: pan-y;
+    }
+
+    .pw-side {
+      overflow: visible;
+      padding: 8px 20px 40px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pw-mark::before,
+    .pw-record {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { createGlobe, type Globe } from '@/lib/planets/globe';
+
+  // One planet runs at a time: the one in the open window.
+  const globes = new Map<HTMLElement, Globe>();
+  window.addEventListener('xb-desk', () => {
+    for (const view of document.querySelectorAll<HTMLElement>('.pw')) {
+      const open = view.offsetParent !== null && !view.closest('.is-closing');
+      if (open && !globes.has(view)) globes.set(view, createGlobe(view));
+      const globe = globes.get(view);
+      if (open) globe?.start();
+      else globe?.stop();
+    }
+  });
+</script>

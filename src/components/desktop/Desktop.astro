@@ -1,0 +1,506 @@
+---
+/**
+ * The home screen: a desktop of glass folders, a dock, and one glass window.
+ *
+ * Company folders stand on the desktop, everything else in the dock. A folder
+ * marked data-open opens its pane in the window; any other folder is a plain
+ * link. ?open=<pane> opens a pane on arrival (?ring= is the older spelling, and
+ * ?spec= opens one tool).
+ *
+ * Panes go in the "panes" slot as <section data-pane="id" data-title="..."
+ * data-href="/its/full/page/" hidden>.
+ */
+---
+
+<div class="desk" id="xb-desk">
+  <div class="desk-files" id="xb-desk-files">
+    <slot name="folders" />
+  </div>
+
+  <nav class="desk-dock glass" id="xb-dock" aria-label="More folders">
+    <slot name="dock" />
+  </nav>
+
+  <div class="win glass" id="xb-win" role="dialog" aria-labelledby="xb-win-title" tabindex="-1" hidden>
+    <header class="win-bar" id="xb-win-bar">
+      <h2 class="win-title" id="xb-win-title">Window</h2>
+      <a class="btn" id="xb-win-page" href="/">Full page</a>
+      <button type="button" class="win-close" id="xb-win-close" aria-label="Close window">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9" /></svg>
+      </button>
+    </header>
+    <div class="win-body" id="xb-win-body">
+      <slot name="panes" />
+    </div>
+  </div>
+</div>
+
+<style>
+  /* The wallpaper: first light on the edge of a planet. It holds still, so the
+     glass over it costs one blur and no more. */
+  .desk {
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    height: 100%;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .desk::before,
+  .desk::after {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .desk::before {
+    inset: 0;
+    background:
+      radial-gradient(ellipse 34% 30% at 74% 78%, rgb(255 190 120 / 0.3), transparent),
+      radial-gradient(ellipse 90% 58% at 66% 92%, rgb(95 180 243 / 0.26), rgb(109 104 226 / 0.15) 45%, transparent 78%),
+      radial-gradient(ellipse 70% 60% at 12% 0%, rgb(139 124 246 / 0.13), transparent 72%),
+      #07080c;
+  }
+
+  .desk::after {
+    left: 50%;
+    top: 74%;
+    width: max(260vw, 2600px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 50%, #05070b 66%, #081019 69.2%, #12304a 70.4%, #2a6f9c 70.68%);
+    box-shadow: 0 0 2px rgb(214 238 255 / 0.75), 0 0 26px rgb(120 196 255 / 0.5), 0 0 110px rgb(95 160 243 / 0.34);
+    transform: translateX(-50%) rotate(8deg);
+  }
+
+  .desk-files {
+    /* As wide as three folders can be with two rows on the screen. */
+    --folder: min(26vw, 380px, (100dvh - var(--rail-h) - 330px) * 0.62);
+    display: grid;
+    align-content: center;
+    justify-content: center;
+    padding: 28px clamp(16px, 3vw, 48px) 20px;
+    overflow-y: auto;
+    transition: opacity var(--dur-panel) var(--ease-out);
+  }
+
+  .desk-files[inert] {
+    opacity: 0.55;
+  }
+
+  .desk-files :global(.desk-grid) {
+    display: grid;
+    grid-template-columns: repeat(3, max(var(--folder), 150px));
+    gap: 30px clamp(28px, 5vw, 84px);
+  }
+
+  :is(.desk-files, .desk-dock) :global(.gf-caption) {
+    justify-items: center;
+    text-align: center;
+  }
+
+  :is(.desk-files, .desk-dock) :global(.gf) {
+    gap: 10px;
+  }
+
+  .desk-files :global(.gf-name) {
+    text-shadow: 0 1px 8px rgb(0 0 0 / 0.7);
+  }
+
+  .desk-files :global(.gf-meta) {
+    color: var(--ink-secondary);
+    text-shadow: 0 1px 8px rgb(0 0 0 / 0.7);
+  }
+
+  /* DOCK */
+  .desk-dock {
+    display: flex;
+    justify-self: center;
+    gap: 6px;
+    max-width: calc(100% - 24px);
+    margin-bottom: 14px;
+    padding: 14px 14px 10px;
+    border-radius: var(--radius-lg);
+  }
+
+  .desk-dock :global(.gf) {
+    width: 104px;
+    gap: 6px;
+  }
+
+  .desk-dock :global(.gf-art) {
+    width: 72px;
+    margin-inline: auto;
+    transition: transform var(--dur-spring) var(--ease-spring);
+  }
+
+  .desk-dock :global(.gf-name) {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .desk-dock :global(.gf.is-showing .gf-name) {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+
+  .desk-dock :global(.gf:has(.gf-name > a:focus-visible) .gf-art) {
+    outline-offset: 4px;
+    border-radius: 6px;
+  }
+
+  @media (hover: hover) {
+    .desk-dock :global(.gf:hover .gf-art) {
+      transform: translateY(-6px) scale(1.12);
+    }
+  }
+
+  /* WINDOW */
+  .win {
+    --glass-fill: rgb(17 19 24 / 0.8);
+    --glass-blur: blur(26px) saturate(1.5);
+    --glass-drop: 0 30px 90px rgb(0 0 0 / 0.55);
+    --win-body: calc(100dvh - var(--rail-h) - 188px);
+    position: absolute;
+    z-index: 5;
+    left: 50%;
+    top: 6px;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    width: min(1240px, 100% - 40px);
+    margin-left: calc(min(1240px, 100% - 40px) / -2);
+    height: calc(var(--win-body) + 53px);
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    outline: none;
+  }
+
+  :global(html:is([data-gfx='low'], [data-gfx='min'])) .win {
+    --glass-fill: rgb(17 19 24);
+    --glass-blur: none;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .win {
+      --glass-fill: rgb(17 19 24);
+      --glass-blur: none;
+    }
+  }
+
+  .win[hidden] {
+    display: none;
+  }
+
+  .win-bar {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    height: 53px;
+    padding: 0 8px 0 22px;
+    border-bottom: 1px solid var(--border);
+    cursor: default;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .win-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 15px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    letter-spacing: -0.01em;
+  }
+
+  .win-close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--ink-secondary);
+    cursor: pointer;
+    transition: color var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out);
+  }
+
+  .win-close:hover {
+    background: rgb(255 255 255 / 0.08);
+    color: var(--ink);
+  }
+
+  .win-close:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -4px;
+  }
+
+  .win-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .win-body > :global([data-pane]) {
+    padding: clamp(24px, 3.2vw, 44px) clamp(18px, 3.2vw, 44px) 56px;
+  }
+
+  .win-body > :global([data-pane].is-flush) {
+    height: 100%;
+    padding: 0;
+  }
+
+  .win-body > :global([data-pane][hidden]) {
+    display: none;
+  }
+
+  /* A low screen: the folders give up their second line. */
+  @media (height <= 760px) and (width > 860px) {
+    .desk-files {
+      --folder: min(26vw, (100dvh - var(--rail-h) - 270px) * 0.62);
+    }
+
+    .desk-files :global(.desk-grid) {
+      gap: 18px clamp(28px, 5vw, 84px);
+    }
+
+    .desk-files :global(.gf-meta) {
+      display: none;
+    }
+  }
+
+  @media (width <= 860px) {
+    /* The whole desktop scrolls as one, the dock at its foot. */
+    .desk {
+      display: block;
+      overflow-y: auto;
+    }
+
+    .desk-files {
+      display: block;
+      padding: 22px 18px;
+      overflow: visible;
+    }
+
+    .desk-files :global(.desk-grid) {
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 26px 22px;
+      max-width: 620px;
+      margin-inline: auto;
+    }
+
+    .desk-dock {
+      display: grid;
+      justify-self: stretch;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 18px 4px;
+      max-width: 620px;
+      width: calc(100% - 24px);
+      margin: 0 auto 20px;
+      padding: 18px 8px 14px;
+    }
+
+    .desk-dock :global(.gf) {
+      width: auto;
+    }
+
+    .desk-dock :global(.gf-art) {
+      width: 58px;
+    }
+
+    .desk-dock :global(.gf-name) {
+      white-space: normal;
+      line-height: 17px;
+    }
+
+    .win {
+      position: fixed;
+      z-index: 60;
+      left: 0;
+      top: var(--rail-h);
+      width: 100%;
+      height: calc(100dvh - var(--rail-h));
+      margin: 0;
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+
+    .win-bar {
+      padding-left: 20px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .desk-files,
+    .desk-dock :global(.gf-art) {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { playKey, playLatch } from '@/lib/kinetic';
+  import { movementOn } from '@/lib/movement';
+  import { startFolderPlanets } from '@/lib/planets/folder-planets';
+
+  const files = document.getElementById('xb-desk-files')!;
+  const win = document.getElementById('xb-win')!;
+  const bar = document.getElementById('xb-win-bar')!;
+  const body = document.getElementById('xb-win-body')!;
+  const title = document.getElementById('xb-win-title')!;
+  const page = document.getElementById('xb-win-page') as HTMLAnchorElement;
+  const panes = new Map([...body.querySelectorAll<HTMLElement>(':scope > [data-pane]')].map((p) => [p.dataset.pane!, p]));
+  const folders = [...document.querySelectorAll<HTMLElement>('#xb-desk [data-open]')];
+  const folderOf = (id: string) => folders.find((f) => f.dataset.open === id);
+  const small = matchMedia('(width <= 860px)');
+
+  let showing = '';
+  let moved = { x: 0, y: 0 };
+  let motion: Animation | null = null;
+
+  /** Planets under the window rest; the one in it turns. */
+  const tell = () => window.dispatchEvent(new Event('xb-desk'));
+
+  function setAddress(id: string) {
+    const u = new URL(location.href);
+    for (const k of ['open', 'ring', 'spec']) u.searchParams.delete(k);
+    if (id) u.searchParams.set('open', id);
+    history.pushState(null, '', u.pathname + u.search);
+  }
+
+  /** The window as it looks when it is still in its folder. */
+  function inFolder(id: string): Keyframe {
+    const art = folderOf(id)?.querySelector('.gf-art')?.getBoundingClientRect();
+    if (!art?.width) return { opacity: 0, transform: 'scale(0.96)' };
+    const w = win.getBoundingClientRect();
+    const dx = art.left + art.width / 2 - (w.left + w.width / 2);
+    const dy = art.top + art.height / 2 - (w.top + w.height / 2);
+    return { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(${Math.max(art.width / w.width, 0.08)})` };
+  }
+
+  function open(id: string, { push = true, instant = false } = {}) {
+    const pane = panes.get(id);
+    if (!pane) return;
+    const fresh = win.hidden || win.classList.contains('is-closing');
+    motion?.cancel();
+    win.classList.remove('is-closing');
+    showing = id;
+    for (const [k, p] of panes) p.hidden = k !== id;
+    for (const f of folders) f.classList.toggle('is-showing', f.dataset.open === id);
+    title.textContent = pane.dataset.title ?? '';
+    page.hidden = !pane.dataset.href;
+    page.href = pane.dataset.href ?? '/';
+    page.textContent = pane.dataset.hrefLabel ?? 'Full page';
+    win.hidden = false;
+    files.inert = true;
+    body.scrollTop = 0;
+    if (push) setAddress(id);
+    win.focus({ preventScroll: true });
+    playLatch();
+    tell();
+    if (id === 'specimens') {
+      const spec = document.querySelector<HTMLElement>('[data-spec-tab].is-active')?.dataset.specTab ?? 'rcd3';
+      window.dispatchEvent(new CustomEvent('xb-spec-visible', { detail: { spec } }));
+    }
+    if (fresh && !instant && movementOn()) {
+      motion = win.animate([inFolder(id), { opacity: 1, offset: 0.45 }, { opacity: 1, transform: 'none' }], {
+        duration: 420,
+        easing: 'cubic-bezier(0.19, 1, 0.22, 1)',
+      });
+    }
+  }
+
+  function close(push = true) {
+    if (!showing) return;
+    const id = showing;
+    showing = '';
+    win.classList.add('is-closing');
+    files.inert = false;
+    for (const f of folders) f.classList.remove('is-showing');
+    if (push) setAddress('');
+    folderOf(id)?.querySelector<HTMLElement>('.gf-name > a')?.focus({ preventScroll: true });
+    playKey();
+    tell();
+    const done = () => {
+      win.hidden = true;
+      win.classList.remove('is-closing');
+      moved = { x: 0, y: 0 };
+      win.style.translate = '';
+    };
+    motion?.cancel();
+    if (!movementOn()) return done();
+    motion = win.animate([{ opacity: 1, transform: 'none' }, inFolder(id)], { duration: 240, easing: 'cubic-bezier(0.4, 0, 0.8, 0.4)', fill: 'forwards' });
+    motion.onfinish = () => {
+      done();
+      motion?.cancel();
+    };
+  }
+
+  // Every link that means a pane opens it here; with a modifier key it stays a link.
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
+    if (!a) return;
+    const inFolderOf = a.closest<HTMLElement>('#xb-desk [data-open]')?.dataset.open;
+    const to = new URL(a.href);
+    const here = to.origin === location.origin && to.pathname === '/';
+    const spec = here ? to.searchParams.get('spec') : null;
+    const id = inFolderOf ?? (here ? to.searchParams.get('open') : null);
+    if (spec) {
+      e.preventDefault();
+      window.dispatchEvent(new CustomEvent('xb-mount-spec', { detail: { spec } }));
+    } else if (id && panes.has(id)) {
+      e.preventDefault();
+      document.querySelector<HTMLDialogElement>('dialog[open]')?.close();
+      if (id === showing) close();
+      else open(id);
+    } else if (a.matches('[data-xb-home-reset]') && showing) {
+      e.preventDefault();
+      close();
+    }
+  });
+
+  document.getElementById('xb-win-close')!.addEventListener('click', () => close());
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && showing && !e.defaultPrevented && !document.querySelector('dialog[open]')) close();
+  });
+  window.addEventListener('xb-mount-spec', () => open('specimens'));
+
+  function fromAddress(instant: boolean) {
+    const q = new URLSearchParams(location.search);
+    const id = q.get('open') ?? q.get('ring') ?? (q.has('spec') ? 'specimens' : '');
+    if (panes.has(id)) open(id, { push: false, instant });
+    else close(false);
+  }
+  window.addEventListener('popstate', () => fromAddress(true));
+
+  // The window moves by its bar.
+  let grip: { x: number; y: number } | null = null;
+  bar.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || small.matches || (e.target as Element).closest('a, button')) return;
+    grip = { x: e.clientX - moved.x, y: e.clientY - moved.y };
+    bar.setPointerCapture(e.pointerId);
+  });
+  bar.addEventListener('pointermove', (e) => {
+    if (!grip) return;
+    const reach = win.offsetWidth / 2;
+    moved = {
+      x: Math.max(-reach, Math.min(reach, e.clientX - grip.x)),
+      y: Math.max(0, Math.min(win.offsetHeight - 60, e.clientY - grip.y)),
+    };
+    win.style.translate = `${moved.x}px ${moved.y}px`;
+  });
+  for (const type of ['pointerup', 'pointercancel']) bar.addEventListener(type, () => (grip = null));
+  small.addEventListener('change', () => {
+    moved = { x: 0, y: 0 };
+    win.style.translate = '';
+  });
+
+  startFolderPlanets();
+  // After every module on the page is listening.
+  window.addEventListener('load', () => fromAddress(true), { once: true });
+</script>

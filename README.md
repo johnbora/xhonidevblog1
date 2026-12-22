@@ -4,7 +4,7 @@ Forward Deployed Engineer portfolio, proof-of-work project ledger, engineering w
 
 ## Highlights
 
-- **Glass surfaces, plain type:** the home screen is the hourglass plus six sections whose records are folders with papers in a frosted pocket (`src/styles/glass.css`, `src/components/glass/`). Search on `Ctrl K` takes names and the short codes (`RCD3`, `3D`, `TERM`, `AWS` to `SEC`). Opt-in interface sound, stateful URL + `sessionStorage` memory, and a preview drawer for external sites. See `docs/adr/0002-glass-surfaces-and-plain-type.md`.
+- **Glass surfaces, plain type:** the home screen is a glass desktop. Each company is a folder with a turning planet; it opens onto that planet, which the visitor turns by hand to find the company's records. Everything else is in the dock and opens in one glass window (`src/components/desktop/`, `src/components/glass/`, `src/lib/planets/`). Search on `Ctrl K` takes names and the short codes (`RCD3`, `3D`, `TERM`, `AWS` to `SEC`). Opt-in interface sound, stateful URL + `sessionStorage` memory, and a preview drawer for external sites. See `docs/adr/0002-glass-surfaces-and-plain-type.md`.
 - **3 Native Interactive Specimens (`/`):**
   - `RCD-STD-003` — RoseCloud Loudoun County, VA interactive Deck Framing Plan S-1 + Plat Setback CAD & `.SVG` export.
   - `XB-3D-001` — Lazy-loaded Three.js GLB & shader pass inspector (`bora-mark.glb` + procedural Watch-Town pearlescent calibre, `PBR` / `WIREFRAME` / `NORMALS` / `CLAY` passes + live FPS/tris/camera HUD).

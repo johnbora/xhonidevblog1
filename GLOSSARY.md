@@ -27,7 +27,7 @@ The dense tabular index of all shipped **System** records, cross-referenced to t
 _Avoid_: Portfolio grid, showcase
 
 **Folder**:
-One **System**, **Company** or track on the home screen: a glass folder with a turning **Planet** inside and a frosted pocket that carries its one-line summary. Facts from the record stand under the name. The whole folder opens the record.
+A **Company**, **System**, track or section of the site, shown as a glass folder with a turning **Planet** inside. The whole folder opens it.
 _Avoid_: Card, tile
 
 **Sheet**:
@@ -35,8 +35,12 @@ A pane of glass for long reading: a **Company** record, a case file or an **Essa
 _Avoid_: Panel, card
 
 **Planet**:
-The ball that turns inside a **Folder** or behind a **Sheet**. One world stands for one **Company** and is shared by all its **Systems**, seen from different sides. Tracks share one banded planet in the track's own colour.
+The ball that turns inside a **Folder** or behind a **Sheet**, and at full size in a company's window, where it is turned by hand. One world stands for one **Company** and is shared by all its **Systems**, seen from different sides. Tracks share one banded planet in the track's own colour.
 _Avoid_: Orb, globe
+
+**Desktop**:
+The home screen: **Company** folders on a still wallpaper, a dock with the other folders, and one glass window that a folder opens into.
+_Avoid_: Splash, landing, portal
 
 **Endpoint**:
 A verified web address belonging to a **Company** or **System**. Planned custom domains are shown as plain text alongside working preview links when DNS is still rolling out.

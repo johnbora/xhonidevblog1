@@ -1,10 +1,9 @@
 ---
 import Head, { type Props as HeadProps } from '@/components/Head.astro';
 import CommandPalette from '@/components/CommandPalette.astro';
-import FooterMark3D from '@/components/FooterMark3D.astro';
 import PreviewDrawer from '@/components/PreviewDrawer.astro';
 import TerminalBg from '@/components/TerminalBg.astro';
-import { SITE_BRAND, SOCIALS, SOCIAL_PROFILES } from '@/consts';
+import { SITE_BRAND } from '@/consts';
 
 export interface Props {
   title?: string;
@@ -14,13 +13,8 @@ export interface Props {
 
 const { title = SITE_BRAND, headProps, splashMode = false } = Astro.props;
 const path = Astro.url.pathname;
-/** Sections in the top bar. The one being read stays lit. */
-const RAIL_LINKS = [
-  { href: '/experience/', label: 'My Companies' },
-  { href: '/portfolio/', label: 'My Work' },
-  { href: '/method/', label: 'My Method' },
-  { href: '/contact/', label: 'Contact' },
-];
+/** Everything else is in the folders on the desktop. */
+const RAIL_LINKS = [...(splashMode ? [] : [{ href: '/', label: 'Desktop' }]), { href: '/contact/', label: 'Contact' }];
 ---
 
 <!doctype html>
@@ -31,7 +25,7 @@ const RAIL_LINKS = [
     <TerminalBg />
     <a class="skip-link" href="#main">Skip to content</a>
 
-    <!-- Top bar: name, sections, search, sound -->
+    <!-- Top bar: name, contact, search, movement, sound -->
     <header class="top-rail">
       <div class="rail-left">
         <a class="brand" href="/" data-xb-home-reset>
@@ -40,18 +34,23 @@ const RAIL_LINKS = [
         </a>
       </div>
 
-      <nav class="rail-nav" aria-label="Main">
-        {RAIL_LINKS.map((l) => (
-          <a href={l.href} aria-current={path.startsWith(l.href) ? 'page' : undefined}>{l.label}</a>
-        ))}
-      </nav>
-
       <div class="rail-right">
+        <nav class="rail-nav" aria-label="Main">
+          {RAIL_LINKS.map((l) => (
+            <a href={l.href} aria-current={path === l.href ? 'page' : undefined}>{l.label}</a>
+          ))}
+        </nav>
         <button type="button" class="rail-btn" data-open-cmd title="Search (Ctrl K)">
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
             <circle cx="7" cy="7" r="4.6" /><path d="m10.6 10.6 3 3" />
           </svg>
           <span class="rail-btn-word">Search</span>
+        </button>
+        <button type="button" class="rail-btn" id="xb-move-btn" aria-pressed="true" aria-label="Movement" title="Movement">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path class="move-on" d="M5.6 3.6v8.8M10.4 3.6v8.8" />
+            <path class="move-off" d="M5 3.4v9.2L12.4 8z" />
+          </svg>
         </button>
         <button type="button" class="rail-btn" id="xb-sfx-btn" aria-pressed="false" aria-label="Click sounds" title="Click sounds">
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -78,90 +77,26 @@ const RAIL_LINKS = [
       </div>
     )}
 
-    {!splashMode && (
-      <footer class="xb-foot" aria-label="Site footer">
-        <div class="xb-foot-inner">
-          <div class="xb-foot-brand-zone">
-            <FooterMark3D />
-            <div class="xb-foot-identity">
-              <div class="xb-foot-title">{SITE_BRAND}</div>
-              <p class="xb-foot-desc">Founder &amp; Operations Engineer</p>
-            </div>
-          </div>
-
-          <div class="xb-foot-links-zone">
-            <div class="xb-foot-col">
-              <div class="xb-foot-kicker">Pages</div>
-              <ul class="xb-foot-list">
-                <li><a href="/method/">My Method</a></li>
-                <li><a href="/experience/">Where I've Been</a></li>
-                <li><a href="/?spec=rcd3">Specimens</a></li>
-                <li><a href="/portfolio/">System Ledger</a></li>
-                <li><a href="/journal/">Media Archive</a></li>
-                <li><a href="/tracks/">DevOps Tracks</a></li>
-                <li><a href="/notes/">Journal</a></li>
-              </ul>
-            </div>
-
-            <div class="xb-foot-col">
-              <div class="xb-foot-kicker">Elsewhere</div>
-              <ul class="xb-foot-list">
-                {SOCIAL_PROFILES.map((s) => (
-                  <li>
-                    {s.href ? (
-                      <a href={s.href} target="_blank" rel="noopener noreferrer">
-                        <span>{s.label}</span>
-                        <span class="xb-foot-ext" aria-hidden="true">↗</span>
-                      </a>
-                    ) : (
-                      <span class="xb-foot-pending">
-                        <span>{s.label}</span>
-                        <span class="xb-foot-dash" aria-hidden="true">—</span>
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div class="xb-foot-col">
-              <div class="xb-foot-kicker">Direct</div>
-              <ul class="xb-foot-list">
-                {SOCIALS.map((s) => (
-                  <li>
-                    <a
-                      href={s.href}
-                      target={s.href.startsWith('http') ? '_blank' : undefined}
-                      rel={s.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                    >
-                      <span>{s.label}</span>
-                      <span class="xb-foot-meta">{s.handle}</span>
-                    </a>
-                  </li>
-                ))}
-                <li><a href="/links/">Live Endpoints</a></li>
-                <li><a href="/about/">About</a></li>
-                <li><a href="/contact/">Contact</a></li>
-                <li><a href="/privacy/">Privacy</a></li>
-                <li><a href="/mcp/">MCP Server</a></li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-      </footer>
-    )}
-
     <CommandPalette />
     <PreviewDrawer />
 
     <script>
       import { isSfxEnabled, setSfxEnabled } from '@/lib/kinetic';
+      import { movementOn, setMovement } from '@/lib/movement';
 
       // A tapped link in the top bar stays lit until its page arrives.
       const railLinks = document.querySelectorAll<HTMLAnchorElement>('.rail-nav a');
       railLinks.forEach((a) => a.addEventListener('click', () => a.classList.add('is-lit')));
       window.addEventListener('pageshow', () => railLinks.forEach((a) => a.classList.remove('is-lit')));
+
+      // Turning planets can be stopped, on every page that has them.
+      const moveBtn = document.getElementById('xb-move-btn');
+      const syncMove = () => moveBtn?.setAttribute('aria-pressed', String(movementOn()));
+      syncMove();
+      moveBtn?.addEventListener('click', () => {
+        setMovement(!movementOn());
+        syncMove();
+      });
 
       // Click sounds, off until asked for.
       const sfxBtn = document.getElementById('xb-sfx-btn');
@@ -198,9 +133,9 @@ const RAIL_LINKS = [
     /* The glow of the last link stops at the screen edge */
     overflow-x: clip;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 10px 28px;
+    gap: 10px 20px;
     padding-inline: clamp(16px, 2vw, 28px);
     background: rgb(11 12 14 / 0.72);
     -webkit-backdrop-filter: var(--glass-blur);
@@ -255,8 +190,9 @@ const RAIL_LINKS = [
     background: none;
   }
 
-  /* Plain words that warm up like the sun at the waist of the glass */
+  /* Plain words that warm up like a sun */
   .rail-nav {
+    margin-right: 14px;
     display: flex;
     align-items: center;
     gap: clamp(14px, 2vw, 30px);
@@ -264,6 +200,7 @@ const RAIL_LINKS = [
 
   .rail-nav a {
     position: relative;
+    line-height: 20px;
     padding-block: 10px;
     font-size: 14px;
     font-weight: 500;
@@ -358,11 +295,13 @@ const RAIL_LINKS = [
   }
 
   .rail-btn .sfx-on,
+  .rail-btn .move-on,
+  .rail-btn[aria-pressed='true'] .move-off,
   .rail-btn[aria-pressed='true'] .sfx-off {
     display: none;
   }
 
-  .rail-btn[aria-pressed='true'] .sfx-on {
+  .rail-btn[aria-pressed='true'] :is(.sfx-on, .move-on) {
     display: inline;
   }
 
@@ -400,107 +339,6 @@ const RAIL_LINKS = [
     padding-bottom: 40px;
   }
 
-  /* FOOTER */
-  .xb-foot {
-    position: relative;
-    z-index: 2;
-    width: 100%;
-    background: rgb(255 255 255 / 0.018);
-    border-top: 1px solid var(--border);
-  }
-
-  .xb-foot-inner {
-    display: grid;
-    grid-template-columns: minmax(260px, auto) minmax(0, 1fr);
-    align-items: start;
-    gap: 32px 48px;
-    padding: 40px clamp(16px, 3vw, 44px);
-  }
-
-  .xb-foot-brand-zone {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-  }
-
-  .xb-foot-identity {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .xb-foot-title {
-    font-size: 16px;
-    font-weight: 500;
-    letter-spacing: -0.02em;
-    color: var(--ink);
-  }
-
-  .xb-foot-desc {
-    font-size: 14px;
-    line-height: 1.4;
-    color: var(--muted);
-  }
-
-  .xb-foot-links-zone {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(120px, 1fr));
-    gap: 28px 40px;
-    justify-self: end;
-    width: min(100%, 560px);
-    align-items: start;
-  }
-
-  .xb-foot-kicker {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--ink);
-    margin-bottom: 10px;
-  }
-
-  .xb-foot-list {
-    list-style: none;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 14px;
-  }
-
-  .xb-foot-list a,
-  .xb-foot-pending {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding-block: 1px;
-    text-decoration: none;
-    color: var(--ink-secondary);
-    transition: color 0.2s var(--snap), transform 0.2s var(--snap);
-  }
-
-  .xb-foot-list a:hover {
-    color: var(--ink);
-    transform: translateX(2px);
-  }
-
-  .xb-foot-pending {
-    color: var(--muted);
-  }
-
-  .xb-foot-ext,
-  .xb-foot-meta,
-  .xb-foot-dash {
-    color: var(--muted);
-    font-size: 13px;
-    transition: color 0.2s var(--snap);
-  }
-
-  .xb-foot-list a:hover .xb-foot-ext,
-  .xb-foot-list a:hover .xb-foot-meta {
-    color: var(--accent);
-  }
-
   @media (width <= 960px) {
     .rail-btn-word {
       display: none;
@@ -519,58 +357,28 @@ const RAIL_LINKS = [
       padding-bottom: 28px;
     }
 
-    .xb-foot-inner {
-      padding: 20px 14px 18px;
-      grid-template-columns: 1fr;
-      gap: 20px;
-    }
-
-    .xb-foot-links-zone {
-      justify-self: stretch;
-      width: 100%;
-    }
-  }
-
-  /* Phones: the links take a second row under the name. */
-  @media (width <= 720px) {
-    .top-rail {
-      grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-rows: 48px 34px;
-      row-gap: 0;
-      align-content: start;
-    }
-
-    .rail-nav {
-      grid-column: 1 / -1;
-      grid-row: 2;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .rail-nav a {
-      padding-block: 7px 10px;
-    }
-
-    .rail-nav a::before {
-      inset: -8px -16px;
-    }
-  }
-
-  @media (width <= 350px) {
-    .rail-nav a {
-      font-size: 12.5px;
-    }
   }
 
   @media (width <= 560px) {
-    .xb-foot-brand-zone {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 10px;
+    .top-rail {
+      gap: 8px;
+      padding-inline: 14px 6px;
     }
 
-    .xb-foot-links-zone {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .rail-right {
+      gap: 0;
+    }
+
+    .rail-nav {
+      margin-right: 6px;
+    }
+  }
+
+  /* The narrowest phones: the mark alone stands for the name on inner pages. */
+  @media (width <= 400px) {
+    :global(body:not(.is-splash-mode)) .brand-name {
+      position: absolute;
+      clip-path: inset(50%);
     }
   }
 </style>
