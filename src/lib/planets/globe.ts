@@ -178,7 +178,7 @@ export function createGlobe(view: HTMLElement): Globe {
     last = now;
     try {
       painter ??= new Painter(gfx.tier === 'min' ? 256 : 512, () => lostCanvas.dispatchEvent(new Event('lost')));
-      const clear = painter.orbitReady();
+      const clear = painter.orbitReady(world);
       if (!painter.has(world)) {
         painter.keepOnly(world);
         if (painter.ready(world)) painter.paint(world);

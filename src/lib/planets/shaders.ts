@@ -147,6 +147,7 @@ uniform vec3 uCloud;
 uniform float uClear;    // cloud below this density is not there
 uniform float uBreath;   // how thick the air is
 uniform float uGrain;    // how rough the ground is close up; 0 leaves it out
+uniform float uStars;    // 0 leaves the stars out
 out vec4 outColor;
 
 const vec3 SUN = normalize(vec3(-0.62, 0.52, 0.58));
@@ -229,7 +230,128 @@ void main() {
   vec2 at = 0.2 + 0.6 * vec2(hash(id + 7.1), hash(id + 19.7));
   float size = 21.0 * uPx * (0.7 + 1.1 * hash(id + 3.3));
   float star = step(0.8, pick) * (1.0 - smoothstep(size * 0.4, size, distance(fract(cell), at))) * (0.25 + 0.75 * hash(id + 5.9));
-  vec3 space = halo + vec3(0.86, 0.92, 1.0) * star * (1.0 - min(rim * 2.0, 1.0));
+  vec3 space = halo + vec3(0.86, 0.92, 1.0) * star * uStars * (1.0 - min(rim * 2.0, 1.0));
   float behind = clamp(max(max(space.r, space.g), space.b), 0.0, 1.0);
   outColor = vec4(mix(min(space, vec3(1.0)), ground, a), mix(behind, 1.0, a));
+}`;
+
+const EYE = `
+uniform mat3 uTurn;      // view to planet
+uniform vec2 uAt;
+uniform float uAspect;
+uniform float uEye;
+uniform float uFocal;
+vec4 seen(vec3 v) {
+  float far = uEye - v.z;
+  return vec4((uAt * far + v.xy * uFocal) / vec2(uAspect, 1.0), far * 1.01 - 0.2, far);
+}
+const vec3 SUN = normalize(vec3(-0.62, 0.52, 0.58));`;
+
+/** Leaves out what the planet itself hides. */
+const BEHIND = `
+uniform float uEye;
+bool behind(vec3 at) {
+  vec3 ray = at - vec3(0, 0, uEye);
+  float far = length(ray);
+  ray /= far;
+  float along = -uEye * ray.z;
+  float r2 = uEye * uEye - along * along;
+  return r2 < 1.0 && along - sqrt(1.0 - r2) < far - 0.004;
+}`;
+
+/** Obelisks on the capital (standing.ts), one draw for all of them. */
+export const OBELISK_VERT = `#version 300 es
+precision highp float;
+layout(location = 0) in vec3 aCorner;   // across, across, level
+layout(location = 1) in vec3 aSide;     // the side's direction, and where along it
+layout(location = 2) in vec4 aStands;   // place, height
+layout(location = 3) in float aBuilt;
+out vec3 vAt;
+out vec3 vFacing;
+out vec3 vOn;       // along the side, up the shaft, 1 on the tip
+out float vUp;
+flat out float vWhole;
+flat out float vSeed;
+${EYE}
+void main() {
+  vec3 up = aStands.xyz;
+  vec3 east = normalize(cross(vec3(0, 1, 0), up));
+  vec3 north = cross(up, east);
+  float whole = step(1.0, aBuilt);
+  float high = aCorner.z < 0.5 ? -0.03 : aCorner.z < 1.5 ? 0.9 * aBuilt : mix(0.9 * aBuilt, 1.0, whole);
+  float wide = aStands.w / 20.0 * (aCorner.z > 1.5 ? 0.0 : 1.0 - 0.38 * max(high, 0.0) / 0.9);
+  vec3 p = up * (1.0 + high * aStands.w) + (east * aCorner.x + north * aCorner.y) * wide;
+  bool cap = aCorner.z > 1.5 || gl_VertexID % 9 > 5;
+  vec3 n = cap && whole < 0.5 ? up : normalize(east * aSide.x + north * aSide.y + up * (cap ? 0.36 : 0.02));
+  vAt = p * uTurn;             // the matrix from the left: planet to view
+  vFacing = n * uTurn;
+  vUp = dot(up * uTurn, SUN);
+  vOn = vec3(aSide.z, high, cap ? 1.0 : 0.0);
+  vWhole = whole;
+  vSeed = fract(dot(up, vec3(37.1, 91.7, 53.3)));
+  gl_Position = seen(vAt);
+}`;
+
+export const OBELISK = `#version 300 es
+precision highp float;
+in vec3 vAt;
+in vec3 vFacing;
+in vec3 vOn;
+in float vUp;
+flat in float vWhole;
+flat in float vSeed;
+uniform vec3 uLight;
+out vec4 outColor;
+const vec3 SUN = normalize(vec3(-0.62, 0.52, 0.58));
+${BEHIND}
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main() {
+  if (behind(vAt)) discard;
+  float day = smoothstep(-0.12, 0.34, vUp);
+  // Two kinds of marble, as on the one in Washington: the work stopped a third of the way up.
+  vec3 marble = mix(vec3(0.74, 0.69, 0.60), vec3(0.95, 0.94, 0.90), smoothstep(0.27, 0.28, vOn.y));
+  // Lines of a deed, cut into each side, once the shaft is near enough to show them.
+  float row = vOn.y * 46.0;
+  float word = step(0.24, hash(vec2(floor(vOn.x * 5.0 + vSeed * 9.0), floor(row) + vSeed * 50.0)));
+  float cut = step(abs(vOn.x), 0.68) * step(0.32, vOn.y) * step(vOn.y, 0.84) * word * smoothstep(0.5, 0.6, fract(row)) * (1.0 - smoothstep(0.35, 0.8, fwidth(row)));
+  marble *= 1.0 - 0.45 * cut * (1.0 - vOn.z);
+  vec3 v = marble * (0.02 + day * (0.3 + 1.7 * max(dot(normalize(vFacing), SUN), 0.0)));
+  // The tip is lit when the transaction closes.
+  vec3 lamp = pow(uLight, vec3(2.2));
+  v += lamp * vOn.z * vWhole * mix(1.5, 0.35, day);
+  v += lamp * 0.25 * (1.0 - day) * smoothstep(0.5, 0.0, vOn.y);
+  v = v * (1.0 + 0.08 * v) / (1.0 + 0.62 * v);
+  outColor = vec4(pow(max(v, 0.0), vec3(0.4545)), 1.0);
+}`;
+
+export const SHADOW_VERT = `#version 300 es
+precision highp float;
+layout(location = 0) in vec2 aAlong;
+layout(location = 2) in vec4 aStands;
+layout(location = 3) in float aBuilt;
+out vec3 vAt;
+out float vDark;
+${EYE}
+void main() {
+  vec3 up = aStands.xyz;
+  vec3 sun = uTurn * SUN;
+  float high = dot(up, sun);
+  vec3 away = -normalize(sun - up * high);
+  float reach = min(aStands.w * aBuilt * sqrt(1.0 - high * high) / max(high, 0.05), 0.5);
+  float wide = aStands.w / 18.0 * (1.0 - 0.45 * aAlong.x);
+  vec3 p = normalize(up + away * reach * aAlong.x + cross(up, away) * wide * aAlong.y);
+  vAt = p * uTurn;
+  vDark = 0.62 * smoothstep(0.02, 0.2, high) * (1.0 - 0.4 * aAlong.x);
+  gl_Position = seen(vAt);
+}`;
+
+export const SHADOW = `#version 300 es
+precision highp float;
+in vec3 vAt;
+in float vDark;
+out vec4 outColor;
+${BEHIND}
+void main() {
+  if (behind(vAt)) discard;
+  outColor = vec4(0, 0, 0, vDark);
 }`;

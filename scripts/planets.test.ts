@@ -30,7 +30,7 @@ test('a chosen place comes to the middle of the view', () => {
 
 test('places stand apart, so their names do not run into each other', () => {
   for (let n = 2; n <= 8; n++) {
-    const all = places(n, FIRST_PLACE.moon);
+    const all = places(n, FIRST_PLACE.capital);
     all.forEach((a, i) => all.slice(i + 1).forEach((b) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 0.5, `${n} places`)));
   }
 });

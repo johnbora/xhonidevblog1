@@ -14,7 +14,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { VERT } from '../../src/lib/planets/shaders.ts';
 import { places } from '../../src/lib/planets/turn.ts';
-import { FIRST_PLACE, MCLEANS_RECORDS, WORLDS } from '../../src/lib/planets/worlds.ts';
+import { FIRST_PLACE, RECORDS, WORLDS } from '../../src/lib/planets/worlds.ts';
 import { bake, type Site } from './surface.ts';
 
 // Not a dependency of the site: point PLAYWRIGHT at a copy elsewhere.
@@ -33,7 +33,7 @@ const browser = await chromium.launch({
 
 /** A fire for each record of McLean's Hearth, and small warm springs in the snow between them. */
 function oases(): Site[] {
-  const fires = places(MCLEANS_RECORDS, FIRST_PLACE.ice).map((p, i): Site => [...p, i ? 0.22 : 0.27]);
+  const fires = places(RECORDS.ice, FIRST_PLACE.ice).map((p, i): Site => [...p, i ? 0.22 : 0.27]);
   const springs = Array.from({ length: 34 }, (_, i): Site => {
     const y = 1 - (2 * i + 1) / 34;
     const turn = i * 2.39996 + 0.5 * Math.sin(i * 7.1);
@@ -43,6 +43,9 @@ function oases(): Site[] {
   const clear = (s: Site) => Math.abs(s[1]) < 0.8 && fires.every((f) => Math.hypot(f[0] - s[0], f[1] - s[1], f[2] - s[2]) > 0.42);
   return [...fires, ...springs.filter(clear)];
 }
+
+/** The great squares of the capital: one at each record of Silver Properties. */
+const squares = () => places(RECORDS.capital, FIRST_PLACE.capital).map((p): Site => [...p, 0.3]);
 
 async function world(name: string, n: number, blocks = 5) {
   const page = await browser.newPage();
@@ -133,7 +136,7 @@ async function world(name: string, n: number, blocks = 5) {
         }),
       );
     },
-    { vert: VERT, frag: bake(n, name === 'ice' ? oases() : []), drawn: DRAWN, sides: name === 'bands' ? SIDES.slice(0, 2) : blocks === 1 ? [512] : SIDES, blocks },
+    { vert: VERT, frag: bake(n, name === 'ice' ? oases() : name === 'capital' ? squares() : []), drawn: DRAWN, sides: name === 'bands' ? SIDES.slice(0, 2) : blocks === 1 ? [512] : SIDES, blocks },
   );
   await page.close();
   for (const [side, data] of files) {

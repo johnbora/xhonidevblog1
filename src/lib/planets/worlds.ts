@@ -2,7 +2,7 @@
  * The planets inside the glass folders. One world stands for one company; the
  * study tracks share a banded planet that takes the track's own colour.
  */
-export const WORLDS = ['ice', 'moon', 'sea', 'dusk', 'forest', 'trench', 'bands'] as const;
+export const WORLDS = ['ice', 'capital', 'sea', 'dusk', 'forest', 'trench', 'bands'] as const;
 export type World = (typeof WORLDS)[number];
 
 export interface WorldLook {
@@ -15,8 +15,8 @@ export interface WorldLook {
 export const LOOKS: Record<World, WorldLook> = {
   // McLean's Hearth: a frozen planet, thawed round a fire for each part of the work. Heat is what the company brings.
   ice: { air: '#cfe6ff', light: '#ff7a3d' },
-  // Silver Properties: a silver moon of lots, crossed by one lit road.
-  moon: { air: '#aeb6c6', light: '#ffe2a6' },
+  // Silver Properties: a planned city of silver stone, with an obelisk for every closed transaction.
+  capital: { air: '#b9c8e0', light: '#ffe2a6' },
   // Reduced: a sea with shell beaches and pearl cloud.
   sea: { air: '#a5f0e2', light: '#fbfaf8' },
   // RoseCloud: a drawn planet at dusk, its towns lit.
@@ -41,7 +41,7 @@ export interface OrbitLook {
 
 export const ORBITS: Record<World, OrbitLook> = {
   ice: { cloud: '#f2f8ff', clear: 0.42, breath: 1, grain: 0.5 },
-  moon: { cloud: '#ffffff', clear: 1, breath: 0.12, grain: 0.8 },
+  capital: { cloud: '#ffffff', clear: 0.6, breath: 0.6, grain: 0.35 },
   sea: { cloud: '#fbfaf8', clear: 0.56, breath: 1, grain: 0.3 },
   dusk: { cloud: '#ffd9c6', clear: 0.46, breath: 1, grain: 0.55 },
   forest: { cloud: '#efe3bd', clear: 0.5, breath: 0.8, grain: 0.6 },
@@ -51,7 +51,7 @@ export const ORBITS: Record<World, OrbitLook> = {
 
 export const COMPANY_WORLD: Record<string, World> = {
   'mcleans-hearth': 'ice',
-  'silver-properties-group': 'moon',
+  'silver-properties-group': 'capital',
   reduced: 'sea',
   'rosecloud-design': 'dusk',
   antlerthorne: 'forest',
@@ -68,13 +68,13 @@ export const COMPANY_TINT: Record<string, string> = {
   'agency-interregnum': '#5773e0',
 };
 
-/** The ice world has a fire and an oasis at each record of McLean's Hearth, so its map is made for this many. */
-export const MCLEANS_RECORDS = 4;
+/** Worlds that are shaped round their company's records are made for this many: a fire, or a tall obelisk, at each. */
+export const RECORDS = { ice: 4, capital: 3 };
 
 /** Where the first record stands on each world. On the ice world it is the largest fire. */
 export const FIRST_PLACE: Record<World, [number, number, number]> = {
   ice: [0.44, 0.16, 0.884],
-  moon: [0, 0.2, 0.98],
+  capital: [0, 0.2, 0.98],
   sea: [0.3, 0.24, 0.923],
   dusk: [0.2, 0.18, 0.963],
   forest: [-0.2, 0.2, 0.959],

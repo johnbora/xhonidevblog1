@@ -27,7 +27,7 @@ const files: [string, string][] = await page.evaluate(async (worlds: string[]) =
   const painter = new Painter(512, () => {});
   const out: [string, string][] = [];
   for (const world of worlds) {
-    while (![painter.orbitReady(), painter.ready(world)].every(Boolean)) await new Promise((r) => setTimeout(r, 30));
+    while (![painter.orbitReady(world), painter.ready(world)].every(Boolean)) await new Promise((r) => setTimeout(r, 30));
     painter.paint(world);
     const front = facing(FIRST_PLACE[world]);
     // As globe.ts has it on arrival.
@@ -35,18 +35,13 @@ const files: [string, string][] = await page.evaluate(async (worlds: string[]) =
     const take = (w: number, h: number, camera: object, solid: boolean) => {
       const c = document.createElement('canvas');
       [c.width, c.height] = [w, h];
-      painter.orbit({ ctx: c.getContext('2d')!, world, turn, camera, drift: 0.4, grain: true });
+      painter.orbit({ ctx: c.getContext('2d')!, world, turn, camera, drift: 0.4, grain: true, stars: solid });
       const to = document.createElement('canvas');
       [to.width, to.height] = [w, h];
       const ctx = to.getContext('2d')!;
       if (solid) {
         ctx.fillStyle = '#05060a';
         ctx.fillRect(0, 0, w, h);
-      } else {
-        // Without the stars, which the page's own picture has elsewhere.
-        ctx.beginPath();
-        ctx.arc(w / 2, h / 2, (w / 2.4) * 1.03, 0, 7);
-        ctx.clip();
       }
       ctx.drawImage(c, 0, 0);
       return to.toDataURL(solid ? 'image/jpeg' : 'image/webp', 0.8).split(',')[1]!;

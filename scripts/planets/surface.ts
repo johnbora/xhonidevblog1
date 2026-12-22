@@ -45,20 +45,6 @@ float ridge(vec3 p) {
   for (int i = 0; i < 5; i++) { float n = 1.0 - abs(noise(p) * 2.0 - 1.0); v += a * n * n; p = p.yzx * 2.1 + 5.3; a *= 0.48; }
   return v;
 }
-/** Craters: a bowl with a raised lip around each scattered point. */
-float craters(vec3 d, float s) {
-  vec3 p = d * s, i = floor(p);
-  float h = 0.0;
-  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
-    vec3 c = i + vec3(x, y, z);
-    vec3 r = hash3(c);
-    if (r.x > 0.62) continue;
-    float size = 0.16 + 0.34 * r.y * r.y;
-    float q = distance(p, c + 0.2 + 0.6 * hash3(c + 7.7)) / size;
-    h += (fall(1.0, 1.35, q) * 0.45 - fall(0.45, 1.02, q)) * size;
-  }
-  return h;
-}
 /** Scattered towns: bright points gathered where the ground suits them. */
 float towns(vec3 d, float s, float where) {
   vec3 p = d * s, i = floor(p);
@@ -87,6 +73,16 @@ float pool(vec3 d, float near) {
   return smoothstep(0.5, 0.54, fbm(d * 6.0 + 30.0) + 0.1 * near) * fall(0.7, 0.78, near) * smoothstep(0.16, 0.22, near);
 }
 
+/** Capital: a river that winds through the plan. */
+float river(vec3 d) {
+  return fall(0.012, 0.02, abs(fbm(d * 1.5 + 0.35 * fbm(d * 5.0) + 3.0) - 0.47));
+}
+/** Distance to the nearest line of a grid, in planet radii. step: degrees between lines. */
+float grid(vec2 deg, float narrow, float every) {
+  vec2 q = abs(fract(deg / every + 0.5) - 0.5) * every * vec2(1.0, narrow) * 0.01745;
+  return min(q.x, q.y);
+}
+
 float height(vec3 d) {
 #if WORLD == 0
   float near = warmth(d);
@@ -95,7 +91,7 @@ float height(vec3 d) {
   float bed = 0.1 + fbm(d * 13.0) * 0.12 * (1.0 - pool(d, near));
   return mix(bed, snow, smoothstep(0.78, 1.05, near));
 #elif WORLD == 1
-  return fbm(d * 3.0) * 0.45 + craters(d, 2.6) * 0.8 + craters(d + 3.1, 5.5) * 0.45 + craters(d + 9.2, 11.0) * 0.24;
+  return fbm(d * 2.0) * 0.3 - 0.05 * river(d);
 #elif WORLD == 2
   return max(fbm(d * 1.9 + 4.0), 0.535) * 0.8;
 #elif WORLD == 3
@@ -123,7 +119,7 @@ void main() {
   float h = height(d);
   vec3 g = vec3(height(d + vec3(E, 0, 0)), height(d + vec3(0, E, 0)), height(d + vec3(0, 0, E))) - h;
   g /= E;
-  const float relief = WORLD == 1 ? 0.5 : WORLD == 5 ? 0.05 : WORLD == 4 ? 0.34 : 0.17;
+  const float relief =  WORLD == 5 ? 0.05 : WORLD == 4 ? 0.34 : 0.17;
   vec3 n = normalize(d - relief * (g - dot(g, d) * d));
 
   vec3 col = vec3(0.5);
@@ -152,11 +148,50 @@ void main() {
     light = max(light, exp(-a * a / 0.0045) + 0.3 * exp(-a * a / 0.09));
   }
 #elif WORLD == 1
-  col = mix(hex(0x5c6370), hex(0xc3c9d4), smoothstep(0.28, 0.7, fbm(d * 2.1 + 6.0)));
-  col *= 0.86 + 0.28 * f;
-  float road = abs(dot(d, normalize(vec3(0.55, 0.78, -0.3))) + 0.07 * (fbm(d * 3.0) - 0.5) - 0.05);
-  light = fall(0.004, 0.02, road) * (0.55 + 0.45 * step(0.45, noise(d * 60.0)));
-  light = max(light, towns(d, 13.0, 0.22) * fall(0.02, 0.2, road));
+  vec2 deg = vec2(asin(d.y), atan(d.x, d.z)) * 57.29578;
+  float narrow = sqrt(max(1.0 - d.y * d.y, 0.0));
+  float poles = smoothstep(60.0, 61.0, abs(deg.x));
+  // Every square of the plan is lawn or stone, and is cut into lots.
+  vec2 square = floor(deg / 10.0);
+  float kind = hash(vec3(square, 3.0));
+  float lot = hash(vec3(floor(deg / 2.5), 8.0));
+  vec3 lawn = mix(hex(0x4c5f50), hex(0x7d8c74), 0.5 * lot + 0.5 * f);
+  vec3 stone = mix(hex(0x8d929b), hex(0xd0d3d8), 0.75 * lot + 0.35 * f);
+  col = mix(stone, lawn, max(step(0.8, kind), step(0.86, lot)));
+  col = mix(col, hex(0xd9dbdd), fall(0.0012, 0.0032, grid(deg, narrow, 2.5)) * 0.4);
+  float street = fall(0.0032, 0.0062, grid(deg, narrow, 10.0));
+  col = mix(col, mix(lawn, hex(0xe8ebee), smoothstep(0.4, 0.6, f)), poles);
+  street *= 1.0 - poles;
+  // Broad avenues run from great square to great square.
+  float avenue = 0.0;
+  for (int i = 0; i < SITES; i++) {
+    vec3 a = sites[i].xyz, b = sites[(i + 1) % SITES].xyz;
+    float off = abs(dot(d, normalize(cross(a, b))));
+    float between = step(dot(a, b), min(dot(d, a), dot(d, b)) + 0.001);
+    avenue = max(avenue, fall(0.009, 0.014, off) * between);
+  }
+  col = mix(col, hex(0xe4e2dc), max(street * 0.7, avenue));
+  float lamps = max(street * 0.45, avenue * 0.8) * step(0.4, noise(d * 110.0));
+  // The river, then the squares with their long pools.
+  float water = river(d) * (1.0 - avenue);
+  for (int i = 0; i < SITES; i++) {
+    vec3 a = sites[i].xyz;
+    vec3 east = normalize(cross(vec3(0, 1, 0), a));
+    vec2 q = vec2(dot(d - a, east), dot(d - a, cross(a, east)));
+    float front = step(0.0, dot(d, a));
+    float mall = fall(0.055, 0.058, abs(q.x)) * fall(0.225, 0.228, abs(q.y + 0.13)) * front;
+    float round_ = fall(0.085, 0.088, length(q)) * front;
+    float pool = fall(0.016, 0.018, abs(q.x)) * fall(0.095, 0.097, abs(q.y + 0.215)) * front;
+    float edge = fall(0.021, 0.023, abs(q.x)) * fall(0.1, 0.102, abs(q.y + 0.215)) * front;
+    col = mix(col, lawn * 1.05, mall);
+    col = mix(col, mix(hex(0xd8d6d0), hex(0xf3f1ea), step(0.5, fract(length(q) * 40.0))), round_);
+    col = mix(col, hex(0xe9e6dd), edge);
+    lamps = max(lamps * (1.0 - max(mall, round_)), (edge - pool) * 0.5 * step(0.5, fract(q.y * 60.0)));
+    water = max(water * (1.0 - max(mall, round_)), pool);
+  }
+  col = mix(col, mix(hex(0x24455e), hex(0x4d7f99), f), water);
+  light = max(lamps, towns(d, 24.0, 0.2) * 0.5 * (1.0 - poles)) * (1.0 - water);
+  gloss = water;
 #elif WORLD == 2
   float land = fbm(d * 1.9 + 4.0);
   float shore = smoothstep(0.44, 0.545, land);

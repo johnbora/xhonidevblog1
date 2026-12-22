@@ -5,7 +5,8 @@
  * square.
  */
 import { grainPixels } from './grain';
-import { DRAW, ORBIT, UNPACK, VERT } from './shaders';
+import { DRAW, OBELISK, OBELISK_VERT, ORBIT, SHADOW, SHADOW_VERT, UNPACK, VERT } from './shaders';
+import { MESH_SIZE, obeliskMesh, obelisks, shadowMesh } from './standing';
 import type { Camera } from './turn';
 import { LOOKS, ORBITS, type World } from './worlds';
 
@@ -35,6 +36,8 @@ export interface OrbitShot {
   drift: number;
   /** Fine grain on the ground. Costs six texture reads a pixel. */
   grain: boolean;
+  /** Off for a still picture that lies over the page's own stars. */
+  stars?: boolean;
 }
 
 interface Baked {
@@ -56,11 +59,11 @@ class Program {
   private linked = false;
   private places = new Map<string, WebGLUniformLocation | null>();
 
-  constructor(gl: WebGL2RenderingContext, frag: string) {
+  constructor(gl: WebGL2RenderingContext, frag: string, vert = VERT) {
     this.gl = gl;
     this.done = gl.getExtension('KHR_parallel_shader_compile')?.COMPLETION_STATUS_KHR;
     this.p = gl.createProgram()!;
-    for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]] as const) {
+    for (const [type, src] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]] as const) {
       const s = gl.createShader(type)!;
       gl.shaderSource(s, src);
       gl.compileShader(s);
@@ -93,6 +96,80 @@ class Program {
   }
 }
 
+/** Everything that stands on a planet, ready to draw in one call for the shapes and one for their shadows. */
+class Skyline {
+  readonly shape: Program;
+  readonly shadow: Program;
+  private solid: WebGLVertexArrayObject;
+  private flat: WebGLVertexArrayObject;
+  private count: number;
+  private corners: [number, number];
+
+  constructor(private gl: WebGL2RenderingContext) {
+    this.shape = new Program(gl, OBELISK, OBELISK_VERT);
+    this.shadow = new Program(gl, SHADOW, SHADOW_VERT);
+    const all = obelisks();
+    this.count = all.length;
+    const fill = (data: Float32Array) => {
+      const b = gl.createBuffer()!;
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      return b;
+    };
+    const stands = fill(new Float32Array(all.flatMap((o) => [...o.place, o.height, o.built])));
+    const before = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
+    const lay = (mesh: WebGLBuffer, parts: number[]) => {
+      const vao = gl.createVertexArray()!;
+      gl.bindVertexArray(vao);
+      const put = (at: number, size: number, from: number, stride: number, each: number) => {
+        gl.enableVertexAttribArray(at);
+        gl.vertexAttribPointer(at, size, gl.FLOAT, false, stride * 4, from * 4);
+        gl.vertexAttribDivisor(at, each);
+      };
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh);
+      const stride = parts.reduce((a, b) => a + b);
+      parts.forEach((size, i) => put(i, size, parts.slice(0, i).reduce((a, b) => a + b, 0), stride, 0));
+      gl.bindBuffer(gl.ARRAY_BUFFER, stands);
+      put(2, 4, 0, 5, 1);
+      put(3, 1, 4, 5, 1);
+      return vao;
+    };
+    const [solid, flat] = [obeliskMesh(), shadowMesh()];
+    this.corners = [solid.length / MESH_SIZE, flat.length / 2];
+    this.solid = lay(fill(solid), [3, 3]);
+    this.flat = lay(fill(flat), [2]);
+    gl.bindVertexArray(before);
+  }
+
+  ready(): boolean {
+    const [a, b] = [this.shape.ready(), this.shadow.ready()];
+    return a && b;
+  }
+
+  draw({ turn, camera }: OrbitShot, aspect: number, light: [number, number, number]) {
+    const { gl } = this;
+    const before = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
+    for (const [program, vao, corners] of [[this.shadow, this.flat, this.corners[1]], [this.shape, this.solid, this.corners[0]]] as const) {
+      program.use();
+      gl.uniformMatrix3fv(program.at('uTurn'), false, turn);
+      gl.uniform2f(program.at('uAt'), camera.x, camera.y);
+      gl.uniform1f(program.at('uAspect'), aspect);
+      gl.uniform1f(program.at('uEye'), camera.eye);
+      gl.uniform1f(program.at('uFocal'), camera.focal);
+      gl.uniform3fv(program.at('uLight'), light);
+      gl.bindVertexArray(vao);
+      const solid = vao === this.solid;
+      gl[solid ? 'enable' : 'disable'](gl.DEPTH_TEST);
+      gl[solid ? 'disable' : 'enable'](gl.BLEND);
+      // The picture stays as solid as it was; a shadow only darkens it.
+      gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, corners, this.count);
+    }
+    gl.disable(gl.DEPTH_TEST);
+    gl.bindVertexArray(before);
+  }
+}
+
 export class Painter {
   readonly canvas = document.createElement('canvas');
   private gl: WebGL2RenderingContext;
@@ -102,6 +179,9 @@ export class Painter {
   private draw: Program;
   private worlds = new Map<World, Baked>();
   private face: number;
+  private skyline: Skyline | null = null;
+  /** Four samples a pixel, for clean edges on what stands. */
+  private smooth: { target: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer; size: string } | null = null;
   private low: { program: Program; cloud: WebGLTexture | null; grain: WebGLTexture } | null = null;
   /** Worlds whose map did not arrive. Their still picture stays. */
   readonly broken = new Set<World>();
@@ -193,7 +273,7 @@ export class Painter {
   }
 
   /** Send for what low orbit needs besides the world; true once orbit() can draw. */
-  orbitReady(): boolean {
+  orbitReady(world: World): boolean {
     const { gl } = this;
     if (!this.low) {
       const side = 256;
@@ -210,7 +290,9 @@ export class Painter {
         })
         .then((t) => (low.cloud = t));
     }
-    return this.low.program.ready() && !!this.low.cloud;
+    if (world === 'capital') this.skyline ??= new Skyline(gl);
+    const [a, b] = [this.low.program.ready(), world !== 'capital' || this.skyline!.ready()];
+    return a && b && !!this.low.cloud;
   }
 
   private async fetchCloud() {
@@ -237,8 +319,27 @@ export class Painter {
     return t;
   }
 
+  private smoothTarget(width: number, height: number) {
+    const { gl } = this;
+    const size = `${width} ${height}`;
+    this.smooth ??= { target: gl.createFramebuffer()!, color: gl.createRenderbuffer()!, depth: gl.createRenderbuffer()!, size: '' };
+    const { smooth } = this;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, smooth.target);
+    if (smooth.size !== size) {
+      const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
+      for (const [buffer, format, at] of [[smooth.color, gl.RGBA8, gl.COLOR_ATTACHMENT0], [smooth.depth, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]] as const) {
+        gl.bindRenderbuffer(gl.RENDERBUFFER, buffer);
+        gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, width, height);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, at, gl.RENDERBUFFER, buffer);
+      }
+      smooth.size = size;
+    }
+    return smooth.target;
+  }
+
   /** Draw one planet from low orbit. Only once has(world) and orbitReady() are true. */
-  orbit({ ctx, world, turn, camera, drift, grain }: OrbitShot) {
+  orbit(shot: OrbitShot) {
+    const { ctx, world, turn, camera, drift, grain, stars = true } = shot;
     const { gl, canvas } = this;
     const { program, cloud, grain: grainMap } = this.low!;
     const { width, height } = ctx.canvas;
@@ -273,7 +374,19 @@ export class Painter {
     gl.uniform1f(program.at('uClear'), far.clear);
     gl.uniform1f(program.at('uBreath'), far.breath);
     gl.uniform1f(program.at('uGrain'), grain ? far.grain : 0);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform1f(program.at('uStars'), stars ? 1 : 0);
+    if (world === 'capital') {
+      const target = this.smoothTarget(width, height);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      this.skyline!.draw(shot, width / height, toRgb(look.light));
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, target);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+      gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    } else {
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
     ctx.clearRect(0, 0, width, height);
     ctx.drawImage(canvas, 0, 0);
   }
