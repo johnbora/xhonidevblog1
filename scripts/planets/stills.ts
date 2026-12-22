@@ -1,9 +1,12 @@
 /**
- * Takes the planets' still pictures: <world>-orbit.webp, the planet from low
+ * Takes the planets' still pictures: <world>.webp, as it stands in a folder at
+ * rest; <world>-orbit.webp, the planet from low
  * orbit, and <world>-card.jpg, the picture shown when its page is shared. Run
  * it with the dev server up (pnpm dev), after bake.ts or a change to ORBIT:
  *
  *   PLAYWRIGHT=/path/to/playwright-core/index.mjs node --experimental-strip-types scripts/planets/stills.ts http://localhost:4321
+ *
+ * Names after the address take only those worlds.
  */
 import { writeFileSync } from 'node:fs';
 import { COMPANY_WORLD } from '../../src/lib/planets/worlds.ts';
@@ -22,7 +25,7 @@ await page.waitForTimeout(1500);
 
 const files: [string, string][] = await page.evaluate(async (worlds: string[]) => {
   const { Painter } = await import('/src/lib/planets/painter.ts' as string);
-  const { cameraAt, facing, handMatrix } = await import('/src/lib/planets/turn.ts' as string);
+  const { cameraAt, facing, handMatrix, turnMatrix } = await import('/src/lib/planets/turn.ts' as string);
   const { FIRST_PLACE } = await import('/src/lib/planets/worlds.ts' as string);
   const painter = new Painter(512, () => {});
   const out: [string, string][] = [];
@@ -46,11 +49,16 @@ const files: [string, string][] = await page.evaluate(async (worlds: string[]) =
       ctx.drawImage(c, 0, 0);
       return to.toDataURL(solid ? 'image/jpeg' : 'image/webp', 0.8).split(',')[1]!;
     };
+    // In a folder: the sizes at rest from folder-planets.ts and glass.css.
+    const c = document.createElement('canvas');
+    c.width = c.height = 446;
+    painter.sheet([{ ctx: c.getContext('2d')!, size: 446, world, tint: null, turn: turnMatrix(world === 'ice' ? -0.1 : 0.4, 0.3), span: 1.4, pane: 0, lift: 0 }]);
+    out.push([`${world}.webp`, c.toDataURL('image/webp', 0.8).split(',')[1]!]);
     out.push([`${world}-orbit.webp`, take(1000, 1000, cameraAt(1, 1 / 1.2, 0, 0), false)]);
     out.push([`${world}-card.jpg`, take(1200, 630, cameraAt(1, 1.3, -0.3, -0.62), true)]);
   }
   return out;
-}, Object.values(COMPANY_WORLD));
+}, Object.values(COMPANY_WORLD).filter((w) => !process.argv[3] || process.argv.includes(w)));
 await browser.close();
 for (const [name, data] of files) {
   const bytes = Buffer.from(data, 'base64');

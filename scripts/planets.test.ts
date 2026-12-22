@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { obelisks } from '../src/lib/planets/standing.ts';
 import { cameraAt, facing, handMatrix, nearest, places, project, toView, flight, flightCurves } from '../src/lib/planets/turn.ts';
 import { readScopes } from '../src/lib/scopes.ts';
-import { COMPANY_WORLD, FIRST_PLACE, LOOKS, WORLDS } from '../src/lib/planets/worlds.ts';
+import { COMPANY_WORLD, FIRST_PLACE, RECORDS, LOOKS, WORLDS } from '../src/lib/planets/worlds.ts';
 
 const companies = readdirSync(new URL('../src/content/companies/', import.meta.url)).map((f) => f.replace(/\.mdx?$/, ''));
 
@@ -84,4 +85,24 @@ test('the still picture and the live planet fly in on one path', () => {
     assert.ok(Math.abs(at(place, i) - there) < 1e-3);
   }
   assert.equal(at(size, 40), 1);
+});
+
+test('the worlds made for a number of records have that many', () => {
+  // The marks: one for each scope, system and tool (PlanetView.astro).
+  const count = (id: string) => {
+    const text = readFileSync(new URL(`../src/content/companies/${id}.md`, import.meta.url), 'utf8');
+    const list = (name: string) => (text.match(new RegExp(`^${name}:\\s*\\[([^\\]]*)\\]`, 'm'))?.[1] ?? '').split(',').filter((v) => v.trim()).length;
+    return readScopes(text).length + list('systems') + list('specimens');
+  };
+  assert.equal(count('mcleans-hearth'), RECORDS.ice);
+  assert.equal(count('silver-properties-group'), RECORDS.capital);
+});
+
+test('obelisks stand upright on the planet, apart from each other, some unfinished', () => {
+  const all = obelisks();
+  assert.ok(all.length > 150 && all.some((o) => o.built < 1));
+  for (const o of all) assert.ok(Math.abs(Math.hypot(...o.place) - 1) < 1e-6 && o.height <= 0.3);
+  all.forEach((a, i) => {
+    for (const b of all.slice(i + 1)) assert.ok(Math.hypot(...a.place.map((v, k) => v - b.place[k]!)) > 0.05);
+  });
 });

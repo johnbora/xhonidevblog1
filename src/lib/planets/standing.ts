@@ -2,8 +2,8 @@
  * What stands on a planet: shapes too tall to be painted on the ground. They
  * are drawn in low orbit only, in front of the same camera as the ground.
  */
-import { places, type Vec3 } from './turn';
-import { FIRST_PLACE, RECORDS } from './worlds';
+import { places, type Vec3 } from './turn.ts';
+import { FIRST_PLACE, RECORDS } from './worlds.ts';
 
 export interface Standing {
   place: Vec3;
