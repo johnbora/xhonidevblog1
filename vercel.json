@@ -2,8 +2,8 @@
   "cleanUrls": true,
   "trailingSlash": true,
   "redirects": [
-    { "source": "/worlds/:path*", "destination": "/companies/:path*", "permanent": true },
-    { "source": "/companies", "destination": "/experience/", "permanent": false }
+    { "source": "/worlds/:path(.*)", "destination": "/companies/:path", "permanent": true },
+    { "source": "/companies(/?)", "destination": "/experience/", "permanent": false }
   ],
   "headers": [
     {
