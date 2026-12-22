@@ -75,6 +75,7 @@ export function createGlobe(view: HTMLElement): Globe {
   let down = false;
   let deep = 0;
   let heat = 1;
+  let fine = false;
   /** 0 far off, 1 arrived. */
   let flown = 0;
   let place = { r: 1, x: 0, y: 0 };
@@ -108,7 +109,8 @@ export function createGlobe(view: HTMLElement): Globe {
     // Beside the planet, the records cover the right of the picture.
     const beside = side.offsetTop < h / 2;
     size = { w, h, edge: beside ? side.offsetLeft : w };
-    const ratio = pixelRatioFor(gfx, w, h) * share;
+    // The core has hard edges of rock against light. A strong card draws it finer than the screen.
+    const ratio = pixelRatioFor(gfx, w, h, fine ? 2 : 1) * share;
     const [cw, ch] = [Math.round(w * ratio), Math.round(h * ratio)];
     if (cw !== canvas.width || ch !== canvas.height) {
       canvas.width = cw;
@@ -215,14 +217,17 @@ export function createGlobe(view: HTMLElement): Globe {
         painter.keepOnly(world);
         if (painter.ready(world)) painter.paint(world);
       }
-      if (!clear || !painter.has(world)) return painter.broken.has(world) ? undefined : wake();
       const moving = movementOn();
-      if (ways.length && flown === 1 && !painter.coreReady() && deep > 0) return wake();
+      if (!clear || !painter.has(world)) return painter.broken.has(world) ? undefined : wake();
+      // The way down is made ready behind the flying still picture, which nothing here can hold up.
+      const core = ways.length > 0 && painter.coreReady();
+      if (ways.length && !core && (deep > 0 || (moving && arrived() < 1 && !stage.classList.contains('is-live')))) return wake();
       if (refit) fit();
       refit = false;
       step(Math.min(since / 1000, 0.06), moving);
       cam = look();
       const turn = handMatrix(yaw, pitch);
+      if (core) painter.warmCore({ ctx, world, turn, camera: cam, drift, grain: rich, core: { axis: spots[0]!, open: 0.5, heat } });
       const started = performance.now();
       painter.orbit({ ctx, world, turn, camera: cam, drift, grain: rich, core: deep > 0 ? { axis: spots[0]!, open: depth(), heat } : undefined });
       placeMarks(turn);
@@ -258,6 +263,7 @@ export function createGlobe(view: HTMLElement): Globe {
       for (const el of [...marks, ...records]) el.classList.remove('is-on');
       aim = { yaw: coreYaw(), pitch: shaft.pitch + 0.1 };
       nearTo = CORE.rest;
+      if (gfx.tier === 'high' && !fine) fine = refit = true;
     } else {
       aim = null;
       nearTo = 1;

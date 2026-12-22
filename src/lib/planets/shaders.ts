@@ -141,9 +141,10 @@ const float STEPS = 5.0;
 float room(vec3 p) {
   float r = length(p);
   float q = clamp((1.0 - r) / (1.0 - CHAMBER), 0.0, 1.0) * STEPS;
-  float stair = floor(q) + smoothstep(0.76, 1.0, fract(q));
+  // The last step has no ledge: over the chamber it would be a sheet too thin to hit.
+  float stair = min(floor(q) + smoothstep(0.6, 1.0, fract(q)), STEPS - 1.0);
   float rough = 0.02 * (sin(p.x * 23.0 + p.y * 17.0) + sin(p.y * 29.0 - p.z * 19.0) + sin(p.z * 31.0 + p.x * 13.0));
-  float wide = uOpen * (1.0 - 0.42 * stair / STEPS + rough);
+  float wide = uOpen * (1.0 - 0.42 * stair / (STEPS - 1.0) + rough);
   float wall = r * (wide - acos(clamp(dot(p, uAxis) / r, -1.0, 1.0)));
   return max(wall, CHAMBER + rough * 0.4 - r);
 }
@@ -161,19 +162,31 @@ float inside(vec3 eye, vec3 ray, float start, vec3 sun, inout vec3 v) {
     v += hot(0.55) * 0.5 * exp(room(p) * 14.0) * uOpen;
     return 1.0;
   }
-  float t = start, gap = 1.0, r = 1.0;
-  for (int i = 0; i < 56; i++) {
+  float t = start, gap = 1.0, r = 1.0, last = 0.0;
+  for (int i = 0; i < 72; i++) {
     p = o + w * t;
     r = length(p);
     gap = min(room(p), r - uMelt);
-    if (gap < 0.0015 || r > 1.001) break;
-    t += gap * 0.62 + 0.0012;
+    if (gap < 0.0008 || r > 1.001) break;
+    // Short steps, so that a lip of rock is not jumped over.
+    last = min(gap * 0.55 + 0.001, 0.035);
+    t += last;
+  }
+  // Past the face of the rock: go back to it.
+  if (gap < 0.0) {
+    for (int i = 0; i < 5; i++) {
+      last *= 0.5;
+      p = o + w * (t - last);
+      if (min(room(p), length(p) - uMelt) < 0.0) t -= last;
+    }
+    p = o + w * t;
+    r = length(p);
   }
   // Nearest the line of sight comes to the core: the glow of the air there.
   float mid = clamp(-dot(o, w), start, t);
   float near = length(o + w * mid);
   vec3 air = hot(0.62) * (0.34 * exp(-max(near - uMelt, 0.0) / 0.07) + 0.035 * exp(-max(near - uMelt, 0.0) / 0.3));
-  if (r > 1.0 && gap > 0.0015) {
+  if (r > 1.0 && gap > 0.0008) {
     v = air;
     return 0.0;
   }

@@ -229,6 +229,7 @@ export class Painter {
   private smooth: { target: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer; size: string } | null = null;
   private low: { program: Program; cloud: WebGLTexture | null; grain: WebGLTexture } | null = null;
   private core: { program: Program; strata: WebGLTexture } | null = null;
+  private warm = false;
   /** Worlds whose map did not arrive. Their still picture stays. */
   readonly broken = new Set<World>();
   /** The graphics driver dropped the canvas. Make a new Painter. */
@@ -354,6 +355,18 @@ export class Painter {
       this.core = { program: new Program(gl, ORBIT_CORE), strata };
     }
     return this.core.program.ready();
+  }
+
+  /** The first drawing with a new shader holds up the page. This has it done on one pixel, while the still picture is up. */
+  warmCore(shot: OrbitShot) {
+    if (this.warm) return;
+    this.warm = true;
+    const { gl } = this;
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, 0, 1, 1);
+    this.orbit(shot);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    gl.disable(gl.SCISSOR_TEST);
   }
 
   private async fetchCloud() {
