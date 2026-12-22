@@ -2,7 +2,7 @@
  * Makes the planets' map files: public/planets/<world>-<side>.webp, five blocks
  * from the top (colour, lean across, lean up, light, gloss), each holding the
  * six cube faces, three wide and two high, each in a margin of the ground past
- * its border, a 32nd of the face wide. UNPACK in src/lib/planets/shaders.ts
+ * its border, a 32nd of the face wide. UNPACK in src/years/2026/planets/shaders.ts
  * reads them. The cloud every world shares is colour alone, one block. Run it
  * after a change to surface.ts:
  *
@@ -12,9 +12,9 @@
  * CHROME names the browser to use. Needs no graphics card.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { VERT } from '../../src/lib/planets/shaders.ts';
-import { places } from '../../src/lib/planets/turn.ts';
-import { FIRST_PLACE, RECORDS, WORLDS } from '../../src/lib/planets/worlds.ts';
+import { VERT } from '../../src/years/2026/planets/shaders.ts';
+import { places } from '../../src/years/2026/planets/turn.ts';
+import { FIRST_PLACE, RECORDS, WORLDS } from '../../src/years/2026/planets/worlds.ts';
 import { bake, type Site } from './surface.ts';
 
 // Not a dependency of the site: point PLAYWRIGHT at a copy elsewhere.

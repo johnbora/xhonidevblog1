@@ -1,12 +1,12 @@
 ---
-import '@fontsource-variable/geist';
-import '@fontsource-variable/geist-mono';
 import '@fontsource/marcellus/latin-400.css';
 import '@fontsource/alegreya-sans-sc/latin-500.css';
 import '@fontsource/unbounded/latin-600.css';
 import '@/styles/global.css';
-import '@/styles/glass.css';
+import '@year/theme.css';
+import '@/styles/controls.css';
 import '@/styles/brands.css';
+import { LOOK } from '@year/look';
 import { SITE_BRAND, SITE_DESCRIPTION } from '@/consts';
 
 export interface Props {
@@ -28,7 +28,7 @@ const markdownURL =
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#0b0c0e" />
+  <meta name="theme-color" content={LOOK.ground} />
 
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="256x256" href="/favicon-256.png" />

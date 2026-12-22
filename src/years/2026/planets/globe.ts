@@ -14,7 +14,7 @@
  */
 import { FrameGovernor, markDocument, pixelRatioFor, settingsFor, startTier } from '@/lib/gfx-tier';
 import { MOVEMENT_EVENT, movementOn } from '@/lib/movement';
-import { daylight, showsOn, today, type Show } from '@/lib/seasons';
+import { daylight, showsOn, today, type Show } from '../seasons';
 import { createLanding } from './landing';
 import { Painter } from './painter';
 import { cameraAt, facing, flight, FLIGHT, handMatrix, nearest, places, project, toView, type Camera, type Vec3 } from './turn';

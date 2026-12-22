@@ -1,6 +1,6 @@
 ---
 import { render } from 'astro:content';
-import GlassSheet from '@/components/glass/GlassSheet.astro';
+import ReadingSheet from '@year/ReadingSheet.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { PROJECT_PILLARS } from '@/consts';
 import { getCompanies } from '@/lib/companies';
@@ -25,7 +25,7 @@ const ogImage = /[^\x00-\x7F]/.test(title) ? '/og/portfolio.png' : `/og/work-${p
 
 <BaseLayout title={title} headProps={{ title, description, image: ogImage }}>
   <div class:list={['case-grid', { 'has-toc': toc.length > 0 }]}>
-    <GlassSheet as="article" company={project.data.company}>
+    <ReadingSheet as="article" company={project.data.company}>
       <header class="case-head">
         <p class="case-kind">{pillarObj?.label ?? pillar}, {year}</p>
         <h1>{title}</h1>
@@ -66,7 +66,7 @@ const ogImage = /[^\x00-\x7F]/.test(title) ? '/og/portfolio.png' : `/og/work-${p
       </div>
 
       <p class="case-back"><a class="btn" href="/portfolio/">All systems</a></p>
-    </GlassSheet>
+    </ReadingSheet>
 
     {toc.length > 0 && (
       <aside class="toc" aria-label="Sections">

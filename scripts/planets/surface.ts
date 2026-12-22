@@ -1,4 +1,4 @@
-import type { Vec3 } from '../../src/lib/planets/turn.ts';
+import type { Vec3 } from '../../src/years/2026/planets/turn.ts';
 
 /** A place the surface is shaped round, and how far that reaches, in planet radii. */
 export type Site = [...Vec3, number];

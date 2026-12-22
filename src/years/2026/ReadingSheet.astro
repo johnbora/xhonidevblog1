@@ -2,9 +2,9 @@
 /**
  * A sheet of glass for long reading: a company record, a case file, an essay.
  * A sheet that belongs to a company takes its colour, and the company's
- * planet stands behind the top edge. src/lib/planets/folder-planets.ts turns it.
+ * planet stands behind the top edge. src/years/2026/planets/folder-planets.ts turns it.
  */
-import { COMPANY_TINT, COMPANY_WORLD } from '@/lib/planets/worlds';
+import { COMPANY_TINT, COMPANY_WORLD } from './planets/worlds';
 
 export interface Props {
   as?: 'section' | 'article' | 'div';
@@ -25,6 +25,6 @@ const tint = COMPANY_TINT[company];
 </Tag>
 
 <script>
-  import { startFolderPlanets } from '@/lib/planets/folder-planets';
+  import { startFolderPlanets } from './planets/folder-planets';
   startFolderPlanets();
 </script>

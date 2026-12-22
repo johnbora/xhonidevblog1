@@ -9,7 +9,7 @@
  * Names after the address take only those worlds.
  */
 import { writeFileSync } from 'node:fs';
-import { COMPANY_WORLD } from '../../src/lib/planets/worlds.ts';
+import { COMPANY_WORLD } from '../../src/years/2026/planets/worlds.ts';
 
 const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright-core');
 const base = process.argv[2] ?? 'http://localhost:4321';
@@ -20,13 +20,13 @@ const browser = await chromium.launch({
 const page = await browser.newPage();
 await page.goto(`${base}/privacy/`);
 // The first call makes the dev server gather its modules, and it may reload the page.
-await page.evaluate(() => import('/src/lib/planets/painter.ts' as string)).catch(() => {});
+await page.evaluate(() => import('/src/years/2026/planets/painter.ts' as string)).catch(() => {});
 await page.waitForTimeout(1500);
 
 const files: [string, string][] = await page.evaluate(async (worlds: string[]) => {
-  const { Painter } = await import('/src/lib/planets/painter.ts' as string);
-  const { cameraAt, facing, handMatrix, turnMatrix } = await import('/src/lib/planets/turn.ts' as string);
-  const { FIRST_PLACE } = await import('/src/lib/planets/worlds.ts' as string);
+  const { Painter } = await import('/src/years/2026/planets/painter.ts' as string);
+  const { cameraAt, facing, handMatrix, turnMatrix } = await import('/src/years/2026/planets/turn.ts' as string);
+  const { FIRST_PLACE } = await import('/src/years/2026/planets/worlds.ts' as string);
   const painter = new Painter(512, () => {});
   const out: [string, string][] = [];
   for (const world of worlds) {
@@ -49,7 +49,7 @@ const files: [string, string][] = await page.evaluate(async (worlds: string[]) =
       ctx.drawImage(c, 0, 0);
       return to.toDataURL(solid ? 'image/jpeg' : 'image/webp', 0.8).split(',')[1]!;
     };
-    // In a folder: the sizes at rest from folder-planets.ts and glass.css.
+    // In a folder: the sizes at rest from folder-planets.ts and theme.css.
     const c = document.createElement('canvas');
     c.width = c.height = 446;
     painter.sheet([{ ctx: c.getContext('2d')!, size: 446, world, tint: null, turn: turnMatrix(world === 'ice' ? -0.1 : 0.4, 0.3), span: 1.4, pane: 0, lift: 0 }]);

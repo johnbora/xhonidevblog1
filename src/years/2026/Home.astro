@@ -1,0 +1,594 @@
+---
+/**
+ * The 2026 home screen: company folders on a desktop, the other destinations in a
+ * dock, and a pane for each that opens in one window.
+ */
+import Desktop from './Desktop.astro';
+import CompanyView from './CompanyView.astro';
+import FolderArt from './FolderArt.astro';
+import RecordCard from './RecordCard.astro';
+import LoudounDeckCad from '@/components/specimens/LoudounDeckCad.astro';
+import ThreeViewport from '@/components/specimens/ThreeViewport.astro';
+import SwitchgearTerminal from '@/components/specimens/SwitchgearTerminal.astro';
+import linkGroups from '@/data/links.json';
+import { PROJECT_PILLARS, SPECIMENS, TRACKS } from '@/consts';
+import { ABOUT, DESTINATIONS } from '@/lib/destinations';
+import { formatMonth } from '@/lib/date';
+import { getCompanies } from '@/lib/companies';
+import { getProjects } from '@/lib/projects';
+import { getNotes } from '@/lib/notes';
+import { getJournalEntries } from '@/lib/journal';
+import { COMPANY_TINT, COMPANY_WORLD } from './planets/worlds';
+
+const [companies, projects, notes, rawJournal] = await Promise.all([
+  getCompanies(),
+  getProjects(),
+  getNotes(),
+  getJournalEntries(),
+]);
+
+const journal = rawJournal.filter((e) => Boolean(e.data.image || e.data.video || e.data.youtubeId || e.data.tweetUrl));
+const companyMap = new Map(companies.map((c) => [c.id, c]));
+
+const pillars = PROJECT_PILLARS.map((p) => ({
+  ...p,
+  count: projects.filter((x) => x.data.pillar === p.id).length,
+})).filter((p) => p.count > 0);
+
+/** The dock. A folder with `open` shows its pane here; the others lead to their page. */
+const TINT: Record<string, string> = {
+  '/portfolio/': '#5fd3f3',
+  '/method/': '#f0a35c',
+  '/?spec=rcd3': '#8b7cf6',
+  '/journal/': '#e07fa6',
+  '/tracks/': '#5cc98d',
+  '/notes/': '#e6d68a',
+  '/about/': '#a8afb8',
+};
+---
+
+<Desktop>
+  <Fragment slot="folders">
+    <h2 class="visually-hidden">Companies</h2>
+    <div class="desk-grid">
+      {companies.map((c) => (
+        <RecordCard
+          href={`/worlds/${c.id}/`}
+          name={c.data.name}
+          meta={c.data.role}
+          tint={COMPANY_TINT[c.id]}
+          world={COMPANY_WORLD[c.id]}
+          data-open={c.id}
+        />
+      ))}
+    </div>
+  </Fragment>
+
+  <Fragment slot="dock">
+    {DESTINATIONS.map((d) => <RecordCard href={d.href} name={d.name} tint={TINT[d.href]} world="bands" data-open={d.open} />)}
+  </Fragment>
+
+  <Fragment slot="panes">
+  {companies.map((c) => (
+    <section class="is-flush" data-pane={c.id} data-title={c.data.name} data-href={`/worlds/${c.id}/`} hidden>
+      <CompanyView company={c} projects={projects} />
+    </section>
+  ))}
+
+  <!-- My Work -->
+  <section data-pane="work" data-title="My Work" data-href="/portfolio/" class="lens-sec" hidden>
+    <header class="lens-head">
+      <div>
+        <h3>My Work</h3>
+        <p class="lens-sub">Working systems for each business: websites, quoting tools, record keeping, 3D tools and automation.</p>
+      </div>
+      <div class="g-tabs" id="xb-work-filter" role="group" aria-label="Filter work">
+        <button type="button" class="g-tab is-active" data-lfilter="all" aria-pressed="true">All {projects.length}</button>
+        {pillars.map((p) => (
+          <button type="button" class="g-tab" data-lfilter={p.id} aria-pressed="false">{p.label} {p.count}</button>
+        ))}
+      </div>
+    </header>
+
+    <div class="gf-grid" id="xb-work-grid" style="--cols: 4; --cols-phone: 1">
+      {projects.map((p) => {
+        const comp = p.data.company ? companyMap.get(p.data.company) : undefined;
+        return (
+          <RecordCard
+            href={`/portfolio/${p.id}/`}
+            name={p.data.title}
+            meta={comp?.data.name}
+            note={p.data.subtitle}
+            facts={p.data.impact}
+            tint={COMPANY_TINT[p.data.company ?? '']}
+            world={COMPANY_WORLD[p.data.company ?? '']}
+            data-lpillar={p.data.pillar}
+          >
+            {p.data.specimenId ? (
+              <button type="button" class="btn" data-jump-spec={p.data.specimenId}>Try it here</button>
+            ) : null}
+            {p.data.url ? (
+              <a class="btn" href={p.data.url} data-preview-url={p.data.url} data-preview-title={p.data.title}>Live site</a>
+            ) : null}
+          </RecordCard>
+        );
+      })}
+    </div>
+  </section>
+
+  <!-- Specimens -->
+  <section data-pane="specimens" data-title="Specimens" class="lens-sec" hidden>
+    <header class="lens-head">
+      <div>
+        <h3>Specimens</h3>
+        <p class="lens-sub">A deck framing planner, a 3D model viewer and a hauling quote calculator. Each one works on this page.</p>
+      </div>
+      <div class="g-tabs" id="xb-spec-tabs" role="tablist" aria-label="Specimens">
+        {SPECIMENS.map((s, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={`xb-spec-tab-${s.id}`}
+            aria-controls={`xb-spec-panel-${s.id}`}
+            class:list={['g-tab', { 'is-active': i === 0 }]}
+            data-spec-tab={s.id}
+            aria-selected={i === 0 ? 'true' : 'false'}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+    </header>
+
+    <div class="cart-stage glass" id="xb-cart-stage">
+      <div class="cart-slot" role="tabpanel" id="xb-spec-panel-rcd3" aria-labelledby="xb-spec-tab-rcd3" data-spec-panel="rcd3">
+        <LoudounDeckCad />
+      </div>
+      <div class="cart-slot" role="tabpanel" id="xb-spec-panel-3d" aria-labelledby="xb-spec-tab-3d" data-spec-panel="3d" hidden>
+        <ThreeViewport />
+      </div>
+      <div class="cart-slot" role="tabpanel" id="xb-spec-panel-term" aria-labelledby="xb-spec-tab-term" data-spec-panel="term" hidden>
+        <SwitchgearTerminal />
+      </div>
+    </div>
+  </section>
+
+  <!-- Journal -->
+  <section data-pane="writing" data-title="Journal" data-href="/notes/" class="lens-sec" hidden>
+    <header class="lens-head">
+      <div>
+        <h3>Journal</h3>
+        <p class="lens-sub">Long-form essays and field notes.</p>
+      </div>
+    </header>
+
+    {notes.length > 0 ? (
+      <ol class="lens-notes glass">
+        {notes.map((n) => (
+          <li>
+            <a href={`/notes/${n.id}/`}>
+              <span class="ln-title">{n.data.title}</span>
+              <span class="ln-date mono">{formatMonth(n.data.pubDate)}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    ) : (
+      <div class="lens-empty gf">
+        <FolderArt />
+        <p>Written content is forthcoming.</p>
+      </div>
+    )}
+  </section>
+
+  <!-- Media Archive -->
+  <section data-pane="media" data-title="Media Archive" data-href="/journal/" class="lens-sec" hidden>
+    <header class="lens-head">
+      <div>
+        <h3>Media Archive</h3>
+        <p class="lens-sub">3D studies, lighting and surface tests.</p>
+      </div>
+    </header>
+
+    <div class="lens-media-grid">
+      {journal.map((entry) => (
+        <a class="lm-card" href={`/journal/${entry.id}/`}>
+          {entry.data.video ? (
+            <video src={entry.data.video} poster={entry.data.poster} muted loop playsinline autoplay preload="metadata" />
+          ) : entry.data.image ? (
+            <img src={entry.data.image} alt={entry.data.imageAlt ?? entry.data.title} loading="lazy" decoding="async" />
+          ) : null}
+          <div class="lm-pane glass">
+            <h3>{entry.data.title}</h3>
+            <p>{entry.data.summary}</p>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- DevOps & Endpoints -->
+  <section data-pane="devops" data-title="DevOps &amp; Endpoints" data-href="/tracks/" class="lens-sec" hidden>
+    <header class="lens-head">
+      <div>
+        <h3>DevOps &amp; Endpoints</h3>
+        <p class="lens-sub">Cloud study tracks in two volumes, and the sites that are live now.</p>
+      </div>
+    </header>
+
+    <div class="gf-grid" style="--cols: 5">
+      {TRACKS.map((t) => (
+        <RecordCard
+          href={`/tracks/${t.id}/`}
+          name={t.label}
+          meta={`Volume ${t.volume}`}
+          facts={t.blurb}
+          tint={t.color}
+          world="bands"
+        />
+      ))}
+    </div>
+
+    <section class="ep">
+      <h3>Live sites</h3>
+      <ul class="ep-list glass">
+        {linkGroups.flatMap((g) => g.items).slice(0, 8).map((item) => {
+          const isWebDeploy = item.url.startsWith('https://') && !item.url.includes('github.com/johnbora');
+          return (
+            <li>
+              <a
+                href={item.url}
+                data-preview-url={isWebDeploy ? item.url : undefined}
+                data-preview-title={isWebDeploy ? item.name : undefined}
+                target={!isWebDeploy && item.url.startsWith('http') ? '_blank' : undefined}
+                rel={!isWebDeploy && item.url.startsWith('http') ? 'noopener noreferrer' : undefined}
+              >
+                <span class="ep-name">{item.name}</span>
+                <span class="ep-url">{item.url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  </section>
+
+  <!-- About -->
+  <section data-pane="about" data-title="About" class="lens-sec" hidden>
+    <ul class="about-list">
+      {ABOUT.map((a) => (
+        <li>
+          <a href={a.href} target={a.href.startsWith('http') ? '_blank' : undefined} rel={a.href.startsWith('http') ? 'noopener noreferrer' : undefined}>
+            <span class="ab-name">{a.name}</span>
+            <span class="ab-text">{a.text}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+  </Fragment>
+</Desktop>
+
+<script>
+  import { slideTabs } from '@/lib/glass-tabs';
+  import { loadMemory, playKey, playLatch, saveMemory } from '@/lib/kinetic';
+
+  // My Work: filter the folders
+  const lBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-lfilter]')];
+  const lItems = [...document.querySelectorAll<HTMLElement>('#xb-work-grid > [data-lpillar]')];
+  const workFilter = document.getElementById('xb-work-filter');
+
+  const placeWorkLine = workFilter ? slideTabs(workFilter) : () => {};
+  lBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playKey();
+      const target = btn.dataset.lfilter || 'all';
+      lBtns.forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      placeWorkLine();
+      lItems.forEach((el) => {
+        el.hidden = target !== 'all' && el.dataset.lpillar !== target;
+      });
+    });
+  });
+
+  // Specimens: one at a time
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-spec-tab]')];
+  const panels = [...document.querySelectorAll<HTMLElement>('[data-spec-panel]')];
+  const stage = document.getElementById('xb-cart-stage');
+  const specTabs = document.getElementById('xb-spec-tabs');
+  const placeSpecLine = specTabs ? slideTabs(specTabs) : () => {};
+
+  function mountSpec(spec: string, silent = false) {
+    const valid = ['rcd3', '3d', 'term'].includes(spec) ? spec : 'rcd3';
+    tabs.forEach((t) => {
+      const on = t.dataset.specTab === valid;
+      t.classList.toggle('is-active', on);
+      t.setAttribute('aria-selected', String(on));
+    });
+    placeSpecLine();
+    panels.forEach((p) => {
+      p.hidden = p.dataset.specPanel !== valid;
+    });
+    if (!silent) {
+      playLatch();
+      stage?.classList.remove('mount-snap');
+      void stage?.offsetWidth;
+      stage?.classList.add('mount-snap');
+    }
+    saveMemory({ spec: valid });
+    window.dispatchEvent(new CustomEvent('xb-spec-visible', { detail: { spec: valid } }));
+  }
+
+  tabs.forEach((t) => {
+    t.addEventListener('click', () => {
+      if (t.dataset.specTab) mountSpec(t.dataset.specTab, false);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-jump-spec]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const s = btn.dataset.jumpSpec;
+      if (s) {
+        mountSpec(s, false);
+        window.dispatchEvent(new CustomEvent('xb-mount-spec', { detail: { spec: s } }));
+      }
+    });
+  });
+
+  window.addEventListener('xb-mount-spec', (e) => {
+    const s = (e as CustomEvent<{ spec: string }>).detail?.spec;
+    if (s) mountSpec(s, false);
+  });
+
+  const urlSpec = new URLSearchParams(location.search).get('spec');
+  mountSpec(urlSpec || loadMemory().spec || 'rcd3', true);
+</script>
+
+<style>
+  .lens-sec:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(28px, 4vw, 48px);
+  }
+
+  .lens-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px 48px;
+  }
+
+  .lens-head h3 {
+    font-size: clamp(28px, 3.4vw, 44px);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+
+  .lens-sub {
+    max-width: 52ch;
+    margin-top: 10px;
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+    text-wrap: pretty;
+  }
+
+  .g-tabs {
+    flex-wrap: wrap;
+  }
+
+  /* Specimens */
+  .cart-stage {
+    overflow: hidden;
+  }
+
+  .cart-slot[hidden] {
+    display: none;
+  }
+
+  /* Journal */
+  .lens-notes {
+    padding: 6px;
+    list-style: none;
+  }
+
+  .lens-notes a {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 14px;
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+    transition: background-color var(--dur-hover) var(--ease-out);
+  }
+
+  .lens-notes a:hover {
+    background: rgb(255 255 255 / 0.06);
+  }
+
+  .ln-title {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .ln-date {
+    flex-shrink: 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .lens-empty {
+    width: min(260px, 70vw);
+    margin: 4vh auto 0;
+    gap: 20px;
+    text-align: center;
+    color: var(--ink-secondary);
+  }
+
+  .about-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 4px 16px;
+    margin-inline: -14px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .about-list a {
+    display: grid;
+    gap: 2px;
+    padding: 14px;
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+    transition: background-color var(--dur-hover) var(--ease-out);
+  }
+
+  .about-list a:hover {
+    background: rgb(255 255 255 / 0.06);
+  }
+
+  .ab-name {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .ab-text {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+  }
+
+  /* Media: the picture is the card; its words sit on a pane of glass. */
+  .lens-media-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  .lm-card {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    aspect-ratio: 16 / 10;
+    padding: 12px;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    text-decoration: none;
+  }
+
+  .lm-card > img,
+  .lm-card > video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--dur-spring) var(--ease-spring);
+  }
+
+  .lm-card:hover > img,
+  .lm-card:hover > video {
+    transform: scale(1.025);
+  }
+
+  .lm-card:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 4px;
+  }
+
+  .lm-pane {
+    --glass-fill: rgb(22 24 28 / 0.76);
+    position: relative;
+    width: 100%;
+    padding: 12px 16px 14px;
+  }
+
+  .lm-pane h3 {
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .lm-pane p {
+    margin-top: 2px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--ink);
+  }
+
+  /* Live sites */
+  .ep {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .ep h3 {
+    font-size: 20px;
+  }
+
+  .ep-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 6px;
+    list-style: none;
+  }
+
+  .ep-list li {
+    min-width: 0;
+  }
+
+  .ep-list a {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    text-decoration: none;
+    transition: background-color var(--dur-hover) var(--ease-out);
+  }
+
+  .ep-list a:hover {
+    background: rgb(255 255 255 / 0.06);
+  }
+
+  .ep-name {
+    flex-shrink: 0;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .ep-url {
+    overflow: hidden;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (width <= 760px) {
+    .lens-media-grid,
+    .ep-list {
+      grid-template-columns: 1fr;
+    }
+
+    .lm-card {
+      aspect-ratio: 4 / 3.4;
+      padding: 8px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lm-card > img,
+    .lm-card > video {
+      transition: none;
+    }
+  }
+</style>

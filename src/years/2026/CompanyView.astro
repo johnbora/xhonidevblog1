@@ -2,13 +2,13 @@
 /**
  * A company's planet from low orbit and its records: what the company does, the systems built
  * for it and the tools to try. Each record has a mark on the planet.
- * src/lib/planets/globe.ts turns the planet and ties the two together.
+ * src/years/2026/planets/globe.ts turns the planet and ties the two together.
  */
 import { SPECIMENS } from '@/consts';
 import type { CompanyEntry } from '@/lib/companies';
 import type { ProjectEntry } from '@/lib/projects';
-import { FLIGHT, flightCurves } from '@/lib/planets/turn';
-import { COMPANY_TINT, COMPANY_WORLD } from '@/lib/planets/worlds';
+import { FLIGHT, flightCurves } from './planets/turn';
+import { COMPANY_TINT, COMPANY_WORLD } from './planets/worlds';
 import { readScopes } from '@/lib/scopes';
 
 export interface Props {
@@ -511,7 +511,7 @@ const sites = [
 </style>
 
 <script>
-  import { createGlobe, type Globe } from '@/lib/planets/globe';
+  import { createGlobe, type Globe } from './planets/globe';
 
   // One planet runs at a time: the one in the open window, or the one on its own page.
   const globes = new Map<HTMLElement, Globe>();

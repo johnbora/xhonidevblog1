@@ -6,7 +6,7 @@ The site was styled as a terminal: a condensed monospaced face, uppercase codes,
 
 - **Install the component (rejected):** Glass Folder is a paid item with a per-seat licence and needs React, Tailwind and Motion. This repository is public, so licensed source cannot be committed here, and the site ships no React.
 - **Keep the terminal look and loosen the spacing (rejected):** The codes and bars were the clutter, more than the spacing.
-- **Our own parts in plain CSS (chosen):** `src/styles/glass.css` and `src/components/glass/`, written from scratch from the published behaviour: tokens, timings and proportions. No runtime library.
+- **Our own parts in plain CSS (chosen):** `src/years/2026/theme.css`, `src/styles/controls.css` and the parts in `src/years/2026/`, written from scratch from the published behaviour: tokens, timings and proportions. No runtime library.
 
 ## Rules
 

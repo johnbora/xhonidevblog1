@@ -1,48 +1,10 @@
 /* ============================================================================
- * Site foundation: type, colour, motion, and plain text controls.
- * The glass surfaces, folders, fields and buttons are in glass.css.
+ * Site foundation, the same in every year: sizes, motion, text and plain controls.
+ * Boxed controls and tool parts are in controls.css. Colour, type and surface
+ * belong to the year: src/years/<year>/theme.css.
  * ============================================================================ */
 
 :root {
-  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  /* Code and drawing lettering only. Labels, dates and counts use the sans. */
-  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-
-  --bg: #0b0c0e;
-  --bg-elevated: rgba(20, 22, 26, 0.72);
-  --surface: rgba(28, 31, 36, 0.72);
-  --surface-hover: rgba(40, 44, 51, 0.8);
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.11);
-  --ink: #f4f5f7;
-  --ink-secondary: rgba(244, 245, 247, 0.74);
-  --muted: rgba(244, 245, 247, 0.6);
-
-  --accent: #5fd3f3;
-  --accent-deep: #2e606e;
-  --accent-spectral: #8b7cf6;
-  --accent-2: #2cc4c4;
-  --accent-3: #f2e6a6;
-  --err: #ff6a4d;
-  --warn: #f2e6a6;
-
-  --accent-soft: rgba(95, 211, 243, 0.12);
-  --spectral-soft: rgba(139, 124, 246, 0.12);
-  --accent-2-soft: rgba(26, 163, 163, 0.13);
-  --err-soft: rgba(255, 79, 46, 0.14);
-
-  --grad-spectral: linear-gradient(90deg, #5fd3f3 0%, #8b7cf6 54%, rgba(244, 245, 247, 0.14) 100%);
-  --glow-spectral: 0 0 28px rgba(95, 211, 243, 0.18), 0 0 56px rgba(139, 124, 246, 0.1);
-  --rim-top: inset 0 1px 0 rgba(255, 255, 255, 0.09);
-  --grad-run: linear-gradient(90deg, #5fd3f3 0%, #8b7cf6 50%, #5fd3f3 100%);
-
-  /* Corners are soft but never a capsule. */
-  --radius-xs: 6px;
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-pill: 0;
-
   --rail-h: 56px;
   --tree-w: 248px;
 
@@ -61,8 +23,6 @@
   --ease-spring: linear(0, 0.047, 0.154, 0.286, 0.422, 0.548, 0.657, 0.748, 0.821, 0.878, 0.92, 0.951, 0.972, 0.987, 0.996, 1.002, 1.005, 1.006, 1.006, 1.006, 1.005, 1.004, 1.003, 1.003, 1);
   --snap: cubic-bezier(0.19, 1, 0.22, 1);
   --ease-ui: cubic-bezier(0.32, 0.72, 0, 1);
-
-  color-scheme: dark;
 }
 
 *,
@@ -431,7 +391,7 @@ kbd {
 
 /* Slower graphics (set by the 3D scene, see src/lib/gfx-tier.ts): a blur
    behind a surface is redrawn every frame the scene under it moves. Those
-   machines get no blur; glass.css gives them a denser fill instead. */
+   machines get no blur; theme.css gives them a denser fill instead. */
 html[data-gfx='low'] *,
 html[data-gfx='low'] *::before,
 html[data-gfx='low'] *::after,

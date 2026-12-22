@@ -1,7 +1,7 @@
 ---
 import type { MarkdownHeading } from 'astro';
 import type { CollectionEntry } from 'astro:content';
-import GlassSheet from '@/components/glass/GlassSheet.astro';
+import ReadingSheet from '@year/ReadingSheet.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import NoteHeader from '@/components/NoteHeader.astro';
 import NoteNav from '@/components/NoteNav.astro';
@@ -36,11 +36,11 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
         specimenId={frontmatter.specimenId}
       />
 
-      <GlassSheet as="article" class="note-sheet">
+      <ReadingSheet as="article" class="note-sheet">
         <div class="prose">
           <slot />
         </div>
-      </GlassSheet>
+      </ReadingSheet>
 
       <NoteNav {prev} {next} />
     </div>

@@ -1,5 +1,5 @@
 /**
- * The sliding underline for a row of words (.g-tabs in glass.css).
+ * The sliding underline for a row of words (.g-tabs in controls.css).
  *
  * One line is shared by the row. It is moved with a transform only, so the
  * browser does not lay the page out again while it slides. The line is 100 px
