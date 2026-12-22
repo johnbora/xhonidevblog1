@@ -124,9 +124,12 @@ export function groundMesh(fine: boolean): { corners: Float32Array; order: Uint3
 class Build {
   readonly out: number[] = [];
 
+  /** Laid close against its neighbours: only its underside sees the fire. */
+  close = false;
+
   corner(p: Vec3, n: Vec3, c: Color, made: number) {
     const lifted: Vec3 = [p[0] + n[0] * 0.03, p[1] + n[1] * 0.03, p[2] + n[2] * 0.03];
-    this.out.push(...p, ...n, ...c, firelight(lifted), made);
+    this.out.push(...p, ...n, ...c, this.close && n[1] > -0.9 ? 0 : firelight(lifted), made);
   }
 
   flat(c: Color, made: number, ...ring: Vec3[]) {
@@ -318,6 +321,7 @@ export function refugeMesh(): Float32Array {
   // Jambs, with a wide head stone over the opening, the shelf and the chimney.
   b.courses('x', -1.35, -half, [-0.5, front], foot, 1.66, 11);
   b.courses('x', half, 1.35, [-0.5, front], foot, 1.66, 23);
+  b.close = true;
   const arch = 7;
   for (let i = 0; i < arch; i++) {
     const [x0, x1] = [mix(-half - 0.02, half + 0.02, i / arch), mix(-half - 0.02, half + 0.02, (i + 1) / arch)];
@@ -326,6 +330,7 @@ export function refugeMesh(): Float32Array {
     b.block([x0 + 0.001, head - drop, -0.3], [x1 - 0.001, 1.66, front + 0.02 + drop], [0.33 * k, 0.31 * k, 0.3 * k], MADE.stone, 0.006);
   }
   b.block([-half, head + 0.02, -0.28], [half, 1.65, front - 0.04], [0.06, 0.055, 0.055]);
+  b.close = false;
   b.block([-1.56, 1.66, -0.5], [1.56, 1.84, 0.66], [0.2, 0.125, 0.075], MADE.wood, 0.03);
   b.mound([-1.56, 1.84, 0.3], [-0.55, 0, 0.66], 0.07, 4);
   b.mound([0.4, 1.84, 0.34], [1.56, 0, 0.66], 0.08, 9);
