@@ -3,7 +3,7 @@
  * (shaders.ts); after that a planet costs two texture reads a pixel. One hidden
  * WebGL canvas draws every planet asked for and hands each its own square.
  */
-import { BAKE, DRAW, VERT } from './shaders';
+import { bake, DRAW, VERT } from './shaders';
 import { LOOKS, WORLDS, type World } from './worlds';
 
 export interface Shot {
@@ -35,30 +35,61 @@ export const toRgb = (hex: string): [number, number, number] => {
 };
 const linear = (c: number) => c ** 2.2;
 
-function program(gl: WebGL2RenderingContext, frag: string) {
-  const p = gl.createProgram()!;
-  for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]] as const) {
-    const s = gl.createShader(type)!;
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    gl.attachShader(p, s);
+/** A shader program that the browser builds in the background where it can. */
+class Program {
+  private gl: WebGL2RenderingContext;
+  private p: WebGLProgram;
+  private done: number | undefined;
+  private linked = false;
+  private places = new Map<string, WebGLUniformLocation | null>();
+
+  constructor(gl: WebGL2RenderingContext, frag: string) {
+    this.gl = gl;
+    this.done = gl.getExtension('KHR_parallel_shader_compile')?.COMPLETION_STATUS_KHR;
+    this.p = gl.createProgram()!;
+    for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]] as const) {
+      const s = gl.createShader(type)!;
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      gl.attachShader(this.p, s);
+    }
+    gl.linkProgram(this.p);
   }
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-    const logs = gl.getAttachedShaders(p)!.map((s) => gl.getShaderInfoLog(s)).join('\n');
-    throw new Error(`Planet shader: ${gl.getProgramInfoLog(p)}\n${logs}`);
+
+  /** False while the browser still builds it. Asking does not hold up the page. */
+  ready(): boolean {
+    const { gl, p } = this;
+    if (this.linked) return true;
+    if (gl.isContextLost()) return false;
+    if (this.done && !gl.getProgramParameter(p, this.done)) return false;
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      if (gl.isContextLost()) return false;
+      const logs = gl.getAttachedShaders(p)!.map((s) => gl.getShaderInfoLog(s)).join('\n');
+      throw new Error(`Planet shader: ${gl.getProgramInfoLog(p)}\n${logs}`);
+    }
+    return (this.linked = true);
   }
-  const at = (name: string) => gl.getUniformLocation(p, name);
-  return { p, at };
+
+  use() {
+    this.gl.useProgram(this.p);
+  }
+
+  at(name: string) {
+    if (!this.places.has(name)) this.places.set(name, this.gl.getUniformLocation(this.p, name));
+    return this.places.get(name)!;
+  }
 }
 
 export class Painter {
   readonly canvas = document.createElement('canvas');
   private gl: WebGL2RenderingContext;
-  private bake: ReturnType<typeof program>;
-  private draw: ReturnType<typeof program>;
+  private bakes = new Map<World, Program>();
+  private draw: Program;
   private worlds = new Map<World, Baked>();
   private face: number;
+  /** Worlds this machine cannot build. Their still picture stays. */
+  readonly broken = new Set<World>();
+  /** The graphics driver dropped the canvas. Make a new Painter. */
   lost = false;
 
   constructor(face: number) {
@@ -66,8 +97,7 @@ export class Painter {
     if (!gl) throw new Error('No WebGL 2');
     this.gl = gl;
     this.face = face;
-    this.bake = program(gl, BAKE);
-    this.draw = program(gl, DRAW);
+    this.draw = new Program(gl, DRAW);
     gl.bindVertexArray(gl.createVertexArray());
     this.canvas.addEventListener('webglcontextlost', () => (this.lost = true));
   }
@@ -76,8 +106,25 @@ export class Painter {
     return this.worlds.get(world)?.faces === 6;
   }
 
+  /** Start building what a world needs; true once it can be painted. */
+  ready(world: World): boolean {
+    if (this.broken.has(world)) return false;
+    let p = this.bakes.get(world);
+    if (!p) this.bakes.set(world, (p = new Program(this.gl, bake(WORLDS.indexOf(world)))));
+    const drawn = this.draw.ready();
+    try {
+      return p.ready() && drawn;
+    } catch (e) {
+      console.warn(e);
+      this.broken.add(world);
+      return false;
+    }
+  }
+
   /** Paint a world, a few cube faces a call. Call again until has() is true. */
   paint(world: World, faces = 6) {
+    if (!this.ready(world)) return;
+    const program = this.bakes.get(world)!;
     const { gl, face } = this;
     const levels = Math.log2(face) + 1;
     const cube = () => {
@@ -94,12 +141,11 @@ export class Painter {
     gl.bindFramebuffer(gl.FRAMEBUFFER, target);
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
     gl.viewport(0, 0, face, face);
-    gl.useProgram(this.bake.p);
-    gl.uniform1i(this.bake.at('uWorld'), WORLDS.indexOf(world));
+    program.use();
     for (let f = baked.faces; f < until; f++) {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, baked.color, 0);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, baked.slope, 0);
-      gl.uniform1i(this.bake.at('uFace'), f);
+      gl.uniform1i(program.at('uFace'), f);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -135,7 +181,7 @@ export class Painter {
     }
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.useProgram(draw.p);
+    draw.use();
     gl.uniform1i(draw.at('uColorMap'), 0);
     gl.uniform1i(draw.at('uSlopeMap'), 1);
     gl.uniform1f(draw.at('uFrost'), Math.log2(this.face) - 3.2);

@@ -58,6 +58,7 @@ export function startFolderPlanets(scope: ParentNode = document) {
   const noHover = matchMedia('(hover: none)').matches;
   const rest = noHover ? 0.35 : 0;
   let painter: Painter | null = null;
+  let retries = 0;
   let raf = 0;
   let last = 0;
   let moving = movementOn();
@@ -145,15 +146,22 @@ export function startFolderPlanets(scope: ParentNode = document) {
   function frame(now: number) {
     raf = 0;
     // Folders under an open window rest (Desktop.astro makes them inert).
-    const inView = folders.filter((f) => f.seen && f.size > 0 && !f.root.closest('[inert]'));
-    if (inView.length === 0 || painter?.lost) return;
+    const inView = folders.filter((f) => f.seen && f.size > 0 && !f.root.closest('[inert]') && !painter?.broken.has(f.world));
+    if (inView.length === 0) return;
+    if (painter?.lost) {
+      // The driver dropped the canvas. Each folder keeps its last picture.
+      painter = null;
+      if (retries++ < 3) setTimeout(wake, 1000 * retries);
+      return;
+    }
     if (gap && now - last < gap - 4) return wake();
     const since = now - last;
     const dt = Math.min(since / 1000, 0.06);
     last = now;
     try {
       painter ??= new Painter(gfx.tier === 'high' || gfx.tier === 'mid' ? 256 : 128);
-      const missing = inView.find((f) => !painter!.has(f.world));
+      // Ask for every world at once, paint one a frame, show each when it is done.
+      const missing = inView.filter((f) => !painter!.has(f.world)).filter((f) => painter!.ready(f.world))[0];
       if (missing) painter.paint(missing.world);
       for (const f of inView) step(f, dt);
       const ready = inView.filter((f) => painter!.has(f.world));
@@ -168,7 +176,7 @@ export function startFolderPlanets(scope: ParentNode = document) {
       if (all && moving && !onlyPointed && governor.push(now, since, performance.now() - started)) easeOff();
       if (!all || (moving && (!onlyPointed || ready.some((f) => f.open !== f.target || f.open !== rest)))) wake();
     } catch (e) {
-      // The plain ball in glass.css stays in place of the planet.
+      // The still picture in glass.css stays in place of the planet.
       console.warn(e);
     }
   }

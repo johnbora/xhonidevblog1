@@ -28,6 +28,7 @@ export interface Globe {
 }
 
 let painter: Painter | null = null;
+let retries = 0;
 
 export function createGlobe(view: HTMLElement): Globe {
   const stage = view.querySelector<HTMLElement>('.pw-globe')!;
@@ -110,7 +111,12 @@ export function createGlobe(view: HTMLElement): Globe {
 
   function frame(now: number) {
     raf = 0;
-    if (!running || painter?.lost) return;
+    if (!running) return;
+    if (painter?.lost) {
+      painter = null;
+      if (retries++ < 3) setTimeout(wake, 1000 * retries);
+      return;
+    }
     const since = now - last;
     if (gap && since < gap - 4) return wake();
     last = now;
@@ -119,7 +125,7 @@ export function createGlobe(view: HTMLElement): Globe {
       if (!painter.has(world)) {
         painter.keepOnly(world);
         painter.paint(world, 1);
-        return wake();
+        return painter.broken.has(world) ? undefined : wake();
       }
       const moving = movementOn();
       step(Math.min(since / 1000, 0.06), moving);
@@ -136,7 +142,7 @@ export function createGlobe(view: HTMLElement): Globe {
       const still = !held && !aim && Math.abs(spin) + Math.abs(tip) < 0.002 && (!moving || chosen >= 0 || over);
       if (!still) wake();
     } catch (e) {
-      // The plain ball in PlanetView.astro stays, and the records still read.
+      // The still picture in PlanetView.astro stays, and the records still read.
       console.warn(e);
     }
   }

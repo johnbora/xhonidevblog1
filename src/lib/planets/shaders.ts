@@ -1,8 +1,12 @@
 /**
- * Two programs. BAKE paints a world once onto the six faces of a cube: colour
- * with its own light in alpha, then slope with gloss in alpha. DRAW reads those
- * for every frame, so a turning planet costs two texture reads a pixel and no
- * noise.
+ * Two kinds of program. bake(n) paints world n once onto the six faces of a
+ * cube: colour with its own light in alpha, then slope with gloss in alpha.
+ * DRAW reads those for every frame, so a turning planet costs two texture reads
+ * a pixel and no noise.
+ *
+ * Each world gets a program of its own. Windows browsers hand these to
+ * Direct3D, whose compiler writes every loop and call out in full; all worlds
+ * in one program take it far longer than one at a time.
  */
 export const VERT = `#version 300 es
 out vec2 uv;
@@ -11,12 +15,12 @@ void main() {
   gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-export const BAKE = `#version 300 es
+export const bake = (world: number) => `#version 300 es
+#define WORLD ${world}
 precision highp float;
 precision highp int;
 in vec2 uv;
 uniform int uFace;
-uniform int uWorld;
 layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outSlope;
 
@@ -78,13 +82,21 @@ float towns(vec3 d, float s, float where) {
 const vec3 FIRE = vec3(0.44, 0.16, 0.884);
 
 float height(vec3 d) {
-  if (uWorld == 0) return fbm(d * 2.4) * 0.7 - ridge(d * 2.1 + fbm(d * 3.0)) * 0.35;
-  if (uWorld == 1) return fbm(d * 3.0) * 0.45 + craters(d, 2.6) * 0.8 + craters(d + 3.1, 5.5) * 0.45 + craters(d + 9.2, 11.0) * 0.24;
-  if (uWorld == 2) return max(fbm(d * 1.9 + 4.0), 0.535) * 0.8;
-  if (uWorld == 3) return fbm(d * 2.2 + fbm(d * 1.7) * 1.4) * 0.9;
-  if (uWorld == 4) return ridge(d * 2.7 + fbm(d * 2.6) * 1.1) * 0.4;
-  if (uWorld == 5) return floor(fbm(d * 1.8 + fbm(d * 1.3 + 2.0)) * 11.0) / 11.0 * 0.5;
+#if WORLD == 0
+  return fbm(d * 2.4) * 0.7 - ridge(d * 2.1 + fbm(d * 3.0)) * 0.35;
+#elif WORLD == 1
+  return fbm(d * 3.0) * 0.45 + craters(d, 2.6) * 0.8 + craters(d + 3.1, 5.5) * 0.45 + craters(d + 9.2, 11.0) * 0.24;
+#elif WORLD == 2
+  return max(fbm(d * 1.9 + 4.0), 0.535) * 0.8;
+#elif WORLD == 3
+  return fbm(d * 2.2 + fbm(d * 1.7) * 1.4) * 0.9;
+#elif WORLD == 4
+  return ridge(d * 2.7 + fbm(d * 2.6) * 1.1) * 0.4;
+#elif WORLD == 5
+  return floor(fbm(d * 1.8 + fbm(d * 1.3 + 2.0)) * 11.0) / 11.0 * 0.5;
+#else
   return 0.0;
+#endif
 }
 
 vec3 hex(int c) { return vec3((c >> 16) & 255, (c >> 8) & 255, c & 255) / 255.0; }
@@ -100,71 +112,71 @@ void main() {
   float h = height(d);
   vec3 g = vec3(height(d + vec3(E, 0, 0)), height(d + vec3(0, E, 0)), height(d + vec3(0, 0, E))) - h;
   g /= E;
-  float relief = uWorld == 1 ? 0.5 : uWorld == 5 ? 0.05 : uWorld == 4 ? 0.34 : 0.17;
+  const float relief = WORLD == 1 ? 0.5 : WORLD == 5 ? 0.05 : WORLD == 4 ? 0.34 : 0.17;
   vec3 n = normalize(d - relief * (g - dot(g, d) * d));
 
   vec3 col = vec3(0.5);
   float light = 0.0, gloss = 0.0;
   float f = fbm(d * 5.0 + 3.0);
 
-  if (uWorld == 0) {
-    float crack = smoothstep(0.62, 0.86, ridge(d * 2.1 + fbm(d * 3.0)));
-    col = mix(hex(0x9fb6d2), hex(0xf1fbfb), smoothstep(0.3, 0.62, fbm(d * 2.4)));
-    col = mix(col, hex(0x4a6f9e), crack * 0.75);
-    col = mix(col, vec3(1.0), smoothstep(0.62, 0.9, abs(d.y) + f * 0.22) * 0.7);
-    float a = distance(d, normalize(FIRE));
-    col = mix(col, hex(0x5b3a2c), fall(0.05, 0.17, a + (f - 0.5) * 0.12));
-    light = exp(-a * a / 0.0016) + 0.42 * exp(-a * a / 0.02);
-    gloss = 0.35 * (1.0 - crack);
-  } else if (uWorld == 1) {
-    col = mix(hex(0x5c6370), hex(0xc3c9d4), smoothstep(0.28, 0.7, fbm(d * 2.1 + 6.0)));
-    col *= 0.86 + 0.28 * f;
-    float road = abs(dot(d, normalize(vec3(0.55, 0.78, -0.3))) + 0.07 * (fbm(d * 3.0) - 0.5) - 0.05);
-    light = fall(0.004, 0.02, road) * (0.55 + 0.45 * step(0.45, noise(d * 60.0)));
-    light = max(light, towns(d, 13.0, 0.22) * fall(0.02, 0.2, road));
-  } else if (uWorld == 2) {
-    float land = fbm(d * 1.9 + 4.0);
-    float shore = smoothstep(0.44, 0.545, land);
-    col = mix(hex(0x0f4c5a), hex(0x2f9c98), smoothstep(0.3, 0.5, land));
-    col = mix(col, hex(0x8fe0d0), shore * shore);
-    float shell = 0.5 + 0.5 * sin(land * 190.0);
-    float dry = smoothstep(0.545, 0.56, land);
-    col = mix(col, mix(hex(0xead9c4), hex(0xfbfaf8), shell), dry);
-    vec3 w = d * vec3(1.5, 2.6, 1.5);
-    float cloud = smoothstep(0.5, 0.74, fbm(w + 1.8 * fbm(w * 1.4 + 9.0)));
-    col = mix(col, hex(0xfbfaf8), cloud * 0.88);
-    gloss = (1.0 - dry) * (1.0 - cloud);
-  } else if (uWorld == 3) {
-    float k = fbm(d * 2.2 + fbm(d * 1.7) * 1.4);
-    col = mix(hex(0x6e2116), hex(0xeb6747), smoothstep(0.32, 0.56, k));
-    col = mix(col, hex(0xf9c3a4), smoothstep(0.58, 0.74, k));
-    // Drawing-paper lines: every 15 degrees.
-    float lat = asin(d.y) * 12.0 / 3.14159, lon = atan(d.x, d.z) * 12.0 / 3.14159;
-    vec2 q = abs(fract(vec2(lat, lon) + 0.5) - 0.5) * vec2(1.0, sqrt(max(1.0 - d.y * d.y, 0.0)));
-    col = mix(col, hex(0xffe3d2), fall(0.012, 0.035, min(q.x, q.y)) * 0.34);
-    light = towns(d, 17.0, 0.5) * smoothstep(0.46, 0.56, k);
-  } else if (uWorld == 4) {
-    float b = ridge(d * 2.7 + fbm(d * 2.6) * 1.1);
-    col = mix(hex(0x1c2114), hex(0x4a4a2a), f * 1.2);
-    float gilt = smoothstep(0.52, 0.72, b);
-    col = mix(col, mix(hex(0xa8935a), hex(0xffeebc), smoothstep(0.66, 0.88, b)), gilt);
-    light = smoothstep(0.72, 0.92, b) * 0.5;
-    gloss = gilt * 0.8;
-  } else if (uWorld == 5) {
-    float k = floor(fbm(d * 1.8 + fbm(d * 1.3 + 2.0)) * 11.0) / 11.0;
-    col = mix(hex(0x0b1030), hex(0x1c3594), smoothstep(0.26, 0.44, k));
-    col = mix(col, hex(0x5773e0), smoothstep(0.44, 0.56, k));
-    col = mix(col, hex(0x43b9f0), smoothstep(0.6, 0.72, k));
-    light = towns(d, 9.0, 0.3) + 0.8 * towns(d, 21.0, 0.34) * smoothstep(0.45, 0.6, k);
-    gloss = 0.3;
-  } else {
-    float lon = fbm(d * vec3(1.6, 5.0, 1.6) + 2.0);
-    float v = fbm(vec3(d.y * 6.5 + lon * 1.5, d.y * 2.0, lon * 1.2));
-    v = mix(v, fbm(d * vec3(3.0, 16.0, 3.0) + lon * 2.0), 0.4);
-    float eye = distance(d, normalize(vec3(-0.35, -0.3, 0.9)));
-    v = mix(v, 0.78, fall(0.12, 0.24, eye * (1.0 + 0.5 * abs(d.y + 0.3))) * 0.8);
-    col = vec3(smoothstep(0.25, 0.75, v));
-  }
+#if WORLD == 0
+  float crack = smoothstep(0.62, 0.86, ridge(d * 2.1 + fbm(d * 3.0)));
+  col = mix(hex(0x9fb6d2), hex(0xf1fbfb), smoothstep(0.3, 0.62, fbm(d * 2.4)));
+  col = mix(col, hex(0x4a6f9e), crack * 0.75);
+  col = mix(col, vec3(1.0), smoothstep(0.62, 0.9, abs(d.y) + f * 0.22) * 0.7);
+  float a = distance(d, normalize(FIRE));
+  col = mix(col, hex(0x5b3a2c), fall(0.05, 0.17, a + (f - 0.5) * 0.12));
+  light = exp(-a * a / 0.0016) + 0.42 * exp(-a * a / 0.02);
+  gloss = 0.35 * (1.0 - crack);
+#elif WORLD == 1
+  col = mix(hex(0x5c6370), hex(0xc3c9d4), smoothstep(0.28, 0.7, fbm(d * 2.1 + 6.0)));
+  col *= 0.86 + 0.28 * f;
+  float road = abs(dot(d, normalize(vec3(0.55, 0.78, -0.3))) + 0.07 * (fbm(d * 3.0) - 0.5) - 0.05);
+  light = fall(0.004, 0.02, road) * (0.55 + 0.45 * step(0.45, noise(d * 60.0)));
+  light = max(light, towns(d, 13.0, 0.22) * fall(0.02, 0.2, road));
+#elif WORLD == 2
+  float land = fbm(d * 1.9 + 4.0);
+  float shore = smoothstep(0.44, 0.545, land);
+  col = mix(hex(0x0f4c5a), hex(0x2f9c98), smoothstep(0.3, 0.5, land));
+  col = mix(col, hex(0x8fe0d0), shore * shore);
+  float shell = 0.5 + 0.5 * sin(land * 190.0);
+  float dry = smoothstep(0.545, 0.56, land);
+  col = mix(col, mix(hex(0xead9c4), hex(0xfbfaf8), shell), dry);
+  vec3 w = d * vec3(1.5, 2.6, 1.5);
+  float cloud = smoothstep(0.5, 0.74, fbm(w + 1.8 * fbm(w * 1.4 + 9.0)));
+  col = mix(col, hex(0xfbfaf8), cloud * 0.88);
+  gloss = (1.0 - dry) * (1.0 - cloud);
+#elif WORLD == 3
+  float k = fbm(d * 2.2 + fbm(d * 1.7) * 1.4);
+  col = mix(hex(0x6e2116), hex(0xeb6747), smoothstep(0.32, 0.56, k));
+  col = mix(col, hex(0xf9c3a4), smoothstep(0.58, 0.74, k));
+  // Drawing-paper lines: every 15 degrees.
+  float lat = asin(d.y) * 12.0 / 3.14159, lon = atan(d.x, d.z) * 12.0 / 3.14159;
+  vec2 q = abs(fract(vec2(lat, lon) + 0.5) - 0.5) * vec2(1.0, sqrt(max(1.0 - d.y * d.y, 0.0)));
+  col = mix(col, hex(0xffe3d2), fall(0.012, 0.035, min(q.x, q.y)) * 0.34);
+  light = towns(d, 17.0, 0.5) * smoothstep(0.46, 0.56, k);
+#elif WORLD == 4
+  float b = ridge(d * 2.7 + fbm(d * 2.6) * 1.1);
+  col = mix(hex(0x1c2114), hex(0x4a4a2a), f * 1.2);
+  float gilt = smoothstep(0.52, 0.72, b);
+  col = mix(col, mix(hex(0xa8935a), hex(0xffeebc), smoothstep(0.66, 0.88, b)), gilt);
+  light = smoothstep(0.72, 0.92, b) * 0.5;
+  gloss = gilt * 0.8;
+#elif WORLD == 5
+  float k = floor(fbm(d * 1.8 + fbm(d * 1.3 + 2.0)) * 11.0) / 11.0;
+  col = mix(hex(0x0b1030), hex(0x1c3594), smoothstep(0.26, 0.44, k));
+  col = mix(col, hex(0x5773e0), smoothstep(0.44, 0.56, k));
+  col = mix(col, hex(0x43b9f0), smoothstep(0.6, 0.72, k));
+  light = towns(d, 9.0, 0.3) + 0.8 * towns(d, 21.0, 0.34) * smoothstep(0.45, 0.6, k);
+  gloss = 0.3;
+#else
+  float lon = fbm(d * vec3(1.6, 5.0, 1.6) + 2.0);
+  float v = fbm(vec3(d.y * 6.5 + lon * 1.5, d.y * 2.0, lon * 1.2));
+  v = mix(v, fbm(d * vec3(3.0, 16.0, 3.0) + lon * 2.0), 0.4);
+  float eye = distance(d, normalize(vec3(-0.35, -0.3, 0.9)));
+  v = mix(v, 0.78, fall(0.12, 0.24, eye * (1.0 + 0.5 * abs(d.y + 0.3))) * 0.8);
+  col = vec3(smoothstep(0.25, 0.75, v));
+#endif
 
   outColor = vec4(clamp(col, 0.0, 1.0), clamp(light, 0.0, 1.0));
   outSlope = vec4(n * 0.5 + 0.5, gloss);

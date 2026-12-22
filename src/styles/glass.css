@@ -222,11 +222,25 @@ html[data-gfx='min'] {
   transform: translate(-50%, calc(-10cqw * var(--open, 0)));
 }
 
-/* Until the first frame, or without WebGL: a plain lit ball. */
+/* Until the first frame, or without WebGL: a still picture of the same planet,
+   taken from the scene (public/planets/). The banded one is grey and takes the
+   folder's colour. */
 :is(.gf, .gs):not(.is-turning) .gf-planet {
-  background: radial-gradient(circle at 30% 24%, color-mix(in oklab, var(--tint) 65%, #fff), var(--tint) 32%, color-mix(in oklab, var(--tint) 14%, #0b0c0e) 88%) center / 72% 72% no-repeat;
-  -webkit-mask: radial-gradient(circle closest-side, #000 70%, transparent 72%);
-  mask: radial-gradient(circle closest-side, #000 70%, transparent 72%);
+  background: var(--still) center / 100% 100% no-repeat;
+
+  &[data-world='ice'] { --still: url('/planets/ice.webp'); }
+  &[data-world='moon'] { --still: url('/planets/moon.webp'); }
+  &[data-world='sea'] { --still: url('/planets/sea.webp'); }
+  &[data-world='dusk'] { --still: url('/planets/dusk.webp'); }
+  &[data-world='forest'] { --still: url('/planets/forest.webp'); }
+  &[data-world='trench'] { --still: url('/planets/trench.webp'); }
+  &[data-world='bands'] {
+    --still: url('/planets/bands.webp');
+    background-color: var(--tint);
+    background-blend-mode: luminosity;
+    -webkit-mask: var(--still) center / 100% 100% no-repeat;
+    mask: var(--still) center / 100% 100% no-repeat;
+  }
 }
 
 /* ----------------------------------------------------------------- Sheet --- */
