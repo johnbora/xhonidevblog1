@@ -13,7 +13,7 @@
 import { FrameGovernor, markDocument, pixelRatioFor, settingsFor, startTier } from '@/lib/gfx-tier';
 import { MOVEMENT_EVENT, movementOn } from '@/lib/movement';
 import { Painter } from './painter';
-import { cameraAt, facing, handMatrix, nearest, places, project, toView, type Camera, type Vec3 } from './turn';
+import { cameraAt, facing, flight, FLIGHT, handMatrix, nearest, places, project, toView, type Camera, type Vec3 } from './turn';
 import { FIRST_PLACE, type World } from './worlds';
 
 /** Seconds for one turn when left alone, and for the cloud to drift once round. */
@@ -21,9 +21,6 @@ const TURN = 200;
 const DRIFT = 700;
 const SPRING = { stiffness: 60, damping: 14 };
 const MAX_PITCH = 1.2;
-/** The flight in: from how far (1 is low orbit), and how long. */
-const FAR = 0.18;
-const FLIGHT = 1.7;
 const NEAR = { least: 0.45, most: 1.9, record: 1.25 };
 
 export interface Globe {
@@ -42,6 +39,7 @@ export function createGlobe(view: HTMLElement): Globe {
   const stage = view.querySelector<HTMLElement>('.pw-globe')!;
   const canvas = stage.querySelector('canvas')!;
   const ctx = canvas.getContext('2d')!;
+  const still = stage.querySelector<HTMLElement>('.pw-still')!;
   const side = view.querySelector<HTMLElement>('.pw-side')!;
   const marks = [...stage.querySelectorAll<HTMLButtonElement>('[data-mark]')];
   const records = [...view.querySelectorAll<HTMLElement>('[data-record]')];
@@ -53,6 +51,7 @@ export function createGlobe(view: HTMLElement): Globe {
   const rich = gfx.tier === 'high' || gfx.tier === 'mid';
   const gap = gfx.tier === 'high' ? 0 : gfx.tier === 'min' ? 1000 / 20 : 1000 / 30;
   let share = 1;
+  let refit = false;
   let governor = new FrameGovernor(gap + 14, 45);
 
   const front = facing(spots[0] ?? [0, 0, 1]);
@@ -65,8 +64,6 @@ export function createGlobe(view: HTMLElement): Globe {
   let nearTo = 1;
   /** 0 far off, 1 arrived. */
   let flown = 0;
-  let startedAt = 0;
-  let first = true;
   let place = { r: 1, x: 0, y: 0 };
   let size = { w: 0, h: 0, edge: 0 };
   let cam: Camera = cameraAt(1, 1, 0, 0);
@@ -77,6 +74,12 @@ export function createGlobe(view: HTMLElement): Globe {
   let running = false;
   let raf = 0;
   let last = 0;
+
+  /** The still picture is under way before the first frame. Its clock is the flight's clock, so the two never part. */
+  const arrived = () => {
+    const [run] = still.getAnimations();
+    return run ? clamp(Number(run.currentTime) / 1000 / FLIGHT, 0, 1) : 1;
+  };
 
   const wake = () => {
     if (running && !raf && !document.hidden) raf = requestAnimationFrame(frame);
@@ -101,10 +104,11 @@ export function createGlobe(view: HTMLElement): Globe {
 
   function step(dt: number, moving: boolean) {
     if (!moving) {
+      for (const run of still.getAnimations()) run.finish();
       flown = 1;
       near = nearTo;
     } else {
-      flown = Math.min(flown + dt / FLIGHT, 1);
+      flown = arrived();
       near += (nearTo - near) * (1 - Math.exp(-dt * 4));
       if (Math.abs(nearTo - near) < 0.001) near = nearTo;
       drift += ((Math.PI * 2) / DRIFT) * dt;
@@ -139,9 +143,8 @@ export function createGlobe(view: HTMLElement): Globe {
   }
 
   function look(): Camera {
-    // Fast at first, slow to arrive.
-    const t = 1 - (1 - flown) ** 4;
-    return cameraAt(near * FAR ** (1 - t), place.r, place.x * t, place.y * t);
+    const way = flight(flown);
+    return cameraAt(near * way.near, place.r, place.x * way.there, place.y * way.there);
   }
 
   function placeMarks(m: Float32Array) {
@@ -181,9 +184,8 @@ export function createGlobe(view: HTMLElement): Globe {
       }
       if (!clear || !painter.has(world)) return painter.broken.has(world) ? undefined : wake();
       const moving = movementOn();
-      // The still picture has been flying in meanwhile (PlanetView.astro); take over where it is.
-      if (first) flown = Math.min((now - startedAt) / 1000 / FLIGHT, 1);
-      first = false;
+      if (refit) fit();
+      refit = false;
       step(Math.min(since / 1000, 0.06), moving);
       cam = look();
       const turn = handMatrix(yaw, pitch);
@@ -194,10 +196,11 @@ export function createGlobe(view: HTMLElement): Globe {
       if (governor.push(now, since, performance.now() - started) && share > 0.6) {
         share *= 0.75;
         governor = new FrameGovernor(gap + 14, 45);
-        fit();
+        // A new size empties the canvas, so it waits for the next frame, which fills it again.
+        refit = true;
       }
-      const still = !moving && !held && !aim && near === nearTo;
-      if (!still) wake();
+      const atRest = !moving && !held && !aim && near === nearTo;
+      if (!atRest) wake();
     } catch (e) {
       // The still picture in PlanetView.astro stays, and the records still read.
       console.warn(e);
@@ -284,7 +287,7 @@ export function createGlobe(view: HTMLElement): Globe {
   for (const b of view.querySelectorAll<HTMLButtonElement>('[data-near]')) b.addEventListener('click', () => goTo(nearTo * Number(b.dataset.near)));
 
   new ResizeObserver(() => {
-    fit();
+    refit = true;
     wake();
   }).observe(stage);
   document.addEventListener('visibilitychange', wake);
@@ -296,8 +299,7 @@ export function createGlobe(view: HTMLElement): Globe {
       if (running) return;
       running = true;
       flown = 0;
-      first = true;
-      startedAt = last = performance.now();
+      last = performance.now();
       fit();
       wake();
     },

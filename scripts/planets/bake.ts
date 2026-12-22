@@ -1,7 +1,8 @@
 /**
  * Makes the planets' map files: public/planets/<world>-<side>.webp, five blocks
  * from the top (colour, lean across, lean up, light, gloss), each holding the
- * six cube faces, three wide and two high. UNPACK in src/lib/planets/shaders.ts
+ * six cube faces, three wide and two high, each in a margin of the ground past
+ * its border, a 32nd of the face wide. UNPACK in src/lib/planets/shaders.ts
  * reads them. The cloud every world shares is colour alone, one block. Run it
  * after a change to surface.ts:
  *
@@ -19,7 +20,7 @@ import { bake } from './surface.ts';
 const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright-core');
 
 /** Drawn large, then averaged down. Folders use 128, or 256 on a dense screen; the open planet 512. */
-const DRAWN = 1024;
+const DRAWN = 1088;
 const SIDES = [128, 256, 512];
 const out = new URL('../../public/planets/', import.meta.url);
 mkdirSync(out, { recursive: true });
@@ -47,14 +48,17 @@ async function world(name: string, n: number, blocks = 5) {
       const flat = () => {
         const t = gl.createTexture()!;
         gl.bindTexture(gl.TEXTURE_2D, t);
-        gl.texStorage2D(gl.TEXTURE_2D, Math.log2(drawn) + 1, gl.RGBA8, drawn, drawn);
+        gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(drawn)) + 1, gl.RGBA8, drawn, drawn);
         return t;
       };
       const maps = [flat(), flat()];
       const target = gl.createFramebuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, target);
 
-      const sheets = sides.map((side) => ({ side, image: new ImageData(side * 3, side * 2 * blocks) }));
+      const sheets = sides.map((name) => {
+        const side = name + name / 16; // with its margins
+        return { name, side, image: new ImageData(side * 3, side * 2 * blocks) };
+      });
       for (let face = 0; face < 6; face++) {
         maps.forEach((m, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, m, 0));
         gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
@@ -87,7 +91,7 @@ async function world(name: string, n: number, blocks = 5) {
           for (let y = 0; y < side; y++) {
             for (let x = 0; x < side; x++) {
               const i = (y * side + x) * 4;
-              const [px, py] = [((x + 0.5) / side) * 2 - 1, ((y + 0.5) / side) * 2 - 1];
+              const [px, py] = [(((x + 0.5) / side) * 2 - 1) * 1.0625, (((y + 0.5) / side) * 2 - 1) * 1.0625];
               const d = unit(cube(px, py));
               const step = cube(px + 1, py).map((c, k) => c - cube(px, py)[k]!);
               const along = dot(step, d);
@@ -105,13 +109,13 @@ async function world(name: string, n: number, blocks = 5) {
         }
       }
       return Promise.all(
-        sheets.map(async ({ side, image }): Promise<[number, string]> => {
+        sheets.map(async ({ name, image }): Promise<[number, string]> => {
           const c = new OffscreenCanvas(image.width, image.height);
           c.getContext('2d')!.putImageData(image, 0, 0);
           const bytes = new Uint8Array(await (await c.convertToBlob({ type: 'image/webp', quality: 0.66 })).arrayBuffer());
           let text = '';
           for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
-          return [side, btoa(text)];
+          return [name, btoa(text)];
         }),
       );
     },

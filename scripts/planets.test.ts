@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { cameraAt, facing, handMatrix, nearest, places, project, toView } from '../src/lib/planets/turn.ts';
+import { cameraAt, facing, handMatrix, nearest, places, project, toView, flight, flightCurves } from '../src/lib/planets/turn.ts';
 import { readScopes } from '../src/lib/scopes.ts';
 import { COMPANY_WORLD, FIRST_PLACE, LOOKS, WORLDS } from '../src/lib/planets/worlds.ts';
 
@@ -72,4 +72,16 @@ test('every company world has its map, its still pictures and its share card', (
       assert.ok(existsSync(new URL(`../public/planets/${f}`, import.meta.url)), f);
     }
   }
+});
+
+test('the still picture and the live planet fly in on one path', () => {
+  const { from, size, place } = flightCurves();
+  const at = (curve: string, i: number) => Number(curve.slice(7, -1).split(', ')[i]);
+  for (const i of [0, 4, 13, 27, 40]) {
+    const { near, there } = flight(i / 40);
+    const { eye, focal } = cameraAt(near, 1, 0, 0);
+    assert.ok(Math.abs(from + (1 - from) * at(size, i) - focal / Math.sqrt(eye * eye - 1)) < 1e-3);
+    assert.ok(Math.abs(at(place, i) - there) < 1e-3);
+  }
+  assert.equal(at(size, 40), 1);
 });

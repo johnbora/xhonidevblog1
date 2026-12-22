@@ -7,6 +7,7 @@
 import { SPECIMENS } from '@/consts';
 import type { CompanyEntry } from '@/lib/companies';
 import type { ProjectEntry } from '@/lib/projects';
+import { FLIGHT, flightCurves } from '@/lib/planets/turn';
 import { COMPANY_TINT, COMPANY_WORLD } from '@/lib/planets/worlds';
 import { readScopes } from '@/lib/scopes';
 
@@ -28,6 +29,7 @@ interface Item {
 const { company: c, projects, as: Name = 'h3', next } = Astro.props;
 const Group = Name === 'h1' ? 'h2' : 'h4';
 const world = COMPANY_WORLD[c.id];
+const fly = flightCurves();
 const { name, role, summary, liveUrl, plannedDomain, secondaryUrl, secondaryLabel } = c.data;
 
 const groups: { title: string; items: Item[] }[] = [
@@ -56,7 +58,10 @@ const sites = [
 
 <div class="pw" style={`--tint: ${COMPANY_TINT[c.id]}`}>
   <div class="pw-globe" data-world={world}>
-    <span class="pw-still" style={`background-image: url('/planets/${world}-orbit.webp')`}></span>
+    <span
+      class="pw-still"
+      style={`background-image: url('/planets/${world}-orbit.webp'); --fly-time: ${FLIGHT}s; --fly-from: ${fly.from}; --fly-size: ${fly.size}; --fly-place: ${fly.place}`}
+    ></span>
     <canvas aria-hidden="true"></canvas>
     <div class="pw-marks" aria-hidden="true">
       {items.map((item, i) => (
@@ -152,7 +157,9 @@ const sites = [
     aspect-ratio: 1;
     background: center / 100% 100% no-repeat;
     translate: -50% -50%;
-    animation: pw-fly 1.7s cubic-bezier(0.16, 1, 0.3, 1);
+    animation:
+      pw-size var(--fly-time) var(--fly-size),
+      pw-place var(--fly-time) var(--fly-place);
   }
 
   .pw-globe.is-live .pw-still {
@@ -160,11 +167,16 @@ const sites = [
     transition: visibility 0s 0.3s;
   }
 
-  @keyframes pw-fly {
+  @keyframes pw-size {
+    from {
+      scale: var(--fly-from);
+    }
+  }
+
+  @keyframes pw-place {
     from {
       left: 50%;
       top: 50%;
-      scale: 0.27;
     }
   }
 
