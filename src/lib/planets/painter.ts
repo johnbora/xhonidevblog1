@@ -5,9 +5,10 @@
  * square.
  */
 import { grainPixels } from './grain';
-import { DRAW, OBELISK, OBELISK_VERT, ORBIT, SHADOW, SHADOW_VERT, THING, THING_SHADOW_VERT, THING_VERT, UNPACK, VERT } from './shaders';
+import { DRAW, OBELISK, OBELISK_VERT, ORBIT, ORBIT_CORE, SHADOW, SHADOW_VERT, THING, THING_SHADOW_VERT, THING_VERT, UNPACK, VERT } from './shaders';
+import { strataPixels } from './strata';
 import { antlers, highlands, obeliskMesh, obelisks, pine, shadowMesh, towerHouse, type Standing } from './standing';
-import type { Camera } from './turn';
+import type { Camera, Vec3 } from './turn';
 import { LOOKS, ORBITS, type World } from './worlds';
 
 export interface Shot {
@@ -26,6 +27,19 @@ export interface Shot {
   lift: number;
 }
 
+export interface CoreShot {
+  /** The middle of the shaft, on the planet. */
+  axis: Vec3;
+  /** 0 shut, 1 open all the way down. */
+  open: number;
+  /** The melt's clock, in radians. */
+  heat: number;
+}
+
+/** Half the shaft's width at the ground, in radians, and where the melt comes to rest, in planet radii. */
+const SHAFT = 0.98;
+const MELT = 0.36;
+
 /** One planet from low orbit, over a whole canvas. */
 export interface OrbitShot {
   ctx: CanvasRenderingContext2D;
@@ -38,6 +52,8 @@ export interface OrbitShot {
   grain: boolean;
   /** Off for a still picture that lies over the page's own stars. */
   stars?: boolean;
+  /** The way down to the core. Left out, the planet is closed. */
+  core?: CoreShot;
 }
 
 interface Baked {
@@ -212,6 +228,7 @@ export class Painter {
   /** Four samples a pixel, for clean edges on what stands. */
   private smooth: { target: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer; size: string } | null = null;
   private low: { program: Program; cloud: WebGLTexture | null; grain: WebGLTexture } | null = null;
+  private core: { program: Program; strata: WebGLTexture } | null = null;
   /** Worlds whose map did not arrive. Their still picture stays. */
   readonly broken = new Set<World>();
   /** The graphics driver dropped the canvas. Make a new Painter. */
@@ -324,6 +341,21 @@ export class Painter {
     return a && b && !!this.low.cloud;
   }
 
+  /** Send for the way down; true once orbit() can draw it. */
+  coreReady(): boolean {
+    const { gl } = this;
+    if (!this.core) {
+      const strata = gl.createTexture()!;
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D, strata);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 512, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, strataPixels(512));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      this.core = { program: new Program(gl, ORBIT_CORE), strata };
+    }
+    return this.core.program.ready();
+  }
+
   private async fetchCloud() {
     const res = await fetch('/planets/cloud-512.webp');
     if (!res.ok) throw new Error(`Cloud map: ${res.status}`);
@@ -370,7 +402,9 @@ export class Painter {
   orbit(shot: OrbitShot) {
     const { ctx, world, turn, camera, drift, grain, stars = true } = shot;
     const { gl, canvas } = this;
-    const { program, cloud, grain: grainMap } = this.low!;
+    const { cloud, grain: grainMap } = this.low!;
+    const way = shot.core && shot.core.open > 0 ? shot.core : null;
+    const program = way ? this.core!.program : this.low!.program;
     const { width, height } = ctx.canvas;
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
@@ -404,6 +438,16 @@ export class Painter {
     gl.uniform1f(program.at('uBreath'), far.breath);
     gl.uniform1f(program.at('uGrain'), grain ? far.grain : 0);
     gl.uniform1f(program.at('uStars'), stars ? 1 : 0);
+    if (way) {
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D, this.core!.strata);
+      gl.uniform1i(program.at('uStrata'), 4);
+      gl.uniform3fv(program.at('uAxis'), way.axis);
+      gl.uniform1f(program.at('uOpen'), SHAFT * way.open);
+      // The ground melts through first, then the melt sinks away.
+      gl.uniform1f(program.at('uMelt'), 1 - (1 - MELT) * way.open ** 1.5);
+      gl.uniform1f(program.at('uHeat'), way.heat);
+    }
     const skyline = this.skylines.get(world);
     if (skyline) {
       const target = this.smoothTarget(width, height);

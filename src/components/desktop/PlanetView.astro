@@ -29,6 +29,8 @@ interface Item {
 const { company: c, projects, as: Name = 'h3', next } = Astro.props;
 const Group = Name === 'h1' ? 'h2' : 'h4';
 const world = COMPANY_WORLD[c.id];
+/** McLean's Hearth brings heat: its planet opens down to the melt. */
+const hasCore = world === 'ice';
 const fly = flightCurves();
 const { name, role, summary, liveUrl, plannedDomain, secondaryUrl, secondaryLabel } = c.data;
 
@@ -75,6 +77,12 @@ const sites = [
       <button type="button" data-near="0.77" aria-label="Farther">
         <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 8h10" /></svg>
       </button>
+      {hasCore && (
+        <div class="pw-ways" role="group" aria-label="Part of the planet">
+          <button type="button" data-way="ground" aria-pressed="true"><span>Surface</span></button>
+          <button type="button" data-way="core" aria-pressed="false"><span>Core</span></button>
+        </div>
+      )}
     </div>
   </div>
 
@@ -213,6 +221,32 @@ const sites = [
   .pw-near button:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+
+  .pw-ways {
+    display: flex;
+    gap: 4px;
+  }
+
+  .pw-near .pw-ways button {
+    width: auto;
+    padding: 0 16px;
+    font: 500 15px/20px var(--font-sans);
+    color: var(--ink-secondary);
+  }
+
+  .pw-near .pw-ways button[aria-pressed='true'] {
+    color: var(--ink);
+  }
+
+  .pw-ways span {
+    padding-bottom: 3px;
+    background: linear-gradient(90deg, #ffd38a, #ff7a3d) left bottom / 0 2px no-repeat;
+    transition: background-size 0.35s var(--ease-out);
+  }
+
+  .pw-ways [aria-pressed='true'] span {
+    background-size: 100% 2px;
   }
 
   .pw-marks {
@@ -426,6 +460,7 @@ const sites = [
     }
 
     .pw-mark::before,
+    .pw-ways span,
     .pw-record {
       transition: none;
     }

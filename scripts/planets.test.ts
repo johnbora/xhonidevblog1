@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { antlers, highlands, obelisks, pine, towerHouse } from '../src/lib/planets/standing.ts';
 import { cameraAt, facing, handMatrix, nearest, places, project, toView, flight, flightCurves } from '../src/lib/planets/turn.ts';
+import { LAYERS, strataPixels } from '../src/lib/planets/strata.ts';
 import { readScopes } from '../src/lib/scopes.ts';
 import { COMPANY_WORLD, FIRST_PLACE, RECORDS, LOOKS, WORLDS } from '../src/lib/planets/worlds.ts';
 
@@ -117,4 +118,14 @@ test('the highlands have a house at each record, and nothing stands inside a hou
     assert.equal(mesh.length % 21, 0, 'whole triangles of seven numbers a corner');
     assert.ok(mesh.every(Number.isFinite));
   }
+});
+
+test('the way down goes from snow that gives no light to rock that glows', () => {
+  LAYERS.slice(1).forEach(([depth, , glow], i) => assert.ok(depth > LAYERS[i]![0] && glow >= LAYERS[i]![2]));
+  assert.deepEqual([LAYERS[0]![0], LAYERS.at(-1)![0]], [0, 1]);
+  const px = strataPixels(512);
+  const mean = (from: number, k: number) => Array.from({ length: 40 }, (_, i) => px[(from + i) * 4 + k]!).reduce((a, b) => a + b) / 40;
+  assert.equal(px[3], 0);
+  assert.ok(mean(0, 2) > 180, 'snow is bright');
+  assert.ok(mean(472, 0) > 2.5 * mean(472, 2) && mean(472, 3) > 100, 'the last rock is red and glows');
 });

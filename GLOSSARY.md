@@ -42,6 +42,10 @@ _Avoid_: Orb, globe
 The close view of a **Planet** in a company's window and on its page under `/worlds/`: the planet fills the view, with cloud, air and stars, and each record has a mark on it.
 _Avoid_: Hero, globe view
 
+**Core**:
+The melt in the middle of the McLean's Hearth **Planet**, seen down a stepped shaft that opens at the first fire. A switch in **Low orbit** goes down to it and back to the surface.
+_Avoid_: Cutaway, inside view
+
 **Desktop**:
 The home screen: **Company** folders on a still wallpaper, a dock with the other folders, and one glass window that a folder opens into.
 _Avoid_: Splash, landing, portal

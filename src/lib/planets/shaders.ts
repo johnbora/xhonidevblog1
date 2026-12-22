@@ -123,11 +123,107 @@ void main() {
 }`;
 
 /**
+ * The way down to the core: a stepped shaft from the ground to a chamber with
+ * the melt in the middle. The line of sight is followed through it in short
+ * steps; no texture is read on the way, only once it has met a wall.
+ */
+const CORE_PARTS = `
+uniform sampler2D uStrata; // colour by depth, own glow in alpha (strata.ts)
+uniform vec3 uAxis;        // the middle of the shaft, on the planet
+uniform float uOpen;       // half its width at the ground, in radians
+uniform float uMelt;       // where the melt stands, in planet radii
+uniform float uHeat;       // the melt's clock
+
+const float CHAMBER = 0.56;
+const float STEPS = 5.0;
+
+/** Room round p: how far the nearest rock is. Less than 0 is inside it. */
+float room(vec3 p) {
+  float r = length(p);
+  float q = clamp((1.0 - r) / (1.0 - CHAMBER), 0.0, 1.0) * STEPS;
+  float stair = floor(q) + smoothstep(0.76, 1.0, fract(q));
+  float rough = 0.02 * (sin(p.x * 23.0 + p.y * 17.0) + sin(p.y * 29.0 - p.z * 19.0) + sin(p.z * 31.0 + p.x * 13.0));
+  float wide = uOpen * (1.0 - 0.42 * stair / STEPS + rough);
+  float wall = r * (wide - acos(clamp(dot(p, uAxis) / r, -1.0, 1.0)));
+  return max(wall, CHAMBER + rough * 0.4 - r);
+}
+/** Glowing rock: dark red, orange, yellow, near white. */
+vec3 hot(float x) {
+  return vec3(2.6, 0.25, 0.02) * x * x + vec3(1.2, 1.7, 0.4) * pow(max(x - 0.48, 0.0), 2.0) * 3.2;
+}
+
+/** Light from inside the shaft, where the line of sight goes in. Returns 0 where it comes out again. */
+float inside(vec3 eye, vec3 ray, float start, vec3 sun, inout vec3 v) {
+  vec3 o = uTurn * eye, w = uTurn * ray;
+  vec3 p = o + w * start;
+  if (room(p) < 0.0) {
+    // Snow at the edge takes the glow from below.
+    v += hot(0.55) * 0.5 * exp(room(p) * 14.0) * uOpen;
+    return 1.0;
+  }
+  float t = start, gap = 1.0, r = 1.0;
+  for (int i = 0; i < 56; i++) {
+    p = o + w * t;
+    r = length(p);
+    gap = min(room(p), r - uMelt);
+    if (gap < 0.0015 || r > 1.001) break;
+    t += gap * 0.62 + 0.0012;
+  }
+  // Nearest the line of sight comes to the core: the glow of the air there.
+  float mid = clamp(-dot(o, w), start, t);
+  float near = length(o + w * mid);
+  vec3 air = hot(0.62) * (0.34 * exp(-max(near - uMelt, 0.0) / 0.07) + 0.035 * exp(-max(near - uMelt, 0.0) / 0.3));
+  if (r > 1.0 && gap > 0.0015) {
+    v = air;
+    return 0.0;
+  }
+  vec3 q = p / r;
+  float foot = uPx * t / uFocal;
+  if (r - uMelt < 0.004) {
+    // The melt: plates of crust that drift apart over the bright rock.
+    float c = cos(uHeat), s = sin(uHeat);
+    vec3 a = vec3(c * q.x + s * q.z, q.y, c * q.z - s * q.x);
+    float far = max(log2(foot / uMelt * 330.0), 0.0);
+    float n = textureLod(uCloudMap, a, far).r;
+    vec3 b = normalize(vec3(q.x, c * q.y - s * q.z, c * q.z + s * q.y) * 1.0 + 0.5 * (n - 0.4) * q.yzx);
+    float m = textureLod(uCloudMap, b, far).r;
+    float seam = abs(n - m);
+    float heat = 0.24 + 0.95 * exp(-seam * 16.0) + 0.45 * smoothstep(0.4, 0.75, m);
+    float facing = max(-dot(q, w), 0.0);
+    v = hot(heat) * (0.55 + 0.6 * facing) + hot(0.8) * pow(1.0 - facing, 3.0) * 0.5;
+    return 1.0;
+  }
+  const vec2 e = vec2(1.0, -1.0) * 0.003;
+  vec3 n = normalize(e.xyy * room(p + e.xyy) + e.yyx * room(p + e.yyx) + e.yxy * room(p + e.yxy) + e.xxx * room(p + e.xxx));
+  float far = max(log2(foot * 1500.0), 0.0);
+  vec3 g = textureLod(uGrainMap, p.xy * 3.0 + p.z, far).rgb + textureLod(uGrainMap, p.yz * 5.0 - p.x, far).rgb - 1.0;
+  n = normalize(n + 0.55 * g);
+  float depth = (1.0 - r) / (1.0 - CHAMBER);
+  vec4 bed = textureLod(uStrata, vec2(depth + 0.05 * g.b + 0.03 * sin(p.x * 9.0 + p.y * 7.0), 0.5), 0.0);
+  vec3 col = toLinear(bed.rgb) * (1.0 + 0.5 * g.b);
+  // The melt lights the shaft from below; the day comes in from above.
+  float below = 0.5 + 0.5 * dot(n, -q);
+  float power = uMelt * uMelt / (r * r);
+  // Each step is darkest where it meets the one above.
+  float lip = fract(depth * STEPS);
+  float nook = mix(0.35, 1.0, smoothstep(0.0, 0.5, lip) * smoothstep(1.0, 0.9, lip));
+  vec3 lit = hot(0.7) * below * below * power * 13.0 * nook;
+  float sky = max(dot(n, q), 0.0) * smoothstep(1.3, 0.0, depth);
+  lit += (0.5 * toLinear(uAir) + 1.3 * max(dot(n, sun), 0.0)) * (0.12 + 0.88 * sky) * smoothstep(0.9, 0.0, depth);
+  // Veins: melt that has found its way into the rock.
+  float vein = abs(textureLod(uCloudMap, normalize(q + 1.6 * p.zxy), max(log2(foot * 330.0), 0.0)).r - 0.36 - 0.05 * g.r);
+  float seam = exp(-vein * 60.0) * smoothstep(0.3, 0.85, depth);
+  v = col * lit + hot(0.25 + 0.6 * bed.a) * bed.a * 0.7 + hot(0.7) * seam * 0.45 + air;
+  return 1.0;
+}
+`;
+
+/**
  * A planet from low orbit: seen by an eye close to it, with cloud, air, fine
  * grain and stars. Lengths are planet radii; the picture runs from -1 to 1 in
  * height. The lens is shifted, not turned, so the edge stays a true circle.
  */
-export const ORBIT = `#version 300 es
+const orbit = (core: boolean) => `#version 300 es
 precision highp float;
 in vec2 uv;
 uniform samplerCube uColorMap;
@@ -165,7 +261,7 @@ float hash(vec2 p) {
   return fract((q.x + q.y) * q.z);
 }
 
-void main() {
+${core ? CORE_PARTS : ''}void main() {
   vec2 s = (uv * 2.0 - 1.0) * vec2(uAspect, 1.0);
   vec3 ray = normalize(vec3((s - uAt) / uFocal, -1.0));
   vec3 eye = vec3(0, 0, uEye);
@@ -198,7 +294,7 @@ void main() {
     col *= 1.0 + 0.5 * rough * dot(w, vec3(gx.b, gy.b, gz.b));
   }
   m = normalize(m);
-  float over = cloud(d);
+  float over = cloud(d)${core ? ' * smoothstep(0.0, 0.12, acos(clamp(dot(d, uAxis), -1.0, 1.0)) - uOpen)' : ''};
   float shade = cloud(normalize(d + (sun - d * facing) * 0.022));
   float lit = max(dot(m, sun), 0.0) * day * (1.0 - 0.6 * shade);
   vec3 v = col * (0.022 + 1.9 * lit);
@@ -218,7 +314,7 @@ void main() {
   float deep = pow(1.0 - look, 3.2);
   float glow = smoothstep(-0.16, 0.34, facing);
   v = v * (1.0 - clamp(uBreath * 0.8 * deep, 0.0, 0.9)) + dusk * glow * uBreath * (0.03 + 0.95 * deep);
-  vec3 ground = toScreen(v);
+${core ? '  a *= inside(eye, ray, along - sqrt(max(1.0 - r * r, 0.0)), sun, v);\n' : ''}  vec3 ground = toScreen(v);
 
   // Past the edge: the air's own light, then stars.
   float high = max(r - 1.0, 0.0);
@@ -234,6 +330,10 @@ void main() {
   float behind = clamp(max(max(space.r, space.g), space.b), 0.0, 1.0);
   outColor = vec4(mix(min(space, vec3(1.0)), ground, a), mix(behind, 1.0, a));
 }`;
+
+export const ORBIT = orbit(false);
+/** The same planet with a way down to its core. */
+export const ORBIT_CORE = orbit(true);
 
 const EYE = `
 uniform mat3 uTurn;      // view to planet
