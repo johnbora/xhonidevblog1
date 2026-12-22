@@ -217,7 +217,7 @@ export class Painter {
     const res = await fetch('/planets/cloud-512.webp');
     if (!res.ok) throw new Error(`Cloud map: ${res.status}`);
     const file = await res.blob();
-    return this.cloudFrom(await Promise.all([0, 1, 2, 3, 4, 5].map((f) => createImageBitmap(file, (f % 3) * 512, f > 2 ? 512 : 0, 512, 512, { colorSpaceConversion: 'none' }))));
+    return this.cloudFrom(await Promise.all([0, 1, 2, 3, 4, 5].map((f) => createImageBitmap(file, (f % 3) * 544 + 16, (f > 2 ? 544 : 0) + 16, 512, 512, { colorSpaceConversion: 'none' }))));
   }
 
   /** No faces: a clear sky. */

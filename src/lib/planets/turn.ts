@@ -70,6 +70,31 @@ export function cameraAt(near: number, radius: number, x: number, y: number): Ca
   return { eye: 1 + (LOW_ORBIT - 1) / near, focal: radius * Math.sqrt(LOW_ORBIT ** 2 - 1), x, y };
 }
 
+/** Seconds from far off to low orbit. */
+export const FLIGHT = 1.7;
+/** Where the flight starts, as nearness. */
+const FAR = 0.18;
+
+/**
+ * The flight at a share of its time, 0 to 1: fast at first, slow to arrive.
+ * near: how close the eye is. there: how far the planet has come to its place.
+ */
+export function flight(share: number): { near: number; there: number } {
+  const there = 1 - (1 - share) ** 4;
+  return { near: FAR ** (1 - there), there };
+}
+
+/** The same flight for the still picture, in CSS: its first size, and the two curves. */
+export function flightCurves(): { from: number; size: string; place: string } {
+  const size = (share: number) => {
+    const { eye, focal } = cameraAt(flight(share).near, 1, 0, 0);
+    return focal / Math.sqrt(eye * eye - 1);
+  };
+  const from = size(0);
+  const curve = (at: (share: number) => number) => `linear(${Array.from({ length: 41 }, (_, i) => +at(i / 40).toFixed(4)).join(', ')})`;
+  return { from: +from.toFixed(4), size: curve((s) => (size(s) - from) / (1 - from)), place: curve((s) => flight(s).there) };
+}
+
 /** A place in the view, as a point in the picture. over: how far it stands inside the edge the eye can see. */
 export function project(cam: Camera, [x, y, z]: Vec3): { x: number; y: number; over: number } {
   const k = cam.focal / (cam.eye - z);

@@ -25,8 +25,10 @@ layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outSlope;
 
 vec3 block(int n) {
-  // The file's compression mixes in the next face at a border; read just inside it.
-  ivec2 at = ivec2(uFace % 3, uFace / 3 + n * 2) * uSide + clamp(ivec2(gl_FragCoord.xy), 2, uSide - 3);
+  // Each face stands in a margin of its own ground, a 32nd of it wide, so that
+  // the file's compression mixes in nothing foreign at a border.
+  int margin = uSide / 32;
+  ivec2 at = ivec2(uFace % 3, uFace / 3 + n * 2) * (uSide + 2 * margin) + margin + ivec2(gl_FragCoord.xy);
   return texelFetch(uMap, at, 0).rgb;
 }
 /** The point on the cube for a place on this face. */
