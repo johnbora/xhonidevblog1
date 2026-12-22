@@ -182,6 +182,15 @@ kbd {
   color: var(--ink);
 }
 
+/* A finger needs 44 px. The words stay where they are; only the area that hears the tap grows. */
+@media (pointer: coarse) {
+  .btn::before {
+    content: '';
+    position: absolute;
+    inset: -4px -2px;
+  }
+}
+
 .btn:hover::after,
 .btn:focus-visible::after,
 .btn-primary::after,
@@ -369,7 +378,7 @@ kbd {
 
 .prose code {
   padding: 2px 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ink);
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border);
@@ -379,7 +388,7 @@ kbd {
 .prose pre {
   padding: 14px 16px;
   overflow-x: auto;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.55;
   background: var(--bg-elevated) !important;
   border: 1px solid var(--border);
