@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { antlers, highlands, obelisks, pine, towerHouse } from '../src/lib/planets/standing.ts';
 import { cameraAt, facing, handMatrix, nearest, places, project, toView, flight, flightCurves } from '../src/lib/planets/turn.ts';
 import { readScopes } from '../src/lib/scopes.ts';
-import { COMPANY_WORLD, FIRST_PLACE, LOOKS, WORLDS } from '../src/lib/planets/worlds.ts';
+import { COMPANY_WORLD, FIRST_PLACE, RECORDS, LOOKS, WORLDS } from '../src/lib/planets/worlds.ts';
 
 const companies = readdirSync(new URL('../src/content/companies/', import.meta.url)).map((f) => f.replace(/\.mdx?$/, ''));
 
@@ -30,7 +31,7 @@ test('a chosen place comes to the middle of the view', () => {
 
 test('places stand apart, so their names do not run into each other', () => {
   for (let n = 2; n <= 8; n++) {
-    const all = places(n, FIRST_PLACE.moon);
+    const all = places(n, FIRST_PLACE.capital);
     all.forEach((a, i) => all.slice(i + 1).forEach((b) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 0.5, `${n} places`)));
   }
 });
@@ -84,4 +85,36 @@ test('the still picture and the live planet fly in on one path', () => {
     assert.ok(Math.abs(at(place, i) - there) < 1e-3);
   }
   assert.equal(at(size, 40), 1);
+});
+
+test('the worlds made for a number of records have that many', () => {
+  // The marks: one for each scope, system and tool (PlanetView.astro).
+  const count = (id: string) => {
+    const text = readFileSync(new URL(`../src/content/companies/${id}.md`, import.meta.url), 'utf8');
+    const list = (name: string) => (text.match(new RegExp(`^${name}:\\s*\\[([^\\]]*)\\]`, 'm'))?.[1] ?? '').split(',').filter((v) => v.trim()).length;
+    return readScopes(text).length + list('systems') + list('specimens');
+  };
+  assert.equal(count('mcleans-hearth'), RECORDS.ice);
+  assert.equal(count('silver-properties-group'), RECORDS.capital);
+  assert.equal(count('antlerthorne'), RECORDS.highlands);
+});
+
+test('obelisks stand upright on the planet, apart from each other, some unfinished', () => {
+  const all = obelisks();
+  assert.ok(all.length > 150 && all.some((o) => o.built < 1));
+  for (const o of all) assert.ok(Math.abs(Math.hypot(...o.place) - 1) < 1e-6 && o.height <= 0.3);
+  all.forEach((a, i) => {
+    for (const b of all.slice(i + 1)) assert.ok(Math.hypot(...a.place.map((v, k) => v - b.place[k]!)) > 0.05);
+  });
+});
+
+test('the highlands have a house at each record, and nothing stands inside a house', () => {
+  const { houses, antlers: horns, pines } = highlands();
+  assert.deepEqual(houses.slice(0, 3).map((h) => h.place), places(RECORDS.highlands, FIRST_PLACE.highlands));
+  assert.ok(horns.length > 15 && pines.length > 300);
+  for (const h of houses) for (const o of [...horns, ...pines]) assert.ok(Math.hypot(...h.place.map((v, k) => v - o.place[k]!)) > h.height * 0.5);
+  for (const mesh of [towerHouse(), antlers(), pine()]) {
+    assert.equal(mesh.length % 21, 0, 'whole triangles of seven numbers a corner');
+    assert.ok(mesh.every(Number.isFinite));
+  }
 });

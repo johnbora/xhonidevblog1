@@ -229,10 +229,10 @@ html[data-gfx='min'] {
   background: var(--still) center / 100% 100% no-repeat;
 
   &[data-world='ice'] { --still: url('/planets/ice.webp'); }
-  &[data-world='moon'] { --still: url('/planets/moon.webp'); }
+  &[data-world='capital'] { --still: url('/planets/capital.webp'); }
   &[data-world='sea'] { --still: url('/planets/sea.webp'); }
   &[data-world='dusk'] { --still: url('/planets/dusk.webp'); }
-  &[data-world='forest'] { --still: url('/planets/forest.webp'); }
+  &[data-world='highlands'] { --still: url('/planets/highlands.webp'); }
   &[data-world='trench'] { --still: url('/planets/trench.webp'); }
   &[data-world='bands'] {
     --still: url('/planets/bands.webp');

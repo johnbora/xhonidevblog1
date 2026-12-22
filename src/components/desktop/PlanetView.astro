@@ -173,10 +173,11 @@ const sites = [
     }
   }
 
+  /* From the middle of the view. As a translation it runs apart from the page's
+     own work, so it does not wait while the live planet is made ready. */
   @keyframes pw-place {
     from {
-      left: 50%;
-      top: 50%;
+      translate: calc(-50% - var(--orbit-x) * 50cqw) calc(-50% + var(--orbit-y) * 50cqh);
     }
   }
 
@@ -445,6 +446,14 @@ const sites = [
       else globe?.stop();
     }
   };
+  // The still picture is sent for as soon as a hand comes near the folder, so the window never opens empty.
+  for (const pane of document.querySelectorAll<HTMLElement>('[data-pane]:has(.pw-still)')) {
+    const folder = document.querySelector(`#xb-desk [data-open='${pane.dataset.pane}']`);
+    const src = pane.querySelector<HTMLElement>('.pw-still')!.style.backgroundImage.slice(5, -2);
+    const fetchStill = () => void Object.assign(new Image(), { src }).decode().catch(() => {});
+    for (const type of ['pointerenter', 'pointerdown', 'focusin']) folder?.addEventListener(type, fetchStill, { once: true });
+  }
+
   window.addEventListener('xb-desk', look);
   if (!document.getElementById('xb-desk')) look();
 </script>

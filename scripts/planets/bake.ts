@@ -13,8 +13,9 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { VERT } from '../../src/lib/planets/shaders.ts';
-import { WORLDS } from '../../src/lib/planets/worlds.ts';
-import { bake } from './surface.ts';
+import { places } from '../../src/lib/planets/turn.ts';
+import { FIRST_PLACE, RECORDS, WORLDS } from '../../src/lib/planets/worlds.ts';
+import { bake, type Site } from './surface.ts';
 
 // Not a dependency of the site: point PLAYWRIGHT at a copy elsewhere.
 const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright-core');
@@ -29,6 +30,25 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME ?? '/usr/bin/google-chrome',
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
+
+/** A fire for each record of McLean's Hearth, and small warm springs in the snow between them. */
+function oases(): Site[] {
+  const fires = places(RECORDS.ice, FIRST_PLACE.ice).map((p, i): Site => [...p, i ? 0.22 : 0.27]);
+  const springs = Array.from({ length: 34 }, (_, i): Site => {
+    const y = 1 - (2 * i + 1) / 34;
+    const turn = i * 2.39996 + 0.5 * Math.sin(i * 7.1);
+    const r = Math.sqrt(1 - y * y);
+    return [r * Math.sin(turn), y, r * Math.cos(turn), 0.05 + 0.045 * Math.abs(Math.sin(i * 4.7))];
+  });
+  const clear = (s: Site) => Math.abs(s[1]) < 0.8 && fires.every((f) => Math.hypot(f[0] - s[0], f[1] - s[1], f[2] - s[2]) > 0.42);
+  return [...fires, ...springs.filter(clear)];
+}
+
+/** The great squares of the capital: one at each record of Silver Properties. */
+const squares = () => places(RECORDS.capital, FIRST_PLACE.capital).map((p): Site => [...p, 0.3]);
+
+/** A loch beside each tower house of the highlands. */
+const lochs = () => places(RECORDS.highlands, FIRST_PLACE.highlands).map((p): Site => [...p, 0.2]);
 
 async function world(name: string, n: number, blocks = 5) {
   const page = await browser.newPage();
@@ -119,7 +139,7 @@ async function world(name: string, n: number, blocks = 5) {
         }),
       );
     },
-    { vert: VERT, frag: bake(n), drawn: DRAWN, sides: name === 'bands' ? SIDES.slice(0, 2) : blocks === 1 ? [512] : SIDES, blocks },
+    { vert: VERT, frag: bake(n, name === 'ice' ? oases() : name === 'capital' ? squares() : name === 'highlands' ? lochs() : []), drawn: DRAWN, sides: name === 'bands' ? SIDES.slice(0, 2) : blocks === 1 ? [512] : SIDES, blocks },
   );
   await page.close();
   for (const [side, data] of files) {
