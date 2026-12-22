@@ -77,7 +77,8 @@ export function createGlobe(view: HTMLElement): Globe {
 
   /** The still picture is under way before the first frame. Its clock is the flight's clock, so the two never part. */
   const arrived = () => {
-    const [run] = still.getAnimations();
+    // Not its fade: that has a clock of its own, and the browser lists it first.
+    const run = still.getAnimations().find((a) => a instanceof CSSAnimation);
     return run ? clamp(Number(run.currentTime) / 1000 / FLIGHT, 0, 1) : 1;
   };
 
