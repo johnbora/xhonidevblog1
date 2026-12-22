@@ -627,6 +627,6 @@ void main() {
   float b = dot(p, SUN);
   float c = b * b - dot(p, p) + 1.0;
   vAt = normalize(p - SUN * (b - sqrt(max(c, 0.0))));
-  vDark = 0.5 * smoothstep(0.05, 0.3, dot(vAt, SUN)) * step(0.0, c);
+  vDark = 0.5 * smoothstep(0.05, 0.3, dot(vAt, SUN)) * step(0.0, c) * step(0.0, b);
   gl_Position = seen(vAt);
 }`;
