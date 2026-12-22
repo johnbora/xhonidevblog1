@@ -1,0 +1,17 @@
+# The Home Screen Is a Glass Desktop
+
+The home screen was an hourglass with the site's sections hidden in a lens behind it. Four pages had no visible link. It is now a desktop: six company folders, a dock for everything else, and one glass window.
+
+## Rules
+
+- A company folder opens its **Planet** in the window. The visitor turns it by hand. Each record of the company (what it does, its systems, its tools) has a mark on the planet and a line beside it; choosing one finds the other.
+- Every folder is also a plain link to a full page, so the desktop works without scripts, with a modifier key and for search engines.
+- One window at a time. `?open=<pane>` addresses it. The older `?ring=` and `?spec=` addresses still work.
+- While the window is open the desktop under it is inert and its planets rest.
+- The top bar holds the name, Contact, search, movement and sound. Inner pages add one word, Desktop. There is no footer; About, Privacy, the feed and the server page are in the About folder.
+- The wallpaper holds still, so the glass over it costs one blur.
+
+## Considered Options
+
+- **One route per planet now (deferred):** each world gets its own page once there is a surface to explore. Until then the window is enough and keeps the desktop in view.
+- **Several windows at once (rejected):** each open planet is a full-size picture to draw every frame, and older laptops cannot hold two.

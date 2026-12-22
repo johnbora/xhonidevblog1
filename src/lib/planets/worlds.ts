@@ -46,3 +46,14 @@ export const COMPANY_TINT: Record<string, string> = {
   antlerthorne: '#b09d68',
   'agency-interregnum': '#5773e0',
 };
+
+/** Where the first record stands on each world. On the ice world it is the fire (FIRE in shaders.ts). */
+export const FIRST_PLACE: Record<World, [number, number, number]> = {
+  ice: [0.44, 0.16, 0.884],
+  moon: [0, 0.2, 0.98],
+  sea: [0.3, 0.24, 0.923],
+  dusk: [0.2, 0.18, 0.963],
+  forest: [-0.2, 0.2, 0.959],
+  trench: [0.3, 0.1, 0.949],
+  bands: [0, 0, 1],
+};

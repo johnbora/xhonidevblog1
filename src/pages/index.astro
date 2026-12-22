@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import SplashRingsPortal, { type RingDef } from '@/components/SplashRingsPortal.astro';
+import Desktop from '@/components/desktop/Desktop.astro';
+import PlanetView from '@/components/desktop/PlanetView.astro';
 import FolderArt from '@/components/glass/FolderArt.astro';
 import GlassFolder from '@/components/glass/GlassFolder.astro';
 import LoudounDeckCad from '@/components/specimens/LoudounDeckCad.astro';
@@ -37,47 +38,31 @@ const jsonLd = buildHomeJsonLd({
   organizations: companies.map((c) => ({ name: c.data.name, url: c.data.liveUrl })),
 });
 
-const COMPANY_MARK: Record<string, string> = {
-  reduced: '/brands/reduced/shell-r-pearl.svg',
-  'rosecloud-design': '/brands/rosecloud/rcd-crest-bone.png',
-  antlerthorne: '/brands/antlerthorne/monogram-gilt.png',
-};
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-/** Three papers, with the longest words on the middle one, which has the most room. */
-const papers = (words: string[]) => {
-  const [a, b, c] = words.slice(0, 3).map(cap);
-  if (!a || !b || !c) return [a, b].filter(Boolean).map((text) => ({ text }));
-  const order = a.length > b.length && a.length >= c.length ? [b, a, c] : c.length > b.length ? [a, c, b] : [a, b, c];
-  return order.map((text) => ({ text }));
-};
-
-/** A company's trades, with its mark in the middle where it has one. */
-const trades = (id: string, industry: string) => {
-  const words = industry.split(/,\s*| & /);
-  const mark = COMPANY_MARK[id];
-  return mark ? [{ text: words[0] }, { mark }, words[1] ? { text: words[1] } : {}] : papers(words);
-};
-
 const pillars = PROJECT_PILLARS.map((p) => ({
   ...p,
   count: projects.filter((x) => x.data.pillar === p.id).length,
 })).filter((p) => p.count > 0);
 
-const rings: RingDef[] = [
-  { id: 'work', num: '01', label: 'My Work', sub: `${projects.length} working systems`, href: '/portfolio/' },
-  { id: 'experience', num: '02', label: "Where I've Been", sub: `${companies.length} companies I run or work in`, href: '/experience/' },
-  { id: 'specimens', num: '03', label: 'Specimens', sub: `${SPECIMENS.length} tools you can use here`, href: '/?spec=rcd3' },
-  { id: 'media', num: '04', label: 'Media Archive', sub: `${journal.length} renders and light studies`, href: '/journal/' },
-  { id: 'devops', num: '05', label: 'DevOps & Endpoints', sub: `${TRACKS.length} study tracks and the live sites`, href: '/tracks/' },
-  {
-    id: 'writing',
-    num: '06',
-    label: 'Journal',
-    sub: notes.length > 0 ? `${notes.length} essays and notes` : 'Essays and field notes',
-    href: '/notes/',
-  },
+/** The dock. A folder with `open` shows its pane here; the others lead to their page. */
+const DOCK = [
+  { open: 'work', name: 'My Work', href: '/portfolio/', tint: '#5fd3f3' },
+  { name: 'My Method', href: '/method/', tint: '#f0a35c' },
+  { open: 'specimens', name: 'Specimens', href: '/?spec=rcd3', tint: '#8b7cf6' },
+  { open: 'media', name: 'Media Archive', href: '/journal/', tint: '#e07fa6' },
+  { open: 'devops', name: 'DevOps', href: '/tracks/', tint: '#5cc98d' },
+  { open: 'writing', name: 'Journal', href: '/notes/', tint: '#e6d68a' },
+  { open: 'about', name: 'About', href: '/about/', tint: '#a8afb8' },
+];
+
+const ABOUT = [
+  { name: 'About me', text: 'Who runs these companies and why the systems exist.', href: '/about/' },
+  { name: "Where I've Been", text: 'The full record of all six companies on one page.', href: '/experience/' },
+  { name: 'Contact', text: 'Phone, email and a form.', href: '/contact/' },
+  { name: 'Live endpoints', text: 'Every site and service that is up now.', href: '/links/' },
+  { name: 'GitHub', text: 'Public code.', href: GITHUB_URL },
+  { name: 'RSS', text: 'New essays and notes in a feed reader.', href: '/rss.xml' },
+  { name: 'MCP server', text: 'This site for AI assistants.', href: '/mcp/' },
+  { name: 'Privacy', text: 'What the site keeps and how the contact form is handled.', href: '/privacy/' },
 ];
 ---
 
@@ -87,12 +72,39 @@ const rings: RingDef[] = [
   headProps={{ title: SITE_BRAND, description: SITE_DESCRIPTION, image: '/og/index.png', jsonLd }}
 >
   <h1 class="visually-hidden">{SITE_BRAND}: {SITE_ROLE}</h1>
-  <SplashRingsPortal rings={rings}>
+  <Desktop>
+    <Fragment slot="folders">
+      <h2 class="visually-hidden">Companies</h2>
+      <div class="desk-grid">
+        {companies.map((c) => (
+          <GlassFolder
+            href={`/experience/#${c.id}`}
+            name={c.data.name}
+            meta={c.data.role}
+            tint={COMPANY_TINT[c.id]}
+            world={COMPANY_WORLD[c.id]}
+            data-open={c.id}
+          />
+        ))}
+      </div>
+    </Fragment>
+
+    <Fragment slot="dock">
+      {DOCK.map((d) => <GlassFolder href={d.href} name={d.name} tint={d.tint} world="bands" data-open={d.open} />)}
+    </Fragment>
+
+    <Fragment slot="panes">
+    {companies.map((c) => (
+      <section class="is-flush" data-pane={c.id} data-title={c.data.name} data-href={`/experience/#${c.id}`} data-href-label="Full record" hidden>
+        <PlanetView company={c} projects={projects} />
+      </section>
+    ))}
+
     <!-- My Work -->
-    <div slot="work" class="lens-sec">
+    <section data-pane="work" data-title="My Work" data-href="/portfolio/" class="lens-sec" hidden>
       <header class="lens-head">
         <div>
-          <h2>My Work</h2>
+          <h3>My Work</h3>
           <p class="lens-sub">Working systems for each business: websites, quoting tools, record keeping, 3D tools and automation.</p>
         </div>
         <div class="g-tabs" id="xb-work-filter" role="group" aria-label="Filter work">
@@ -115,7 +127,6 @@ const rings: RingDef[] = [
               facts={p.data.impact}
               tint={COMPANY_TINT[p.data.company ?? '']}
               world={COMPANY_WORLD[p.data.company ?? '']}
-              sheets={papers((p.data.impact ?? '').split(' · '))}
               data-lpillar={p.data.pillar}
             >
               {p.data.specimenId ? (
@@ -128,38 +139,13 @@ const rings: RingDef[] = [
           );
         })}
       </div>
-    </div>
-
-    <!-- Where I've Been -->
-    <div slot="experience" class="lens-sec">
-      <header class="lens-head">
-        <div>
-          <h2>Where I've Been</h2>
-          <p class="lens-sub">Owner, operator, broker and principal across physical trades, real estate, studios and commerce.</p>
-        </div>
-      </header>
-
-      <div class="gf-grid" style="--cols: 3; --cols-phone: 1">
-        {companies.map((c) => (
-          <GlassFolder
-            href={`/experience/#${c.id}`}
-            name={c.data.name}
-            meta={c.data.role}
-            detail={c.data.industry}
-            note={c.data.summary.split(/[:;]|\. /)[0]}
-            tint={COMPANY_TINT[c.id]}
-            world={COMPANY_WORLD[c.id]}
-            sheets={trades(c.id, c.data.industry)}
-          />
-        ))}
-      </div>
-    </div>
+    </section>
 
     <!-- Specimens -->
-    <div slot="specimens" class="lens-sec">
+    <section data-pane="specimens" data-title="Specimens" class="lens-sec" hidden>
       <header class="lens-head">
         <div>
-          <h2>Specimens</h2>
+          <h3>Specimens</h3>
           <p class="lens-sub">A deck framing planner, a 3D model viewer and a hauling quote calculator. Each one works on this page.</p>
         </div>
         <div class="g-tabs" id="xb-spec-tabs" role="tablist" aria-label="Specimens">
@@ -190,13 +176,13 @@ const rings: RingDef[] = [
           <SwitchgearTerminal />
         </div>
       </div>
-    </div>
+    </section>
 
     <!-- Journal -->
-    <div slot="writing" class="lens-sec">
+    <section data-pane="writing" data-title="Journal" data-href="/notes/" class="lens-sec" hidden>
       <header class="lens-head">
         <div>
-          <h2>Journal</h2>
+          <h3>Journal</h3>
           <p class="lens-sub">Long-form essays and field notes.</p>
         </div>
       </header>
@@ -218,13 +204,13 @@ const rings: RingDef[] = [
           <p>Written content is forthcoming.</p>
         </div>
       )}
-    </div>
+    </section>
 
     <!-- Media Archive -->
-    <div slot="media" class="lens-sec">
+    <section data-pane="media" data-title="Media Archive" data-href="/journal/" class="lens-sec" hidden>
       <header class="lens-head">
         <div>
-          <h2>Media Archive</h2>
+          <h3>Media Archive</h3>
           <p class="lens-sub">3D studies, lighting and surface tests.</p>
         </div>
       </header>
@@ -244,13 +230,13 @@ const rings: RingDef[] = [
           </a>
         ))}
       </div>
-    </div>
+    </section>
 
     <!-- DevOps & Endpoints -->
-    <div slot="devops" class="lens-sec">
+    <section data-pane="devops" data-title="DevOps &amp; Endpoints" data-href="/tracks/" class="lens-sec" hidden>
       <header class="lens-head">
         <div>
-          <h2>DevOps &amp; Endpoints</h2>
+          <h3>DevOps &amp; Endpoints</h3>
           <p class="lens-sub">Cloud study tracks in two volumes, and the sites that are live now.</p>
         </div>
       </header>
@@ -264,7 +250,6 @@ const rings: RingDef[] = [
             facts={t.blurb}
             tint={t.color}
             world="bands"
-            sheets={papers(t.blurb.replace(/\.$/, '').split(/, | and | across /))}
           />
         ))}
       </div>
@@ -291,20 +276,33 @@ const rings: RingDef[] = [
           })}
         </ul>
       </section>
-    </div>
-  </SplashRingsPortal>
+    </section>
+
+    <!-- About -->
+    <section data-pane="about" data-title="About" class="lens-sec" hidden>
+      <ul class="about-list">
+        {ABOUT.map((a) => (
+          <li>
+            <a href={a.href} target={a.href.startsWith('http') ? '_blank' : undefined} rel={a.href.startsWith('http') ? 'noopener noreferrer' : undefined}>
+              <span class="ab-name">{a.name}</span>
+              <span class="ab-text">{a.text}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+    </Fragment>
+  </Desktop>
 </BaseLayout>
 
 <script>
   import { slideTabs } from '@/lib/glass-tabs';
-  import { startFolderPlanets } from '@/lib/planets/folder-planets';
   import { loadMemory, playKey, playLatch, saveMemory } from '@/lib/kinetic';
 
   // My Work: filter the folders
   const lBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-lfilter]')];
   const lItems = [...document.querySelectorAll<HTMLElement>('#xb-work-grid > [data-lpillar]')];
   const workFilter = document.getElementById('xb-work-filter');
-  startFolderPlanets();
 
   const placeWorkLine = workFilter ? slideTabs(workFilter) : () => {};
   lBtns.forEach((btn) => {
@@ -377,7 +375,7 @@ const rings: RingDef[] = [
 </script>
 
 <style>
-  .lens-sec {
+  .lens-sec:not([hidden]) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: clamp(28px, 4vw, 48px);
@@ -391,7 +389,7 @@ const rings: RingDef[] = [
     gap: 20px 48px;
   }
 
-  .lens-head h2 {
+  .lens-head h3 {
     font-size: clamp(28px, 3.4vw, 44px);
     font-weight: 400;
     line-height: 1.1;
@@ -460,6 +458,39 @@ const rings: RingDef[] = [
     color: var(--ink-secondary);
   }
 
+  .about-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 4px 16px;
+    margin-inline: -14px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .about-list a {
+    display: grid;
+    gap: 2px;
+    padding: 14px;
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+    transition: background-color var(--dur-hover) var(--ease-out);
+  }
+
+  .about-list a:hover {
+    background: rgb(255 255 255 / 0.06);
+  }
+
+  .ab-name {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .ab-text {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+  }
+
   /* Media: the picture is the card; its words sit on a pane of glass. */
   .lens-media-grid {
     display: grid;
@@ -520,6 +551,7 @@ const rings: RingDef[] = [
   /* Live sites */
   .ep {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
 
@@ -532,6 +564,10 @@ const rings: RingDef[] = [
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 6px;
     list-style: none;
+  }
+
+  .ep-list li {
+    min-width: 0;
   }
 
   .ep-list a {

@@ -10,22 +10,6 @@ export const SITE_URL =
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : 'https://xhonibora.com');
 
-export const SOCIALS = [
-  { label: 'GitHub', handle: '@johnbora', href: 'https://github.com/johnbora' },
-  { label: 'RSS', handle: '/rss.xml', href: '/rss.xml' },
-] as const;
-
-/**
- * External social profiles rendered in the site footer.
- * Fill in your exact profile URLs below to activate each link.
- */
-export const SOCIAL_PROFILES: { label: string; handle: string; href: string }[] = [
-  { label: 'X / Twitter', handle: '', href: '' },
-  { label: 'YouTube', handle: '', href: '' },
-  { label: 'LinkedIn', handle: '', href: '' },
-  { label: 'Instagram', handle: '', href: '' },
-];
-
 export const SPECIMENS = [
   {
     id: 'rcd3',
@@ -87,12 +71,12 @@ export const TRACK_IDS = TRACKS.map((t) => t.id) as [TrackId, ...TrackId[]];
 
 export const COMMANDS: { code: string; href: string; label: string; group: 'Experience' | 'Specimens' | 'Navigation' | 'DevOps Tracks' }[] = [
   { code: 'EXP', href: '/experience/', label: "Where I've Been — Companies & Operating Record", group: 'Experience' },
-  { code: 'MCH', href: '/experience/#mcleans-hearth', label: "McLean's Hearth — Owner & Ops Manager", group: 'Experience' },
-  { code: 'SPG', href: '/experience/#silver-properties-group', label: 'Silver Properties Group — Real Estate', group: 'Experience' },
-  { code: 'RED', href: '/experience/#reduced', label: 'Reduced — Ops & Systems Partner', group: 'Experience' },
-  { code: 'RCD', href: '/experience/#rosecloud-design', label: 'RoseCloud Design — Principal', group: 'Experience' },
-  { code: 'ANT', href: '/experience/#antlerthorne', label: 'Antlerthorne — Co-Founder', group: 'Experience' },
-  { code: 'INT', href: '/experience/#agency-interregnum', label: 'Agency Interregnum — Principal / R&D', group: 'Experience' },
+  { code: 'MCH', href: '/?open=mcleans-hearth', label: "McLean's Hearth — Owner & Ops Manager", group: 'Experience' },
+  { code: 'SPG', href: '/?open=silver-properties-group', label: 'Silver Properties Group — Real Estate', group: 'Experience' },
+  { code: 'RED', href: '/?open=reduced', label: 'Reduced — Ops & Systems Partner', group: 'Experience' },
+  { code: 'RCD', href: '/?open=rosecloud-design', label: 'RoseCloud Design — Principal', group: 'Experience' },
+  { code: 'ANT', href: '/?open=antlerthorne', label: 'Antlerthorne — Co-Founder', group: 'Experience' },
+  { code: 'INT', href: '/?open=agency-interregnum', label: 'Agency Interregnum — Principal / R&D', group: 'Experience' },
   { code: 'RCD3', href: '/?spec=rcd3', label: 'Loudoun Deck Planner', group: 'Specimens' },
   { code: '3D', href: '/?spec=3d', label: '3D Model Viewer', group: 'Specimens' },
   { code: 'TERM', href: '/?spec=term', label: 'Switchgear & Reduced Quote Terminal', group: 'Specimens' },
