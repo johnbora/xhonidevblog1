@@ -1,8 +1,8 @@
 /** Draws the landing (refuge.ts) on a canvas of its own. */
 import { FLAME, FLAME_VERT, GLOW, GLOW_VERT, GROUND, GROUND_VERT, MOTE, MOTE_VERT, SKY, SOLID, SOLID_VERT } from './ground-shaders';
-import { grainPixels } from './grain';
 import { Program } from './program';
-import { CORNER, GROUND_REACH, groundHeight, groundLight, groundMesh, refugeMesh } from './refuge';
+import { CORNER, GROUND_REACH, groundHeight } from './refuge';
+import { GRAIN, lightSide, workOut, type Refuge } from './refuge-worker';
 import { VERT } from './shaders';
 
 export interface Stand {
@@ -26,21 +26,26 @@ const SNOW = 3600;
 const SPARKS = 90;
 const SMOKE = 26;
 const FOCAL = 2.05;
+/** Draws that make up a picture: the length of `passes` below. */
+const PASSES = 7;
 
 export class Ground {
   private gl: WebGL2RenderingContext;
   private programs: Record<'sky' | 'ground' | 'solid' | 'flame' | 'mote' | 'glow', Program>;
   private bare: WebGLVertexArrayObject;
-  private land: { vao: WebGLVertexArrayObject; count: number };
-  private solid: { vao: WebGLVertexArrayObject; count: number };
-  private motes: WebGLVertexArrayObject;
+  private land!: { vao: WebGLVertexArrayObject; count: number };
+  private solid!: { vao: WebGLVertexArrayObject; count: number };
+  private motes!: WebGLVertexArrayObject;
   private snow: number;
+  private place: Refuge | null = null;
+  /** What is still to do before the first picture, one piece for each call of ready(). */
+  private todo: (() => void)[] = [];
 
   get lost() {
     return this.gl.isContextLost();
   }
 
-  constructor(private canvas: HTMLCanvasElement, fine: boolean, smooth: boolean) {
+  constructor(private canvas: HTMLCanvasElement, private fine: boolean, smooth: boolean) {
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: smooth, depth: true, powerPreference: 'low-power' });
     if (!gl) throw new Error('No WebGL 2');
     this.gl = gl;
@@ -55,21 +60,64 @@ export class Ground {
     this.bare = gl.createVertexArray()!;
     this.snow = fine ? SNOW : SNOW / 3;
 
-    const { corners, order } = groundMesh(fine);
+    this.sendForPlace();
+    // Each piece is small, and the page moves between them. Direct3D finishes a
+    // program only when it first draws, so every pass draws once by itself on a few pixels.
+    this.todo = [
+      () => this.fillLand(),
+      () => this.fillSolid(),
+      () => this.fillRest(),
+      ...Array.from({ length: PASSES }, (_, i) => () => {
+        canvas.width = canvas.height = 8;
+        this.draw({ way: 0, far: 8, drop: 0, shift: 0, time: 20, blaze: 1, thaw: 2 }, i);
+      }),
+    ];
+    gl.clearColor(0, 0, 0, 1);
+  }
+
+  private sendForPlace() {
+    const here = () => (this.place ??= workOut(this.fine));
+    try {
+      const worker = new Worker(new URL('./refuge-worker.ts', import.meta.url), { type: 'module' });
+      worker.onmessage = ({ data }: MessageEvent<Refuge>) => {
+        this.place = data;
+        worker.terminate();
+      };
+      worker.onerror = () => {
+        worker.terminate();
+        here();
+      };
+      worker.postMessage(this.fine);
+    } catch {
+      here();
+    }
+  }
+
+  private fillLand() {
+    const { gl } = this;
+    const { corners, order } = this.place!.land;
     this.land = { vao: this.shape(corners, [3, 3]), count: order.length };
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, order, gl.STATIC_DRAW);
-    const solid = refugeMesh();
+    gl.bindVertexArray(null);
+  }
+
+  private fillSolid() {
+    const { solid } = this.place!;
     this.solid = { vao: this.shape(solid, [3, 3, 3, 2]), count: solid.length / CORNER };
+    this.gl.bindVertexArray(null);
+  }
+
+  private fillRest() {
+    const { gl } = this;
+    const { grain, light } = this.place!;
     let seed = 11;
     this.motes = this.shape(Float32Array.from({ length: SNOW * 4 }, () => (seed = (seed * 16807) % 2147483647) / 2147483647), [4]);
     gl.bindVertexArray(null);
-
-    const side = 256;
-    this.texture(0, side, gl.RGBA8, gl.RGBA, grainPixels(side), true);
-    const wide = fine ? 256 : 128;
-    this.texture(1, wide, gl.R8, gl.RED, groundLight(wide), false);
-    gl.clearColor(0, 0, 0, 1);
+    this.texture(0, GRAIN, gl.RGBA8, gl.RGBA, grain, true);
+    this.texture(1, lightSide(this.fine), gl.R8, gl.RED, light, false);
+    // The card has it all now.
+    this.place = null;
   }
 
   private shape(data: Float32Array, parts: number[]) {
@@ -101,11 +149,17 @@ export class Ground {
     if (most) gl.texParameteri(gl.TEXTURE_2D, most.TEXTURE_MAX_ANISOTROPY_EXT, 8);
   }
 
+  /** Does one piece of what is left to do; true once all of it is done. Ask again until then. */
   ready(): boolean {
-    return Object.values(this.programs).map((p) => p.ready()).every(Boolean);
+    if (!this.todo.length) return true;
+    if (!Object.values(this.programs).map((p) => p.ready()).every(Boolean)) return false;
+    if (!this.place && this.todo.length > PASSES) return false;
+    this.todo.shift()!();
+    return !this.todo.length;
   }
 
-  draw({ way, far, drop, shift, time, blaze, thaw }: Stand) {
+  /** only: one pass by itself. */
+  draw({ way, far, drop, shift, time, blaze, thaw }: Stand, only?: number) {
     const { gl, canvas, programs } = this;
     const { width, height } = canvas;
     const aspect = width / height;
@@ -155,51 +209,67 @@ export class Ground {
     gl.disable(gl.BLEND);
     gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
 
-    use(programs.solid);
-    gl.bindVertexArray(this.solid.vao);
-    gl.drawArrays(gl.TRIANGLES, 0, this.solid.count);
-
-    const g = use(programs.ground);
-    gl.uniform1i(g.at('uLit'), 1);
-    gl.uniform1f(g.at('uThaw'), thaw);
-    gl.uniform1f(g.at('uReach'), GROUND_REACH);
-    gl.bindVertexArray(this.land.vao);
-    gl.drawElements(gl.TRIANGLES, this.land.count, gl.UNSIGNED_INT, 0);
-
-    // The sky last, only where nothing stands before it.
-    const s = use(programs.sky);
-    gl.uniformMatrix3fv(s.at('uLook'), false, look);
-    gl.bindVertexArray(this.bare);
-    gl.depthRange(1, 1);
-    gl.depthFunc(gl.LEQUAL);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.depthRange(0, 1);
-    gl.depthFunc(gl.LESS);
-
-    // Light in the air: laid over the picture, never in front of what is nearer.
-    gl.depthMask(false);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const m = use(programs.mote);
-    gl.uniform1f(m.at('uTall'), height);
-    gl.bindVertexArray(this.motes);
-    gl.uniform1f(m.at('uKind'), 2);
-    gl.drawArrays(gl.POINTS, 0, SMOKE);
-    const fl2 = use(programs.flame);
-    gl.uniform2f(fl2.at('uSide'), r[0], r[2]);
-    gl.bindVertexArray(this.bare);
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, 3);
-    m.use();
-    gl.bindVertexArray(this.motes);
-    gl.uniform1f(m.at('uKind'), 1);
-    gl.drawArrays(gl.POINTS, 0, SPARKS);
-    gl.uniform1f(m.at('uKind'), 0);
-    gl.drawArrays(gl.POINTS, 0, this.snow);
-    gl.disable(gl.DEPTH_TEST);
-    const w = use(programs.glow);
-    gl.uniform1f(w.at('uAspect'), aspect);
-    gl.uniform1f(w.at('uFront'), 1);
-    gl.bindVertexArray(this.bare);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const over = (depth: boolean) => {
+      // Light in the air: laid over the picture, never in front of what is nearer.
+      gl.depthMask(false);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl[depth ? 'enable' : 'disable'](gl.DEPTH_TEST);
+    };
+    const motes = (...kinds: [kind: number, count: number][]) => {
+      over(true);
+      const m = use(programs.mote);
+      gl.uniform1f(m.at('uTall'), height);
+      gl.bindVertexArray(this.motes);
+      for (const [kind, count] of kinds) {
+        gl.uniform1f(m.at('uKind'), kind);
+        gl.drawArrays(gl.POINTS, 0, count);
+      }
+    };
+    const passes = [
+      () => {
+        use(programs.solid);
+        gl.bindVertexArray(this.solid.vao);
+        gl.drawArrays(gl.TRIANGLES, 0, this.solid.count);
+      },
+      () => {
+        const g = use(programs.ground);
+        gl.uniform1i(g.at('uLit'), 1);
+        gl.uniform1f(g.at('uThaw'), thaw);
+        gl.uniform1f(g.at('uReach'), GROUND_REACH);
+        gl.bindVertexArray(this.land.vao);
+        gl.drawElements(gl.TRIANGLES, this.land.count, gl.UNSIGNED_INT, 0);
+      },
+      () => {
+        // The sky after them, only where nothing stands before it.
+        const s = use(programs.sky);
+        gl.uniformMatrix3fv(s.at('uLook'), false, look);
+        gl.bindVertexArray(this.bare);
+        gl.depthRange(1, 1);
+        gl.depthFunc(gl.LEQUAL);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.depthRange(0, 1);
+        gl.depthFunc(gl.LESS);
+      },
+      () => motes([2, SMOKE]),
+      () => {
+        over(true);
+        const f = use(programs.flame);
+        gl.uniform2f(f.at('uSide'), r[0], r[2]);
+        gl.bindVertexArray(this.bare);
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, 3);
+      },
+      () => motes([1, SPARKS], [0, this.snow]),
+      () => {
+        over(false);
+        const w = use(programs.glow);
+        gl.uniform1f(w.at('uAspect'), aspect);
+        gl.uniform1f(w.at('uFront'), 1);
+        gl.bindVertexArray(this.bare);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      },
+    ];
+    if (only === undefined) for (const pass of passes) pass();
+    else passes[only]!();
   }
 }
