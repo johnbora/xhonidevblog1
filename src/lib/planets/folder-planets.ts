@@ -3,8 +3,9 @@
  * behind the glass sheets (GlassSheet.astro).
  *
  * One hidden WebGL canvas draws every planet in view into one sheet; each
- * folder then copies its own square. Worlds are painted once, one a frame, and
- * only when a folder that needs one comes into view. The frosted half behind
+ * folder then copies its own square. A world's map is sent for when a folder
+ * that needs it comes into view, and painted once, one a frame. Until then the
+ * folder shows a still picture of its planet (glass.css). The frosted half behind
  * the pocket is part of the drawing, so the page carries no live blur here.
  *
  * Movement off, or reduced motion: each planet is drawn once and holds still.
@@ -58,6 +59,7 @@ export function startFolderPlanets(scope: ParentNode = document) {
   const noHover = matchMedia('(hover: none)').matches;
   const rest = noHover ? 0.35 : 0;
   let painter: Painter | null = null;
+  let retries = 0;
   let raf = 0;
   let last = 0;
   let moving = movementOn();
@@ -145,20 +147,32 @@ export function startFolderPlanets(scope: ParentNode = document) {
   function frame(now: number) {
     raf = 0;
     // Folders under an open window rest (Desktop.astro makes them inert).
-    const inView = folders.filter((f) => f.seen && f.size > 0 && !f.root.closest('[inert]'));
-    if (inView.length === 0 || painter?.lost) return;
+    const inView = folders.filter((f) => f.seen && f.size > 0 && !f.root.closest('[inert]') && !painter?.broken.has(f.world));
+    if (inView.length === 0) return;
+    if (painter?.lost) {
+      // The driver dropped the canvas, and maybe the last pictures with it.
+      for (const f of folders) {
+        f.drawn = false;
+        f.root.classList.remove('is-turning');
+      }
+      painter = null;
+      if (retries++ < 3) setTimeout(wake, 1000 * retries);
+      return;
+    }
     if (gap && now - last < gap - 4) return wake();
     const since = now - last;
     const dt = Math.min(since / 1000, 0.06);
     last = now;
     try {
-      painter ??= new Painter(gfx.tier === 'high' || gfx.tier === 'mid' ? 256 : 128);
-      const missing = inView.find((f) => !painter!.has(f.world));
+      painter ??= new Painter(Math.min(devicePixelRatio || 1, dpr) > 1.25 ? 256 : 128, wake);
+      // Ask for every world at once, paint one a frame, show each when it is done.
+      const missing = inView.filter((f) => !painter!.has(f.world)).filter((f) => painter!.ready(f.world))[0];
       if (missing) painter.paint(missing.world);
       for (const f of inView) step(f, dt);
       const ready = inView.filter((f) => painter!.has(f.world));
       const started = performance.now();
       painter.sheet(ready.map(shot));
+      if (painter.lost) return wake();
       for (const f of ready) {
         if (f.drawn) continue;
         f.drawn = true;
@@ -168,7 +182,7 @@ export function startFolderPlanets(scope: ParentNode = document) {
       if (all && moving && !onlyPointed && governor.push(now, since, performance.now() - started)) easeOff();
       if (!all || (moving && (!onlyPointed || ready.some((f) => f.open !== f.target || f.open !== rest)))) wake();
     } catch (e) {
-      // The plain ball in glass.css stays in place of the planet.
+      // The still picture in glass.css stays in place of the planet.
       console.warn(e);
     }
   }

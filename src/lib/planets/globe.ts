@@ -28,6 +28,9 @@ export interface Globe {
 }
 
 let painter: Painter | null = null;
+let retries = 0;
+/** All globes share the painter; whichever is open hears that it is gone. */
+const lostCanvas = new EventTarget();
 
 export function createGlobe(view: HTMLElement): Globe {
   const stage = view.querySelector<HTMLElement>('.pw-globe')!;
@@ -110,16 +113,22 @@ export function createGlobe(view: HTMLElement): Globe {
 
   function frame(now: number) {
     raf = 0;
-    if (!running || painter?.lost) return;
+    if (!running) return;
+    if (painter?.lost) {
+      painter = null;
+      stage.classList.remove('is-live');
+      if (retries++ < 3) setTimeout(wake, 1000 * retries);
+      return;
+    }
     const since = now - last;
     if (gap && since < gap - 4) return wake();
     last = now;
     try {
-      painter ??= new Painter({ high: 1024, mid: 512, low: 512, min: 256 }[gfx.tier]);
+      painter ??= new Painter(gfx.tier === 'min' ? 256 : 512, () => lostCanvas.dispatchEvent(new Event('lost')));
       if (!painter.has(world)) {
         painter.keepOnly(world);
-        painter.paint(world, 1);
-        return wake();
+        if (painter.ready(world)) painter.paint(world);
+        return painter.broken.has(world) ? undefined : wake();
       }
       const moving = movementOn();
       step(Math.min(since / 1000, 0.06), moving);
@@ -136,7 +145,7 @@ export function createGlobe(view: HTMLElement): Globe {
       const still = !held && !aim && Math.abs(spin) + Math.abs(tip) < 0.002 && (!moving || chosen >= 0 || over);
       if (!still) wake();
     } catch (e) {
-      // The plain ball in PlanetView.astro stays, and the records still read.
+      // The still picture in PlanetView.astro stays, and the records still read.
       console.warn(e);
     }
   }
@@ -208,6 +217,7 @@ export function createGlobe(view: HTMLElement): Globe {
   }).observe(stage);
   document.addEventListener('visibilitychange', wake);
   window.addEventListener(MOVEMENT_EVENT, wake);
+  lostCanvas.addEventListener('lost', wake);
 
   return {
     start() {

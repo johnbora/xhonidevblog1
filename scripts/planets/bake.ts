@@ -1,0 +1,126 @@
+/**
+ * Makes the planets' map files: public/planets/<world>-<side>.webp, five blocks
+ * from the top (colour, lean across, lean up, light, gloss), each holding the
+ * six cube faces, three wide and two high. UNPACK in src/lib/planets/shaders.ts
+ * reads them. Run it after a change to surface.ts:
+ *
+ *   PLAYWRIGHT=/path/to/playwright-core/index.mjs node --experimental-strip-types scripts/planets/bake.ts
+ *
+ * CHROME names the browser to use. Needs no graphics card.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { VERT } from '../../src/lib/planets/shaders.ts';
+import { WORLDS } from '../../src/lib/planets/worlds.ts';
+import { bake } from './surface.ts';
+
+// Not a dependency of the site: point PLAYWRIGHT at a copy elsewhere.
+const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright-core');
+
+/** Drawn large, then averaged down. Folders use 128, or 256 on a dense screen; the open planet 512. */
+const DRAWN = 1024;
+const SIDES = [128, 256, 512];
+const out = new URL('../../public/planets/', import.meta.url);
+mkdirSync(out, { recursive: true });
+
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME ?? '/usr/bin/google-chrome',
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
+
+async function world(name: string, n: number) {
+  const page = await browser.newPage();
+  const files: [number, string][] = await page.evaluate(
+    async ({ vert, frag, drawn, sides }: { vert: string; frag: string; drawn: number; sides: number[] }) => {
+      const gl = document.createElement('canvas').getContext('webgl2')!;
+      const p = gl.createProgram()!;
+      for (const [type, src] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]] as const) {
+        const s = gl.createShader(type)!;
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        gl.attachShader(p, s);
+      }
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? 'link');
+      gl.useProgram(p);
+      const flat = () => {
+        const t = gl.createTexture()!;
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texStorage2D(gl.TEXTURE_2D, Math.log2(drawn) + 1, gl.RGBA8, drawn, drawn);
+        return t;
+      };
+      const maps = [flat(), flat()];
+      const target = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+
+      const sheets = sides.map((side) => ({ side, image: new ImageData(side * 3, side * 10) }));
+      for (let face = 0; face < 6; face++) {
+        maps.forEach((m, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, m, 0));
+        gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+        gl.viewport(0, 0, drawn, drawn);
+        gl.uniform1i(gl.getUniformLocation(p, 'uFace'), face);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, null, 0);
+        for (const m of maps) {
+          gl.bindTexture(gl.TEXTURE_2D, m);
+          gl.generateMipmap(gl.TEXTURE_2D);
+        }
+        const cube = (x: number, y: number) =>
+          [[1, -y, -x], [-1, -y, x], [x, 1, y], [x, -1, -y], [x, -y, 1], [-x, -y, -1]][face]!;
+        const unit = (v: number[]) => {
+          const l = Math.hypot(...v);
+          return v.map((c) => c / l);
+        };
+        const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+        for (const { side, image } of sheets) {
+          const [color, slope] = maps.map((m) => {
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, m, Math.log2(drawn / side));
+            const px = new Uint8Array(side * side * 4);
+            gl.readPixels(0, 0, side, side, gl.RGBA, gl.UNSIGNED_BYTE, px);
+            return px;
+          }) as [Uint8Array, Uint8Array];
+          const put = (block: number, x: number, y: number, r: number, g = r, b = r) => {
+            const at = ((Math.floor(face / 3) + block * 2) * side + y) * side * 3 + (face % 3) * side + x;
+            image.data.set([r, g, b, 255], at * 4);
+          };
+          for (let y = 0; y < side; y++) {
+            for (let x = 0; x < side; x++) {
+              const i = (y * side + x) * 4;
+              const [px, py] = [((x + 0.5) / side) * 2 - 1, ((y + 0.5) / side) * 2 - 1];
+              const d = unit(cube(px, py));
+              const step = cube(px + 1, py).map((c, k) => c - cube(px, py)[k]!);
+              const along = dot(step, d);
+              const a = unit(step.map((c, k) => c - d[k]! * along));
+              const b = [d[1]! * a[2]! - d[2]! * a[1]!, d[2]! * a[0]! - d[0]! * a[2]!, d[0]! * a[1]! - d[1]! * a[0]!];
+              const s = unit([slope[i]! / 127.5 - 1, slope[i + 1]! / 127.5 - 1, slope[i + 2]! / 127.5 - 1]);
+              put(0, x, y, color[i]!, color[i + 1]!, color[i + 2]!);
+              put(1, x, y, (dot(s, a) + 1) * 127.5);
+              put(2, x, y, (dot(s, b) + 1) * 127.5);
+              put(3, x, y, color[i + 3]!);
+              put(4, x, y, slope[i + 3]!);
+            }
+          }
+        }
+      }
+      return Promise.all(
+        sheets.map(async ({ side, image }): Promise<[number, string]> => {
+          const c = new OffscreenCanvas(image.width, image.height);
+          c.getContext('2d')!.putImageData(image, 0, 0);
+          const bytes = new Uint8Array(await (await c.convertToBlob({ type: 'image/webp', quality: 0.66 })).arrayBuffer());
+          let text = '';
+          for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+          return [side, btoa(text)];
+        }),
+      );
+    },
+    { vert: VERT, frag: bake(n), drawn: DRAWN, sides: name === 'bands' ? SIDES.slice(0, 2) : SIDES },
+  );
+  await page.close();
+  for (const [side, data] of files) {
+    const bytes = Buffer.from(data, 'base64');
+    writeFileSync(new URL(`${name}-${side}.webp`, out), bytes);
+    console.log(`${name}-${side}.webp`, `${Math.round(bytes.length / 1024)} KB`);
+  }
+}
+
+await Promise.all(WORLDS.map(world));
+await browser.close();
