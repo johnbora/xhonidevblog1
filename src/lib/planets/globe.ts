@@ -51,6 +51,7 @@ export function createGlobe(view: HTMLElement): Globe {
   const rich = gfx.tier === 'high' || gfx.tier === 'mid';
   const gap = gfx.tier === 'high' ? 0 : gfx.tier === 'min' ? 1000 / 20 : 1000 / 30;
   let share = 1;
+  let refit = false;
   let governor = new FrameGovernor(gap + 14, 45);
 
   const front = facing(spots[0] ?? [0, 0, 1]);
@@ -183,6 +184,8 @@ export function createGlobe(view: HTMLElement): Globe {
       }
       if (!clear || !painter.has(world)) return painter.broken.has(world) ? undefined : wake();
       const moving = movementOn();
+      if (refit) fit();
+      refit = false;
       step(Math.min(since / 1000, 0.06), moving);
       cam = look();
       const turn = handMatrix(yaw, pitch);
@@ -193,7 +196,8 @@ export function createGlobe(view: HTMLElement): Globe {
       if (governor.push(now, since, performance.now() - started) && share > 0.6) {
         share *= 0.75;
         governor = new FrameGovernor(gap + 14, 45);
-        fit();
+        // A new size empties the canvas, so it waits for the next frame, which fills it again.
+        refit = true;
       }
       const atRest = !moving && !held && !aim && near === nearTo;
       if (!atRest) wake();
@@ -283,7 +287,7 @@ export function createGlobe(view: HTMLElement): Globe {
   for (const b of view.querySelectorAll<HTMLButtonElement>('[data-near]')) b.addEventListener('click', () => goTo(nearTo * Number(b.dataset.near)));
 
   new ResizeObserver(() => {
-    fit();
+    refit = true;
     wake();
   }).observe(stage);
   document.addEventListener('visibilitychange', wake);
