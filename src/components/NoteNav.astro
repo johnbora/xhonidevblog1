@@ -1,78 +1,30 @@
 ---
-import type { NoteEntry } from '@/lib/notes';
-
-export interface Props {
-  prev?: NoteEntry;
-  next?: NoteEntry;
+interface Neighbour {
+  href: string;
+  title: string;
 }
 
-const { prev, next } = Astro.props;
+export interface Props {
+  newer?: Neighbour;
+  older?: Neighbour;
+}
+
+const { newer, older } = Astro.props;
 ---
 
-{(prev || next) && (
-  <nav class="note-nav" aria-label="Adjacent articles">
-    <div class="nav-slot">
-      {prev && (
-        <a href={`/notes/${prev.id}/`}>
-          <span class="dir mono">&larr; Newer</span>
-          <span class="t">{prev.data.title}</span>
-        </a>
-      )}
-    </div>
-    <div class="nav-slot right">
-      {next && (
-        <a href={`/notes/${next.id}/`}>
-          <span class="dir mono">Older &rarr;</span>
-          <span class="t">{next.data.title}</span>
-        </a>
-      )}
-    </div>
+{(newer || older) && (
+  <nav class="entry-nav" aria-label="Adjacent entries">
+    {older && (
+      <a href={older.href} rel="prev">
+        <span class="dir">&larr; Older</span>
+        <span class="t">{older.title}</span>
+      </a>
+    )}
+    {newer && (
+      <a href={newer.href} rel="next">
+        <span class="dir">Newer &rarr;</span>
+        <span class="t">{newer.title}</span>
+      </a>
+    )}
   </nav>
 )}
-
-<style>
-  .note-nav {
-    max-width: 72ch;
-    margin-top: 44px;
-    padding-top: 20px;
-    border-top: 1px solid var(--border);
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-
-  .nav-slot a {
-    display: grid;
-    gap: 4px;
-    padding: 12px 14px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    text-decoration: none;
-  }
-
-  .nav-slot a:hover {
-    border-color: var(--accent);
-  }
-
-  .nav-slot.right a {
-    text-align: right;
-  }
-
-  .dir {
-    font-size: 13px;
-    color: var(--muted);
-  }
-
-  .t {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--ink);
-  }
-
-  @media (width <= 600px) {
-    .note-nav {
-      grid-template-columns: 1fr;
-    }
-  }
-</style>

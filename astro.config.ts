@@ -7,6 +7,7 @@ import rehypeMathjax from 'rehype-mathjax';
 
 import agentReadiness from './src/integrations/agent-readiness.ts';
 import { SITE_BRAND, SITE_DESCRIPTION, SITE_KEPT, SITE_URL, SITE_YEAR } from './src/consts';
+import { rehypeFigures } from './src/lib/figures';
 import { isOwnPage } from './src/lib/kept';
 import { yearFolder } from './src/years/parts';
 
@@ -21,7 +22,7 @@ export default defineConfig({
   ],
   markdown: {
     remarkPlugins: [remarkMath],
-    rehypePlugins: [rehypeMathjax],
+    rehypePlugins: [rehypeMathjax, rehypeFigures],
     shikiConfig: { theme: 'css-variables' },
   },
 });

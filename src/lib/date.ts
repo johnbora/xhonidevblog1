@@ -20,4 +20,9 @@ function formatMonth(date: Date): string {
   return `${MONTHS_SHORT[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
 
-export { formatDate, formatMonth, formatStamp };
+/** Plain day, e.g. "30 November 2026" (UTC) */
+function formatDay(date: Date): string {
+  return new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(date);
+}
+
+export { formatDate, formatDay, formatMonth, formatStamp };

@@ -31,7 +31,7 @@ A **Company**, **System**, track or section of the site, shown as a glass folder
 _Avoid_: Card, tile
 
 **Sheet**:
-A pane of glass for long reading: a **Company** record, a case file or an **Essay**. A company's sheet takes its colour and has its **Planet** behind the top edge.
+A pane of glass for long reading: a **Company** record or a case file. An **Essay** stands on the open ground. A company's sheet takes its colour and has its **Planet** behind the top edge.
 _Avoid_: Panel, card
 
 **Planet**:

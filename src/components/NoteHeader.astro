@@ -1,16 +1,18 @@
 ---
 import TrackChip from '@/components/TrackChip.astro';
-import { formatStamp } from '@/lib/date';
+import { formatDay } from '@/lib/date';
 import type { TrackId } from '@/consts';
 
 export interface Props {
   title: string;
   description?: string;
+  /** The list this entry is in. */
+  back: { href: string; label: string };
   kicker?: string;
   pubDate: Date;
   updatedDate?: Date;
+  minutes?: number;
   track?: TrackId;
-  tags?: string[];
   cipherSeries?: string;
   cipherBigram?: string;
   cipherPos?: number;
@@ -18,65 +20,20 @@ export interface Props {
   specimenId?: string;
 }
 
-const { title, description, kicker, pubDate, updatedDate, track, tags = [], cipherSeries, cipherBigram, cipherPos, cipherTotal, specimenId } = Astro.props;
+const { title, description, back, kicker, pubDate, updatedDate, minutes, track, cipherSeries, cipherBigram, cipherPos, cipherTotal, specimenId } = Astro.props;
 ---
 
-<header class="note-header">
-  <div class="note-meta mono">
-    {cipherSeries && cipherBigram && (
-      <span class="tag tag-amber">
-        CIPHER RING · {cipherSeries} [{cipherBigram}{cipherPos && cipherTotal ? ` · ${String(cipherPos).padStart(2, '0')}/${String(cipherTotal).padStart(2, '0')}` : ''}]
-      </span>
-    )}
-    {kicker && <span class="tag">{kicker}</span>}
-    {track && <TrackChip track={track} />}
-    <time datetime={pubDate.toISOString()}>{formatStamp(pubDate)}</time>
-    {updatedDate && <span>REV {formatStamp(updatedDate)}</span>}
-    {specimenId && <a class="btn" href={`/?spec=${specimenId}`}>Mount Specimen &rarr;</a>}
-  </div>
-
+<header class="entry-head">
+  <a class="entry-back" href={back.href}>&larr; {back.label}</a>
   <h1>{title}</h1>
-  {description && <p class="lead">{description}</p>}
-
-  {tags.length > 0 && (
-    <div class="note-tags">
-      {tags.map((t) => <span class="tag">#{t}</span>)}
-    </div>
-  )}
+  {description && <p class="entry-lead">{description}</p>}
+  <p class="entry-meta mono">
+    <time datetime={pubDate.toISOString()}>{formatDay(pubDate)}</time>
+    {minutes && <>&nbsp;· {minutes} min read</>}
+    {updatedDate && <>&nbsp;· Updated <time datetime={updatedDate.toISOString()}>{formatDay(updatedDate)}</time></>}
+    {kicker && <>&nbsp;· {kicker}</>}
+    {track && <>&nbsp;· <TrackChip track={track} /></>}
+    {cipherSeries && cipherBigram && <>&nbsp;· {cipherSeries}, {cipherBigram}{cipherPos && cipherTotal ? `, ${cipherPos} of ${cipherTotal}` : ''}</>}
+    {specimenId && <>&nbsp;· <a href={`/?spec=${specimenId}`}>Try the tool</a></>}
+  </p>
 </header>
-
-<style>
-  .note-header {
-    max-width: 74ch;
-    margin-bottom: 22px;
-    padding-bottom: 18px;
-    border-bottom: 1px solid var(--border-strong);
-  }
-
-  .note-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 10px;
-    font-size: 13px;
-    color: var(--muted);
-  }
-
-  h1 {
-    font-size: clamp(22px, 3.2vw, 30px);
-    margin-bottom: 8px;
-  }
-
-  .lead {
-    font-size: 14.5px;
-    color: var(--ink-secondary);
-  }
-
-  .note-tags {
-    margin-top: 12px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-  }
-</style>
