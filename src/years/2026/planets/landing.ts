@@ -24,6 +24,8 @@ export interface Landing {
   stop(): void;
   log(): void;
   nearer(by: number): void;
+  /** Looks round the fire by an angle, for keys. */
+  turn(by: number): void;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -188,5 +190,10 @@ export function createLanding(canvas: HTMLCanvasElement, gfx: GfxSettings, open:
       wake();
     },
     nearer,
+    turn(by) {
+      way = clamp(way + by, -ROUND, ROUND);
+      spin = 0;
+      wake();
+    },
   };
 }

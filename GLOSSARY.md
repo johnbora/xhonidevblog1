@@ -39,7 +39,7 @@ The ball that turns inside a **Folder** or behind a **Sheet**, and at full size 
 _Avoid_: Orb, globe
 
 **Low orbit**:
-The close view of a **Planet** in a company's window and on its page under `/worlds/`: the planet fills the view, with cloud, air and stars, and each record has a mark on it.
+The close view of a **Planet** in a company's window and on its page under `/companies/`: the planet fills the view, with cloud, air and stars, and each record has a mark on it.
 _Avoid_: Hero, globe view
 
 **Core**:
@@ -51,7 +51,7 @@ The place where one lands on the McLean's Hearth **Planet**: a stone hearth with
 _Avoid_: Surface level, scene
 
 **Holiday**:
-Days on which a **Planet** shows something of its own, by the visitor's own date: Santa's sleigh over McLean's Hearth from Advent until the new year, flags and fireworks on Silver Properties for the Fourth of July. The list is in `src/lib/seasons.ts`. `?day=2026-12-24` after a planet's address shows it as it is on that day.
+Days on which a **Planet** shows something of its own, by the visitor's own date: Santa's sleigh over McLean's Hearth from Advent until the new year, flags and fireworks on Silver Properties for the Fourth of July. The list is in `src/years/2026/seasons.ts`. `?day=2026-12-24` after a planet's address shows it as it is on that day.
 
 **Desktop**:
 The home screen: **Company** folders on a still wallpaper, a dock with the other folders, and one glass window that a folder opens into.

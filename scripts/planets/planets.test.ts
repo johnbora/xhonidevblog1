@@ -1,19 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { antlers, highlands, obelisks, pine, towerHouse } from '../src/lib/planets/standing.ts';
-import { cameraAt, facing, handMatrix, nearest, places, project, toView, flight, flightCurves } from '../src/lib/planets/turn.ts';
-import { CORNER, firelight, groundHeight, groundMesh, pines, refugeMesh } from '../src/lib/planets/refuge.ts';
-import { LAYERS, strataPixels } from '../src/lib/planets/strata.ts';
-import { blossomMesh, flagsMesh, housesMesh, tartansMesh, woodMesh } from '../src/lib/planets/dressing.ts';
-import { CORNER as MESH_CORNER } from '../src/lib/planets/mesh.ts';
-import { fireworks, flames, petals, signals, SPARK } from '../src/lib/planets/sparks.ts';
-import { TRAINS } from '../src/lib/planets/trains.ts';
-import { adventSunday, HOLIDAYS, holidaysOn, showsOn, today, turnOfYear } from '../src/lib/seasons.ts';
-import { readScopes } from '../src/lib/scopes.ts';
-import { COMPANY_WORLD, FIRST_PLACE, RECORDS, LOOKS, WORLDS } from '../src/lib/planets/worlds.ts';
+import { antlers, highlands, obelisks, pine, towerHouse } from '../../src/years/2026/planets/standing.ts';
+import { cameraAt, facing, handMatrix, nearest, places, project, toView, flight, flightCurves } from '../../src/years/2026/planets/turn.ts';
+import { CORNER, firelight, groundHeight, groundMesh, pines, refugeMesh } from '../../src/years/2026/planets/refuge.ts';
+import { LAYERS, strataPixels } from '../../src/years/2026/planets/strata.ts';
+import { blossomMesh, flagsMesh, housesMesh, tartansMesh, woodMesh } from '../../src/years/2026/planets/dressing.ts';
+import { CORNER as MESH_CORNER } from '../../src/years/2026/planets/mesh.ts';
+import { fireworks, flames, petals, signals, SPARK } from '../../src/years/2026/planets/sparks.ts';
+import { TRAINS } from '../../src/years/2026/planets/trains.ts';
+import { adventSunday, HOLIDAYS, holidaysOn, showsOn, today, turnOfYear } from '../../src/years/2026/seasons.ts';
+import { readScopes } from '../../src/lib/scopes.ts';
+import { COMPANY_WORLD, FIRST_PLACE, RECORDS, LOOKS, WORLDS } from '../../src/years/2026/planets/worlds.ts';
 
-const companies = readdirSync(new URL('../src/content/companies/', import.meta.url)).map((f) => f.replace(/\.mdx?$/, ''));
+const companies = readdirSync(new URL('../../src/content/companies/', import.meta.url)).map((f) => f.replace(/\.mdx?$/, ''));
 
 test('every company has a world of its own', () => {
   assert.deepEqual(Object.keys(COMPANY_WORLD).sort(), companies.sort());
@@ -50,7 +50,7 @@ test('a planet turns to a place by the short way round', () => {
 
 test('every company record gives at least three named scopes', () => {
   for (const id of companies) {
-    const body = readFileSync(new URL(`../src/content/companies/${id}.md`, import.meta.url), 'utf8');
+    const body = readFileSync(new URL(`../../src/content/companies/${id}.md`, import.meta.url), 'utf8');
     const scopes = readScopes(body);
     assert.ok(scopes.length >= 3, id);
     for (const s of scopes) assert.ok(!s.name.includes('*') && !s.name.endsWith(':') && s.text.length > 20, `${id}: ${s.name}`);
@@ -77,7 +77,7 @@ test('a place behind the edge is not in sight', () => {
 test('every company world has its map, its still pictures and its share card', () => {
   for (const w of Object.values(COMPANY_WORLD)) {
     for (const f of [`${w}-512.webp`, `${w}.webp`, `${w}-orbit.webp`, `${w}-card.jpg`]) {
-      assert.ok(existsSync(new URL(`../public/planets/${f}`, import.meta.url)), f);
+      assert.ok(existsSync(new URL(`../../public/planets/${f}`, import.meta.url)), f);
     }
   }
 });
@@ -97,7 +97,7 @@ test('the still picture and the live planet fly in on one path', () => {
 test('the worlds made for a number of records have that many', () => {
   // The marks: one for each scope, system and tool (PlanetView.astro).
   const count = (id: string) => {
-    const text = readFileSync(new URL(`../src/content/companies/${id}.md`, import.meta.url), 'utf8');
+    const text = readFileSync(new URL(`../../src/content/companies/${id}.md`, import.meta.url), 'utf8');
     const list = (name: string) => (text.match(new RegExp(`^${name}:\\s*\\[([^\\]]*)\\]`, 'm'))?.[1] ?? '').split(',').filter((v) => v.trim()).length;
     return readScopes(text).length + list('systems') + list('specimens');
   };

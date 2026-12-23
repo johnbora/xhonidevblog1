@@ -5,7 +5,7 @@
  * One hidden WebGL canvas draws every planet in view into one sheet; each
  * folder then copies its own square. A world's map is sent for when a folder
  * that needs it comes into view, and painted once, one a frame. Until then the
- * folder shows a still picture of its planet (glass.css). The frosted half behind
+ * folder shows a still picture of its planet (theme.css). The frosted half behind
  * the pocket is part of the drawing, so the page carries no live blur here.
  *
  * Movement off, or reduced motion: each planet is drawn once and holds still.
@@ -21,7 +21,7 @@ import type { World } from './worlds';
 /** Seconds for one turn at rest. */
 const TURN = 30;
 const SPRING = { stiffness: 170, damping: 22 };
-/** Must match glass.css: planet radius, box and pocket, in folder widths. */
+/** Must match theme.css: planet radius, box and pocket, in folder widths. */
 const RADIUS = 0.25;
 const BOX = 0.7;
 const CENTRE = 0.3;
@@ -182,7 +182,7 @@ export function startFolderPlanets(scope: ParentNode = document) {
       if (all && moving && !onlyPointed && governor.push(now, since, performance.now() - started)) easeOff();
       if (!all || (moving && (!onlyPointed || ready.some((f) => f.open !== f.target || f.open !== rest)))) wake();
     } catch (e) {
-      // The still picture in glass.css stays in place of the planet.
+      // The still picture in theme.css stays in place of the planet.
       console.warn(e);
     }
   }

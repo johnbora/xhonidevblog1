@@ -1,8 +1,11 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { CONTACT_EMAIL, CONTACT_PHONE, GITHUB_URL, SITE_BRAND, SITE_REPO_URL } from '@/consts';
+import { CONTACT_EMAIL, CONTACT_PHONE, GITHUB_URL, LIVE_URL, SITE_BRAND, SITE_KEPT, SITE_REPO_URL } from '@/consts';
 import { getCompanies } from '@/lib/companies';
 import { LEAD_KINDS, LEAD_PATH } from '@/lib/lead';
+
+// This page belongs to the live site alone.
+if (SITE_KEPT) return Astro.redirect(`${LIVE_URL}/contact/`);
 
 const companies = (await getCompanies()).filter((c) => c.data.liveUrl);
 const description = `Call, email or write to ${SITE_BRAND} about contract engineering, a full-time role or a co-founding partnership.`;

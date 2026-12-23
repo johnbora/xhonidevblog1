@@ -2,13 +2,13 @@
 /**
  * A company's planet from low orbit and its records: what the company does, the systems built
  * for it and the tools to try. Each record has a mark on the planet.
- * src/lib/planets/globe.ts turns the planet and ties the two together.
+ * src/years/2026/planets/globe.ts turns the planet and ties the two together.
  */
 import { SPECIMENS } from '@/consts';
 import type { CompanyEntry } from '@/lib/companies';
 import type { ProjectEntry } from '@/lib/projects';
-import { FLIGHT, flightCurves } from '@/lib/planets/turn';
-import { COMPANY_TINT, COMPANY_WORLD } from '@/lib/planets/worlds';
+import { FLIGHT, flightCurves } from './planets/turn';
+import { COMPANY_TINT, COMPANY_WORLD } from './planets/worlds';
 import { readScopes } from '@/lib/scopes';
 
 export interface Props {
@@ -59,7 +59,7 @@ const sites = [
 ---
 
 <div class="pw" style={`--tint: ${COMPANY_TINT[c.id]}`}>
-  <div class="pw-globe" data-world={world}>
+  <div class="pw-globe" data-world={world} tabindex="0" role="group" aria-label={`The planet of ${name}. Arrow keys turn it, plus and minus go closer and farther.`}>
     <span
       class="pw-still"
       style={`background-image: url('/planets/${world}-orbit.webp'); --fly-time: ${FLIGHT}s; --fly-from: ${fly.from}; --fly-size: ${fly.size}; --fly-place: ${fly.place}`}
@@ -113,7 +113,7 @@ const sites = [
         <a class="btn" href={s.url} data-preview-url={s.url} data-preview-title={name}>{s.label}</a>
       ))}
       <a class="btn" href={`/experience/#${c.id}`}>Full record</a>
-      {next && <a class="btn" href={`/worlds/${next.id}/`}>Next planet: {next.data.name}</a>}
+      {next && <a class="btn" href={`/companies/${next.id}/`}>Next planet: {next.data.name}</a>}
     </p>
   </div>
 </div>
@@ -137,6 +137,21 @@ const sites = [
     container-type: size;
     overflow: hidden;
     user-select: none;
+  }
+
+  .pw-globe:focus-visible {
+    outline: none;
+  }
+
+  /* Over the picture, which would cover an outline of its own box. */
+  .pw-globe:focus-visible::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    z-index: 1;
+    border: 2px solid var(--accent);
+    border-radius: var(--radius-sm);
+    pointer-events: none;
   }
 
   .pw-globe canvas {
@@ -496,7 +511,7 @@ const sites = [
 </style>
 
 <script>
-  import { createGlobe, type Globe } from '@/lib/planets/globe';
+  import { createGlobe, type Globe } from './planets/globe';
 
   // One planet runs at a time: the one in the open window, or the one on its own page.
   const globes = new Map<HTMLElement, Globe>();

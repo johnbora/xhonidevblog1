@@ -4,7 +4,7 @@
  * between them either a turning planet or up to three papers. Decorative, so
  * it is hidden from screen readers; the caption beside it carries the words.
  */
-import type { World } from '@/lib/planets/worlds';
+import type { World } from './planets/worlds';
 
 export interface Sheet {
   /** A few words, written at the top of the paper. */
@@ -18,7 +18,7 @@ export interface Sheet {
 export interface Props {
   /** Left, middle, right. Fewer than three are filled from the left. */
   sheets?: Sheet[];
-  /** A planet in place of papers. src/lib/planets/folder-planets.ts turns it. */
+  /** A planet in place of papers. src/years/2026/planets/folder-planets.ts turns it. */
   world?: World;
   /** The folder's colour, for the banded planet. */
   tint?: string;

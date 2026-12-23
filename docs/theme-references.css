@@ -5,7 +5,7 @@
  *   2. paper      — Regnum Drafting Paper (Warm Architectural Vellum Light)
  *   3. monograph  — Swiss Editorial Monograph (Gallery Paper + Serif + Vermilion)
  *
- * The production styles are src/styles/global.css (tokens) and src/styles/glass.css
+ * The production styles are src/years/<year>/theme.css (tokens, surface) and src/styles/
  * (parts); see docs/adr/0002-glass-surfaces-and-plain-type.md. Nothing below is loaded.
  * ============================================================================ */
 

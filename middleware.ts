@@ -7,7 +7,7 @@
  * - POST /contact/send/ -> emails a lead from the contact form.
  * Everything else falls through to the static build untouched.
  */
-import { CONTACT_EMAIL } from './src/consts.ts';
+import { CONTACT_EMAIL, SITE_KEPT } from './src/consts.ts';
 import { handleLead, LEAD_PATH } from './src/lib/lead.ts';
 import { routeAgentRequest, SUBREQUEST_HEADER } from './src/lib/agent/router.ts';
 
@@ -19,7 +19,10 @@ export const config = {
   matcher: ['/((?!_astro/|fonts/|.*\\..*).*)'],
 };
 
-export default function middleware(request: Request): Promise<Response | undefined> {
+export default function middleware(request: Request): Promise<Response | undefined> | undefined {
+  // A kept copy of a past year has no moving parts.
+  if (SITE_KEPT) return undefined;
+
   if (new URL(request.url).pathname.replace(/\/?$/, '/') === LEAD_PATH) {
     return handleLead(request, {
       to: CONTACT_EMAIL,

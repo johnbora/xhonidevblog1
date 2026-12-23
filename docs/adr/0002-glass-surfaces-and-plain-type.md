@@ -6,11 +6,12 @@ The site was styled as a terminal: a condensed monospaced face, uppercase codes,
 
 - **Install the component (rejected):** Glass Folder is a paid item with a per-seat licence and needs React, Tailwind and Motion. This repository is public, so licensed source cannot be committed here, and the site ships no React.
 - **Keep the terminal look and loosen the spacing (rejected):** The codes and bars were the clutter, more than the spacing.
-- **Our own parts in plain CSS (chosen):** `src/styles/glass.css` and `src/components/glass/`, written from scratch from the published behaviour: tokens, timings and proportions. No runtime library.
+- **Our own parts in plain CSS (chosen):** `src/years/2026/theme.css`, `src/styles/controls.css` and the parts in `src/years/2026/`, written from scratch from the published behaviour: tokens, timings and proportions. No runtime library.
 
 ## Rules
 
-- Type is one sans family at 14 px or larger for anything that must be read. The monospaced face is for code and for the lettering on drawings.
+- Type is one sans family. Reading text is 14 px or larger; second lines, table cells, captions and code are 13 px, and no words are smaller. The monospaced face is for code and for the lettering on drawings, which has sizes of its own.
+- A text control is 36 px tall for a pointer and answers a finger over 44 px.
 - Sentence case. No uppercase labels, no bracketed codes, no status readouts.
 - Corners are rounded and never close into a capsule. Navigation is plain words; only forms get boxed buttons.
 - One sliding underline marks the chosen word in a row (`.g-tabs`, `src/lib/glass-tabs.ts`).

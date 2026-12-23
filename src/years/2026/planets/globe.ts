@@ -14,7 +14,7 @@
  */
 import { FrameGovernor, markDocument, pixelRatioFor, settingsFor, startTier } from '@/lib/gfx-tier';
 import { MOVEMENT_EVENT, movementOn } from '@/lib/movement';
-import { daylight, showsOn, today, type Show } from '@/lib/seasons';
+import { daylight, showsOn, today, type Show } from '../seasons';
 import { createLanding } from './landing';
 import { Painter } from './painter';
 import { cameraAt, facing, flight, FLIGHT, handMatrix, nearest, places, project, toView, type Camera, type Vec3 } from './turn';
@@ -35,6 +35,8 @@ const DOWN = 2.8;
 const UP = 2;
 /** How far the hand may turn the planet before the shaft would leave the view, in radians. */
 const LEAN = 0.5;
+/** How far one press of an arrow key turns the planet, in radians. */
+const KEY_TURN = 0.2;
 /**
  * For what goes round the planet, how the planet leans on arrival so that the
  * round is in view, and how far off it stands.
@@ -436,6 +438,27 @@ export function createGlobe(view: HTMLElement): Globe {
     { passive: false },
   );
   for (const b of view.querySelectorAll<HTMLButtonElement>('[data-near]')) b.addEventListener('click', () => goTo(nearTo * Number(b.dataset.near)));
+
+  // Turning by keys, with the planet itself in focus. A held key turns it steadily.
+  const KEYS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  stage.addEventListener('keydown', (e) => {
+    if (e.target !== stage || e.metaKey || e.ctrlKey || e.altKey) return;
+    const by = e.key === '+' || e.key === '=' ? 1.3 : e.key === '-' ? 0.77 : 0;
+    const turn = KEYS[e.key];
+    if (!by && !turn) return;
+    e.preventDefault();
+    if (by) return goTo(nearTo * by);
+    if (where === 'fire') return landing?.turn(turn![0] * KEY_TURN);
+    chosen = -1;
+    for (const el of [...marks, ...records]) el.classList.remove('is-on');
+    const from = aim ?? { yaw, pitch };
+    aim = { yaw: from.yaw + turn![0] * KEY_TURN, pitch: clamp(from.pitch + turn![1] * KEY_TURN, -MAX_PITCH, MAX_PITCH) };
+    if (down) {
+      aim.yaw = clamp(aim.yaw, coreYaw() - LEAN, coreYaw() + LEAN);
+      aim.pitch = clamp(aim.pitch, shaft.pitch + 0.1 - LEAN, shaft.pitch + 0.1 + LEAN);
+    }
+    wake();
+  });
 
   new ResizeObserver(() => {
     refit = true;

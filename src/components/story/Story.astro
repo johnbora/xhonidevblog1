@@ -4,7 +4,7 @@
  * files, working tools, roadmap, ways to work together. Shown at /method/.
  */
 import { CASE_FILES, CHAPTERS, DOORS, HARD_PART, METHOD_CASES, METHOD_STEPS, ROADMAP, ROADMAP_COLUMNS, TOOLS } from '@/data/story';
-import GlassSheet from '@/components/glass/GlassSheet.astro';
+import ReadingSheet from '@year/ReadingSheet.astro';
 import { getCompanies } from '@/lib/companies';
 import { getProjects } from '@/lib/projects';
 
@@ -90,7 +90,7 @@ const figures = [
       <h2>Four case files</h2>
       <p class="st-lead">The same questions asked of each system, so they can be compared.</p>
       {CASE_FILES.map((c) => (
-        <GlassSheet as="article" class="case" company={companyId.get(c.company)}>
+        <ReadingSheet as="article" class="case" company={companyId.get(c.company)}>
           <header>
             <p class="case-id">{c.title}, {c.company}</p>
             <h3>{c.headline}</h3>
@@ -104,7 +104,7 @@ const figures = [
             {c.toMeasure && <div><dt>Next to measure</dt><dd>{c.toMeasure}</dd></div>}
             <div><dt>Also fits</dt><dd>{c.transfer}</dd></div>
           </dl>
-        </GlassSheet>
+        </ReadingSheet>
       ))}
       <p class="st-more"><a href="/portfolio/">All {projects.length} systems</a></p>
     </section>
@@ -196,7 +196,7 @@ const figures = [
     position: sticky;
     top: calc(var(--rail-h) + 48px);
     align-self: start;
-    font-size: 11.5px;
+    font-size: 13px;
   }
 
   .st-rail ol {
@@ -361,7 +361,7 @@ const figures = [
   }
 
   .co-stage {
-    font-size: 11px;
+    font-size: 13px;
     text-align: right;
     color: var(--ink-secondary);
   }
@@ -594,7 +594,7 @@ const figures = [
     .m-case,
     .r-when {
       display: block;
-      font-size: 12.5px;
+      font-size: 13px;
       color: var(--accent);
     }
 

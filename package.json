@@ -11,7 +11,7 @@
     "preview": "astro preview",
     "note:create": "node scripts/run-ts.mjs scripts/create-note.ts",
     "vault:publish": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/vault-publish.ts",
-    "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test scripts/lib/obsidian.test.ts scripts/agent.test.ts scripts/gfx-tier.test.ts scripts/planets.test.ts scripts/lead.test.ts"
+    "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test scripts/lib/obsidian.test.ts scripts/agent.test.ts scripts/gfx-tier.test.ts scripts/planets/planets.test.ts scripts/lead.test.ts scripts/years.test.ts"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "~7.3.9",

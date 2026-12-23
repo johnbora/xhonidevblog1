@@ -3,6 +3,7 @@ import type { APIRoute, GetStaticPaths } from 'astro';
 import satori from 'satori';
 import sharp from 'sharp';
 
+import { LOOK } from '@year/look';
 import { SITE_BRAND, SITE_ROLE } from '@/consts';
 import { getNotes } from '@/lib/notes';
 import { getProjects } from '@/lib/projects';
@@ -48,23 +49,23 @@ export const GET: APIRoute = async ({ props }) => {
           height: '100%',
           boxSizing: 'border-box',
           padding: 72,
-          backgroundColor: '#0b0c0e',
-          backgroundImage: 'radial-gradient(circle at 84% 50%, #152b36 0%, #121521 38%, #0b0c0e 74%)',
-          color: '#f4f5f7',
+          backgroundColor: LOOK.ground,
+          backgroundImage: LOOK.share.backdrop,
+          color: LOOK.ink,
           fontFamily: 'IBM Plex Mono',
-          border: '2px solid #23272e',
-          borderTop: '6px solid #5fd3f3',
+          border: `2px solid ${LOOK.share.edge}`,
+          borderTop: `6px solid ${LOOK.accent}`,
         },
         children: [
           {
             type: 'div',
             props: {
-              style: { display: 'flex', alignItems: 'center', gap: 14, fontSize: 22, color: '#5fd3f3', letterSpacing: '0.14em' },
+              style: { display: 'flex', alignItems: 'center', gap: 14, fontSize: 22, color: LOOK.accent, letterSpacing: '0.14em' },
               children: [
                 {
                   type: 'div',
                   props: {
-                    style: { width: 28, height: 8, borderRadius: 999, background: 'linear-gradient(90deg, #5fd3f3, #8b7cf6)' },
+                    style: { width: 28, height: 8, borderRadius: 999, background: LOOK.share.bar },
                   },
                 },
                 { type: 'span', props: { children: props.kicker } },
@@ -79,7 +80,7 @@ export const GET: APIRoute = async ({ props }) => {
                 {
                   type: 'div',
                   props: {
-                    style: { fontSize: 48, lineHeight: 1.2, color: '#f4f5f7', maxWidth: 760 },
+                    style: { fontSize: 48, lineHeight: 1.2, color: LOOK.ink, maxWidth: 760 },
                     children: props.title,
                   },
                 },
@@ -93,10 +94,10 @@ export const GET: APIRoute = async ({ props }) => {
           {
             type: 'div',
             props: {
-              style: { display: 'flex', justifyContent: 'space-between', fontSize: 24, color: '#5fd3f3' },
+              style: { display: 'flex', justifyContent: 'space-between', fontSize: 24, color: LOOK.accent },
               children: [
                 { type: 'span', props: { children: SITE_BRAND } },
-                { type: 'span', props: { style: { color: '#8c919b' }, children: 'FOUNDER & OPERATIONS ENGINEER' } },
+                { type: 'span', props: { style: { color: LOOK.share.quiet }, children: 'FOUNDER & OPERATIONS ENGINEER' } },
               ],
             },
           },

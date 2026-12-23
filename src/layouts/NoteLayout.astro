@@ -1,7 +1,7 @@
 ---
 import type { MarkdownHeading } from 'astro';
 import type { CollectionEntry } from 'astro:content';
-import GlassSheet from '@/components/glass/GlassSheet.astro';
+import ReadingSheet from '@year/ReadingSheet.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import NoteHeader from '@/components/NoteHeader.astro';
 import NoteNav from '@/components/NoteNav.astro';
@@ -36,18 +36,18 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
         specimenId={frontmatter.specimenId}
       />
 
-      <GlassSheet as="article" class="note-sheet">
+      <ReadingSheet as="article" class="note-sheet">
         <div class="prose">
           <slot />
         </div>
-      </GlassSheet>
+      </ReadingSheet>
 
       <NoteNav {prev} {next} />
     </div>
 
     {toc.length > 0 && (
       <aside class="article-toc mono" aria-label="Contents">
-        <div class="toc-title">CONTENTS</div>
+        <div class="toc-title">Contents</div>
         <ol>
           {toc.map((h) => (
             <li class:list={[`d-${h.depth}`]}>
@@ -81,12 +81,11 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
     top: calc(var(--rail-h) + 18px);
     padding-left: 12px;
     border-left: 1px solid var(--border);
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .toc-title {
     color: var(--muted);
-    letter-spacing: 0.1em;
     margin-bottom: 8px;
   }
 

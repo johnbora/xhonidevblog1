@@ -1,6 +1,6 @@
 ---
 import { render } from 'astro:content';
-import GlassSheet from '@/components/glass/GlassSheet.astro';
+import ReadingSheet from '@year/ReadingSheet.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { SPECIMENS } from '@/consts';
 import { getCompanies } from '@/lib/companies';
@@ -53,7 +53,7 @@ const bare = (url: string) => url.replace(/^https?:\/\//, '').replace(/\/$/, '')
       const domainIsLive = Boolean(plannedDomain && liveUrl?.includes(plannedDomain));
 
       return (
-        <GlassSheet as="section" company={c.id} id={c.id} class="record">
+        <ReadingSheet as="section" company={c.id} id={c.id} class="record">
           <header class="rec-head">
             {MARK[c.id] && <img class="rec-mark" src={MARK[c.id]} alt="" />}
             <div>
@@ -107,7 +107,7 @@ const bare = (url: string) => url.replace(/^https?:\/\//, '').replace(/\/$/, '')
               )}
             </dl>
           </div>
-        </GlassSheet>
+        </ReadingSheet>
       );
     })}
   </div>
