@@ -23,6 +23,8 @@ const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright-core');
 /** Drawn large, then averaged down. Folders use 128, or 256 on a dense screen; the open planet 512. */
 const DRAWN = 1088;
 const SIDES = [128, 256, 512];
+/** Second, finer maps for a large screen (Painter.finer), of the worlds that have them. */
+const FINE: Record<string, number> = { ice: 1024, cloud: 2048 };
 const out = new URL('../../public/planets/', import.meta.url);
 mkdirSync(out, { recursive: true });
 
@@ -50,7 +52,7 @@ const squares = () => places(RECORDS.capital, FIRST_PLACE.capital).map((p): Site
 /** A loch beside each tower house of the highlands. */
 const lochs = () => places(RECORDS.highlands, FIRST_PLACE.highlands).map((p): Site => [...p, 0.2]);
 
-async function world(name: string, n: number, blocks = 5) {
+async function world(name: string, n: number, blocks: number, fine: boolean) {
   const page = await browser.newPage();
   const files: [number, string][] = await page.evaluate(
     async ({ vert, frag, drawn, sides, blocks }: { vert: string; frag: string; drawn: number; sides: number[]; blocks: number }) => {
@@ -139,7 +141,13 @@ async function world(name: string, n: number, blocks = 5) {
         }),
       );
     },
-    { vert: VERT, frag: bake(n, name === 'ice' ? oases() : name === 'capital' ? squares() : name === 'highlands' ? lochs() : []), drawn: DRAWN, sides: name === 'bands' ? SIDES.slice(0, 2) : blocks === 1 ? [512] : SIDES, blocks },
+    {
+      vert: VERT,
+      frag: bake(n, name === 'ice' ? oases() : name === 'capital' ? squares() : name === 'highlands' ? lochs() : [], fine),
+      drawn: fine ? DRAWN * 2 : DRAWN,
+      sides: fine ? [FINE[name]!] : name === 'bands' ? SIDES.slice(0, 2) : blocks === 1 ? [512] : SIDES,
+      blocks,
+    },
   );
   await page.close();
   for (const [side, data] of files) {
@@ -151,5 +159,7 @@ async function world(name: string, n: number, blocks = 5) {
 
 const all = [...WORLDS.map((w, i) => [w, i, 5] as const), ['cloud', 7, 1] as const];
 const asked = process.argv.slice(2);
-await Promise.all(all.filter(([w]) => !asked.length || asked.includes(w)).map(([w, i, blocks]) => world(w, i, blocks)));
+await Promise.all(all.filter(([w]) => !asked.length || asked.includes(w)).map(([w, i, blocks]) => world(w, i, blocks, false)));
+// One at a time: they are large. Alone: ... bake.ts ice-fine cloud-fine
+for (const [w, i, blocks] of all) if (FINE[w] && (!asked.length || asked.includes(`${w}-fine`))) await world(w, i, blocks, true);
 await browser.close();
