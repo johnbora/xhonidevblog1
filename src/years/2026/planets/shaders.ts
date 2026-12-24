@@ -377,7 +377,7 @@ ${lit ? `  // The shadow of the cloud: long under a low sun, and softer the fart
   vec3 reach = (sun - d * facing) * 0.011 / max(facing, 0.3);
   float shade = 0.4 * cloud(normalize(d + reach)) + 0.35 * cloud(normalize(d + reach * 2.0)) + 0.25 * cloud(normalize(d + reach * 3.2));` : '  float shade = cloud(normalize(d + (sun - d * facing) * 0.022));'}
   float lit = max(dot(m, sun), 0.0) * day * (1.0 - ${lit ? '0.85' : '0.6'} * shade);
-${lit ? '  vec3 v = col * (vec3(0.012, 0.015, 0.021) + vec3(0.018, 0.024, 0.036) * max(dot(m, uTurn * vec3(0.62, 0.1, 0.78)), 0.0) * (1.0 - 0.6 * over) + vec3(2.4, 2.25, 2.05) * lit + blaze(d, m, 0.4) * (1.0 - 0.7 * day));' : '  vec3 v = col * (0.022 + 1.9 * lit);'}
+${lit ? '  // Grass and water take the strength of the fire and not its orange, and ground in daylight little of it, so that they keep their own colour.\n  vec3 fire = blaze(d, m, 0.4) * (1.0 - 0.7 * day);\n  float green = smoothstep(0.05, 0.3, (col.g - col.r) / max(col.g, 0.02));\n  fire = mix(fire, vec3(0.9, 1.0, 0.85) * dot(fire, vec3(0.2126, 0.7152, 0.0722)), max(0.85 * green, 0.55 * smoothstep(-0.2, 0.25, facing)));\n  vec3 v = col * (vec3(0.012, 0.015, 0.021) + vec3(0.018, 0.024, 0.036) * max(dot(m, uTurn * vec3(0.62, 0.1, 0.78)), 0.0) * (1.0 - 0.6 * over) + vec3(2.25, 2.25, 2.2) * lit + fire);' : '  vec3 v = col * (0.022 + 1.9 * lit);'}
   vec3 h = normalize(uSun - ray);
   float shine = max(dot(m, uTurn * h), 0.0);
   v += toLinear(mix(uAir, vec3(1.0), 0.4)) * (pow(shine, 90.0) * 0.9 + pow(shine, 14.0) * 0.12) * sl.a * day * (1.0 - shade);
