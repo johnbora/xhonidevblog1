@@ -231,12 +231,49 @@ float inside(vec3 eye, vec3 ray, float start, vec3 sun, inout vec3 v) {
 }
 `;
 
+/** Light to a colour on the screen, unless the finish (finish.ts) comes after and does it there. */
+const SCREEN = `
+uniform float uRaw;      // 1 when the finish follows
+vec3 toScreen(vec3 c) {
+  if (uRaw > 0.5) return max(c, 0.0);
+  c = c * (1.0 + 0.08 * c) / (1.0 + 0.62 * c);
+  return pow(max(c, 0.0), vec3(0.4545));
+}`;
+
+/**
+ * For a world lit by its own fires, under a low sun: what each fire throws on
+ * the ground round it, and ground finer than the map holds.
+ */
+const FIRES = 4;
+const LIT_PARTS = `
+uniform vec4 uFires[${FIRES}];  // place on the planet, strength now
+vec3 blaze(vec3 d, vec3 m, float wrap) {
+  float e = 0.0;
+  for (int i = 0; i < ${FIRES}; i++) {
+    vec3 to = uFires[i].xyz * 1.09 - d;
+    float d2 = dot(to, to);
+    e += uFires[i].w * max(dot(m, to) * inversesqrt(d2) + wrap, 0.0) / (1.0 + wrap) * 0.010 / pow(d2 + 0.012, 1.5);
+  }
+  // The small springs between them have no place of their own here. Their light is in the map, and spreads in its small sizes.
+  e += 1.1 * (textureLod(uColorMap, d, 4.0).a + 1.5 * textureLod(uColorMap, d, 5.0).a);
+  return vec3(1.0, 0.36, 0.10) * e;
+}
+/** Rough ground at a scale. Turned, so that the scales do not line up. */
+const mat3 ASKEW = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);
+vec3 rough(vec3 d, float scale) {
+  vec3 w = d * d;
+  w *= w;
+  w /= w.x + w.y + w.z;
+  return w.x * texture(uGrainMap, d.yz * scale).rgb + w.y * texture(uGrainMap, d.zx * scale + 0.37).rgb + w.z * texture(uGrainMap, d.xy * scale + 0.71).rgb - vec3(0.5);
+}
+`;
+
 /**
  * A planet from low orbit: seen by an eye close to it, with cloud, air, fine
  * grain and stars. Lengths are planet radii; the picture runs from -1 to 1 in
  * height. The lens is shifted, not turned, so the edge stays a true circle.
  */
-const orbit = (core: boolean) => `#version 300 es
+const orbit = (core: boolean, lit: boolean) => `#version 300 es
 precision highp float;
 in vec2 uv;
 uniform samplerCube uColorMap;
@@ -260,10 +297,10 @@ uniform float uStars;    // 0 leaves the stars out
 uniform float uDay;      // 1 as ever, less when a holiday is kept at night
 out vec4 outColor;
 
-const vec3 SUN = normalize(vec3(-0.62, 0.52, 0.58));
+uniform vec3 uSun;       // the sun, seen from the eye
 
 vec3 toLinear(vec3 c) { return c * c * (c * 0.305 + 0.682) + c * 0.0125; }
-vec3 toScreen(vec3 c) { c = c * (1.0 + 0.08 * c) / (1.0 + 0.62 * c); return pow(max(c, 0.0), vec3(0.4545)); }
+${SCREEN}
 vec3 drift(vec3 d) { return vec3(uDrift.x * d.x + uDrift.y * d.z, d.y, uDrift.x * d.z - uDrift.y * d.x); }
 float cloud(vec3 d) {
   float x = max(texture(uCloudMap, drift(d)).r - uClear, 0.0) / 0.5;
@@ -275,7 +312,7 @@ float hash(vec2 p) {
   return fract((q.x + q.y) * q.z);
 }
 
-${core ? CORE_PARTS : ''}void main() {
+${lit ? LIT_PARTS : ''}${core ? CORE_PARTS : ''}void main() {
   vec2 s = (uv * 2.0 - 1.0) * vec2(uAspect, 1.0);
   vec3 ray = normalize(vec3((s - uAt) / uFocal, -1.0));
   vec3 eye = vec3(0, 0, uEye);
@@ -286,17 +323,30 @@ ${core ? CORE_PARTS : ''}void main() {
 
   vec3 n = normalize(eye + ray * (along - sqrt(max(1.0 - r * r, 0.0))));
   vec3 d = uTurn * n;
-  vec3 sun = uTurn * SUN;
-  float facing = dot(n, SUN);
+  vec3 sun = uTurn * uSun;
+  float facing = dot(n, uSun);
   float day = smoothstep(-0.12, 0.34, facing) * uDay;
   float look = max(dot(n, -ray), 0.0);
 
   // The ground.
-  vec4 c = texture(uColorMap, d);
-  vec4 sl = texture(uSlopeMap, d);
+${lit ? `  vec3 g1 = vec3(0), g2 = vec3(0), g3 = vec3(0), spot = d;
+  if (uGrain > 0.0) {
+    g1 = rough(d, 3.0);
+    g2 = rough(ASKEW * d, 9.0);
+    g3 = rough(d.yzx, 27.0);
+    // The map is coarser than the screen: its borders are broken up between its points.
+    spot = normalize(d + 0.012 * g1.brg + 0.007 * g2.gbr + 0.003 * g3.rbg);
+  }` : '  vec3 spot = d;'}
+  vec4 c = texture(uColorMap, spot);
+  vec4 sl = texture(uSlopeMap, spot);
   vec3 col = toLinear(c.rgb);
   vec3 m = sl.xyz * 2.0 - 1.0;
-  if (uGrain > 0.0) {
+${lit ? `  // Slopes along the ground, from all three scales.
+  vec3 east = normalize(cross(vec3(0.02, 1.0, 0.0), d));
+  vec2 slope = 0.55 * g1.rg + 0.6 * g2.rg + 0.5 * g3.rg;
+  float stony = uGrain * (1.0 - 0.85 * sl.a);
+  m += stony * (east * slope.x + cross(d, east) * slope.y);
+  col *= clamp(1.0 + stony * (1.6 * g1.b + 1.3 * g2.b + 1.0 * g3.b), 0.3, 1.6);` : `  if (uGrain > 0.0) {
     vec3 w = d * d * d * d;
     w /= w.x + w.y + w.z;
     vec3 gx = texture(uGrainMap, d.yz * 5.0).rgb + 0.6 * texture(uGrainMap, d.yz * 17.0).rgb;
@@ -306,21 +356,23 @@ ${core ? CORE_PARTS : ''}void main() {
     float rough = uGrain * (1.0 - 0.75 * sl.a);
     m += rough * (w.x * vec3(0, gx.r, gx.g) + w.y * vec3(gy.g, 0, gy.r) + w.z * vec3(gz.r, gz.g, 0));
     col *= 1.0 + 0.5 * rough * dot(w, vec3(gx.b, gy.b, gz.b));
-  }
+  }`}
   m = normalize(m);
   float over = cloud(d)${core ? ' * smoothstep(0.0, 0.12, acos(clamp(dot(d, uAxis), -1.0, 1.0)) - uOpen)' : ''};
-  float shade = cloud(normalize(d + (sun - d * facing) * 0.022));
-  float lit = max(dot(m, sun), 0.0) * day * (1.0 - 0.6 * shade);
-  vec3 v = col * (0.022 + 1.9 * lit);
-  vec3 h = normalize(SUN - ray);
+${lit ? `  // The shadow of the cloud: long under a low sun, and softer the farther it falls.
+  vec3 reach = (sun - d * facing) * 0.011 / max(facing, 0.3);
+  float shade = 0.4 * cloud(normalize(d + reach)) + 0.35 * cloud(normalize(d + reach * 2.0)) + 0.25 * cloud(normalize(d + reach * 3.2));` : '  float shade = cloud(normalize(d + (sun - d * facing) * 0.022));'}
+  float lit = max(dot(m, sun), 0.0) * day * (1.0 - ${lit ? '0.85' : '0.6'} * shade);
+${lit ? '  vec3 v = col * (vec3(0.012, 0.015, 0.021) + vec3(0.018, 0.024, 0.036) * max(dot(m, uTurn * vec3(0.62, 0.1, 0.78)), 0.0) * (1.0 - 0.6 * over) + vec3(2.4, 2.25, 2.05) * lit + blaze(d, m, 0.4) * (1.0 - 0.7 * day));' : '  vec3 v = col * (0.022 + 1.9 * lit);'}
+  vec3 h = normalize(uSun - ray);
   float shine = max(dot(m, uTurn * h), 0.0);
   v += toLinear(mix(uAir, vec3(1.0), 0.4)) * (pow(shine, 90.0) * 0.9 + pow(shine, 14.0) * 0.12) * sl.a * day * (1.0 - shade);
-  v += toLinear(uLight) * c.a * c.a * (0.3 + 1.4 * c.a * c.a + 3.2 * (1.0 - smoothstep(-0.05, 0.42, facing) * uDay)) * (1.0 - 0.7 * over);
+  v += toLinear(uLight) * c.a * c.a * (${lit ? '0.5 + 9.0 * c.a * c.a * c.a * c.a + 1.6' : '0.3 + 1.4 * c.a * c.a + 3.2'} * (1.0 - smoothstep(-0.05, 0.42, facing) * uDay)) * (1.0 - 0.7 * over);
 
   // Cloud, lit from the side by what it has in front of it.
   float thick = over - shade;
   vec3 white = toLinear(uCloud) * (0.012 + day * max(0.35 + 1.05 * facing + 1.3 * thick, 0.12));
-  v = mix(v, white, over * 0.93);
+${lit ? '  white += toLinear(uCloud) * blaze(d, d, 0.6) * 0.35 * (1.0 - 0.7 * day);\n' : ''}  v = mix(v, white, over * 0.93);
 
   // Air: thin overhead, deep toward the edge, warm where the sun is low.
   vec3 sky = toLinear(uAir);
@@ -342,12 +394,16 @@ ${core ? '  a *= inside(eye, ray, along - sqrt(max(1.0 - r * r, 0.0)), sun, v);\
   float star = step(0.8, pick) * (1.0 - smoothstep(size * 0.4, size, distance(fract(cell), at))) * (0.25 + 0.75 * hash(id + 5.9));
   vec3 space = halo + vec3(0.86, 0.92, 1.0) * star * uStars * (1.0 - min(rim * 2.0, 1.0));
   float behind = clamp(max(max(space.r, space.g), space.b), 0.0, 1.0);
-  outColor = vec4(mix(min(space, vec3(1.0)), ground, a), mix(behind, 1.0, a));
+  space = min(space, vec3(1.0));
+  if (uRaw > 0.5) space = toLinear(space);
+  outColor = vec4(mix(space, ground, a), mix(behind, 1.0, a));
 }`;
 
-export const ORBIT = orbit(false);
-/** The same planet with a way down to its core. */
-export const ORBIT_CORE = orbit(true);
+export const ORBIT = orbit(false, false);
+/** A world lit by its own fires. */
+export const ORBIT_LIT = orbit(false, true);
+/** The same with a way down to its core. */
+export const ORBIT_CORE = orbit(true, true);
 
 const EYE = `
 uniform mat3 uTurn;      // view to planet
@@ -360,7 +416,7 @@ vec4 seen(vec3 v) {
   return vec4((uAt * far + v.xy * uFocal) / vec2(uAspect, 1.0), far * 1.01 - 0.2, far);
 }
 uniform float uDay;
-const vec3 SUN = normalize(vec3(-0.62, 0.52, 0.58));`;
+uniform vec3 uSun;       // the sun, seen from the eye`;
 
 /** Leaves out what the planet itself hides. */
 const BEHIND = `
@@ -401,7 +457,7 @@ void main() {
   vec3 n = cap && whole < 0.5 ? up : normalize(east * aSide.x + north * aSide.y + up * (cap ? 0.36 : 0.02));
   vAt = p * uTurn;             // the matrix from the left: planet to view
   vFacing = n * uTurn;
-  vUp = dot(up * uTurn, SUN);
+  vUp = dot(up * uTurn, uSun);
   vOn = vec3(aSide.z, high, cap ? 1.0 : 0.0);
   vWhole = whole;
   vSeed = fract(dot(up, vec3(37.1, 91.7, 53.3)));
@@ -418,8 +474,8 @@ flat in float vWhole;
 flat in float vSeed;
 uniform vec3 uLight;
 out vec4 outColor;
-const vec3 SUN = normalize(vec3(-0.62, 0.52, 0.58));
-${BEHIND}
+uniform vec3 uSun;       // the sun, seen from the eye
+${BEHIND}${SCREEN}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
   if (behind(vAt)) discard;
@@ -431,13 +487,12 @@ void main() {
   float word = step(0.24, hash(vec2(floor(vOn.x * 5.0 + vSeed * 9.0), floor(row) + vSeed * 50.0)));
   float cut = step(abs(vOn.x), 0.68) * step(0.32, vOn.y) * step(vOn.y, 0.84) * word * smoothstep(0.5, 0.6, fract(row)) * (1.0 - smoothstep(0.35, 0.8, fwidth(row)));
   marble *= 1.0 - 0.45 * cut * (1.0 - vOn.z);
-  vec3 v = marble * (0.02 + day * (0.3 + 1.7 * max(dot(normalize(vFacing), SUN), 0.0)));
+  vec3 v = marble * (0.02 + day * (0.3 + 1.7 * max(dot(normalize(vFacing), uSun), 0.0)));
   // The tip is lit when the transaction closes.
   vec3 lamp = pow(uLight, vec3(2.2));
   v += lamp * vOn.z * vWhole * mix(1.5, 0.35, day);
   v += lamp * 0.25 * (1.0 - day) * smoothstep(0.5, 0.0, vOn.y);
-  v = v * (1.0 + 0.08 * v) / (1.0 + 0.62 * v);
-  outColor = vec4(pow(max(v, 0.0), vec3(0.4545)), 1.0);
+  outColor = vec4(toScreen(v), 1.0);
 }`;
 
 export const SHADOW_VERT = `#version 300 es
@@ -450,7 +505,7 @@ out float vDark;
 ${EYE}
 void main() {
   vec3 up = aStands.xyz;
-  vec3 sun = uTurn * SUN;
+  vec3 sun = uTurn * uSun;
   float high = dot(up, sun);
   vec3 away = -normalize(sun - up * high);
   float reach = min(aStands.w * aBuilt * sqrt(1.0 - high * high) / max(high, 0.05), 0.5);
@@ -498,7 +553,7 @@ void main() {
   vec3 p = up + stand * aAt * aStands.w;
   vAt = p * uTurn;
   vFacing = (stand * aOut) * uTurn;
-  vUp = dot(up * uTurn, SUN);
+  vUp = dot(up * uTurn, uSun);
   vHigh = aAt.y;
   vMade = aMade;
   gl_Position = seen(vAt);
@@ -513,8 +568,8 @@ in float vHigh;
 flat in float vMade;
 uniform vec3 uLight;
 out vec4 outColor;
-const vec3 SUN = normalize(vec3(-0.62, 0.52, 0.58));
-${BEHIND}
+uniform vec3 uSun;       // the sun, seen from the eye
+${BEHIND}${SCREEN}
 void main() {
   if (behind(vAt)) discard;
   float day = smoothstep(-0.12, 0.34, vUp) * uDay;
@@ -525,10 +580,9 @@ void main() {
             : vMade < 2.5 ? vec3(0.05, 0.05, 0.06)
             : vMade < 3.5 ? mix(vec3(0.34, 0.22, 0.12), vec3(0.93, 0.86, 0.70), smoothstep(0.1, 1.0, vHigh))
             : mix(vec3(0.012, 0.04, 0.02), vec3(0.05, 0.12, 0.05), vHigh);
-  vec3 v = made * (0.015 + day * (0.26 + 1.6 * max(dot(n, SUN), 0.0)));
+  vec3 v = made * (0.015 + day * (0.26 + 1.6 * max(dot(n, uSun), 0.0)));
   if (vMade > 1.5 && vMade < 2.5) v += pow(uLight, vec3(2.2)) * mix(2.2, 0.12, day);
-  v = v * (1.0 + 0.08 * v) / (1.0 + 0.62 * v);
-  outColor = vec4(pow(max(v, 0.0), vec3(0.4545)), 1.0);
+  outColor = vec4(toScreen(v), 1.0);
 }`;
 
 /** The same shapes laid flat along the ground, away from the sun. */
@@ -544,7 +598,7 @@ void main() {
   vec3 north = cross(up, east);
   float c = cos(aSpin), s = sin(aSpin);
   vec3 across = (east * c + north * s) * aAt.x + (north * c - east * s) * aAt.z;
-  vec3 sun = uTurn * SUN;
+  vec3 sun = uTurn * uSun;
   float high = dot(up, sun);
   vec3 away = -normalize(sun - up * high);
   float reach = min(sqrt(1.0 - high * high) / max(high, 0.05), 3.0);
@@ -615,7 +669,7 @@ void main() {
   vec3 up;
   stand(vAt, vFacing, up);
   vColor = aColor;
-  vUp = dot(up, SUN);
+  vUp = dot(up, uSun);
   gl_Position = seen(vAt);
 }`;
 
@@ -629,10 +683,10 @@ out float vDark;
 void main() {
   vec3 p, n, up;
   stand(p, n, up);
-  float b = dot(p, SUN);
+  float b = dot(p, uSun);
   float c = b * b - dot(p, p) + 1.0;
-  vAt = normalize(p - SUN * (b - sqrt(max(c, 0.0))));
-  vDark = 0.5 * smoothstep(0.05, 0.3, dot(vAt, SUN)) * step(0.0, c) * step(0.0, b) * step(0.99, dot(p, p)) * uDay;
+  vAt = normalize(p - uSun * (b - sqrt(max(c, 0.0))));
+  vDark = 0.5 * smoothstep(0.05, 0.3, dot(vAt, uSun)) * step(0.0, c) * step(0.0, b) * step(0.99, dot(p, p)) * uDay;
   gl_Position = seen(vAt);
 }`;
 
@@ -648,18 +702,17 @@ in vec3 vFacing;
 in vec4 vColor;
 in float vUp;
 out vec4 outColor;
-const vec3 SUN = normalize(vec3(-0.62, 0.52, 0.58));
-${BEHIND}
+uniform vec3 uSun;       // the sun, seen from the eye
+${BEHIND}${SCREEN}
 void main() {
   if (behind(vAt)) discard;
   vec3 n = normalize(vFacing);
   if (dot(n, vec3(0, 0, uEye) - vAt) < 0.0) n = -n;
   // It stays in the sun a little longer than the ground.
   float day = smoothstep(-0.3, 0.2, vUp) * mix(0.25, 1.0, uDay);
-  vec3 v = vColor.rgb * (0.07 + day * (0.42 + 1.9 * max(dot(n, SUN), 0.0)));
+  vec3 v = vColor.rgb * (0.07 + day * (0.42 + 1.9 * max(dot(n, uSun), 0.0)));
   v += vColor.rgb * vColor.a * 2.5;
-  v = v * (1.0 + 0.08 * v) / (1.0 + 0.62 * v);
-  outColor = vec4(pow(max(v, 0.0), vec3(0.4545)), 1.0);
+  outColor = vec4(toScreen(v), 1.0);
 }`;
 
 /** Fireworks, petals, flames, signals (sparks.ts). */
@@ -701,7 +754,7 @@ void main() {
     p.y += 0.03 * sin(uClock * 0.35 + aP.w * 40.0);
     p = normalize(p) * (1.0 + aD.w + 0.006 * sin(uClock * 0.8 + aP.w * 90.0));
     spin = uClock * (0.5 + aP.w) + aP.w * 30.0;
-    float day = smoothstep(-0.3, 0.3, dot(p * uTurn, SUN)) * uDay;
+    float day = smoothstep(-0.3, 0.3, dot(p * uTurn, uSun)) * uDay;
     vColor = vec4(aD.rgb * (0.18 + 0.82 * day), 0.96);
     size = 0.012 + 0.01 * fract(aP.w * 17.0);
   } else if (uKind == 2) {
@@ -750,6 +803,7 @@ flat in vec2 vSpin;
 flat in float vSeed;
 uniform highp int uKind;
 uniform float uClock;
+uniform float uRaw;      // 1 when the finish follows
 out vec4 outColor;
 ${BEHIND}
 void main() {
@@ -780,4 +834,6 @@ void main() {
     float a = pow(max(1.0 - length(q), 0.0), 1.3) * vColor.a;
     outColor = vec4(vColor.rgb * min(a * 1.8, 1.0), min(a * 1.8, 1.0));
   }
+  // These are drawn in the screen's own colours.
+  if (uRaw > 0.5) outColor.rgb = pow(outColor.rgb, vec3(2.2)) * 2.0;
 }`;

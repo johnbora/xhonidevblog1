@@ -253,7 +253,7 @@ export function createGlobe(view: HTMLElement): Globe {
     last = now;
     try {
       painter ??= new Painter(gfx.tier === 'min' ? 256 : 512, () => lostCanvas.dispatchEvent(new Event('lost')));
-      const clear = painter.orbitReady(world);
+      const clear = painter.orbitReady(world, rich);
       if (!painter.has(world)) {
         painter.keepOnly(world);
         if (painter.ready(world)) painter.paint(world);
@@ -268,10 +268,10 @@ export function createGlobe(view: HTMLElement): Globe {
       step(Math.min(since / 1000, 0.06), moving);
       cam = look();
       const turn = handMatrix(yaw, pitch);
-      if (core) painter.warmCore({ ctx, world, turn, camera: cam, drift, grain: rich, core: { axis: spots[0]!, open: 0.5, heat } });
+      if (core) painter.warmCore({ ctx, world, turn, camera: cam, drift, grain: rich, finish: rich, core: { axis: spots[0]!, open: 0.5, heat } });
       const festive = shows.length > 0 && festiveReady(painter);
       const started = performance.now();
-      painter.orbit({ ctx, world, turn, camera: cam, drift, grain: rich, core: deep > 0 ? { axis: spots[0]!, open: depth(), heat } : undefined, shows: festive ? shows : [], clock, day: festive ? 1 - (1 - daylight(shows)) * clamp(clock / NIGHTFALL, 0, 1) : 1 });
+      painter.orbit({ ctx, world, turn, camera: cam, drift, grain: rich, finish: rich, core: deep > 0 ? { axis: spots[0]!, open: depth(), heat } : undefined, shows: festive ? shows : [], clock, day: festive ? 1 - (1 - daylight(shows)) * clamp(clock / NIGHTFALL, 0, 1) : 1 });
       placeMarks(turn);
       stage.classList.add('is-live');
       if (where === 'fire' && !landed && flown === 1 && deep === 0 && (near > CLOUD - 0.35 || !moving)) land();

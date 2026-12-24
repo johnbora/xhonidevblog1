@@ -30,7 +30,7 @@ const files: [string, string][] = await page.evaluate(async (worlds: string[]) =
   const painter = new Painter(512, () => {});
   const out: [string, string][] = [];
   for (const world of worlds) {
-    while (![painter.orbitReady(world), painter.ready(world)].every(Boolean)) await new Promise((r) => setTimeout(r, 30));
+    while (![painter.orbitReady(world, true), painter.ready(world)].every(Boolean)) await new Promise((r) => setTimeout(r, 30));
     painter.paint(world);
     const front = facing(FIRST_PLACE[world]);
     // As globe.ts has it on arrival.
@@ -38,7 +38,7 @@ const files: [string, string][] = await page.evaluate(async (worlds: string[]) =
     const take = (w: number, h: number, camera: object, solid: boolean) => {
       const c = document.createElement('canvas');
       [c.width, c.height] = [w, h];
-      painter.orbit({ ctx: c.getContext('2d')!, world, turn, camera, drift: 0.4, grain: true, stars: solid });
+      painter.orbit({ ctx: c.getContext('2d')!, world, turn, camera, drift: 0.4, grain: true, finish: true, stars: solid });
       const to = document.createElement('canvas');
       [to.width, to.height] = [w, h];
       const ctx = to.getContext('2d')!;

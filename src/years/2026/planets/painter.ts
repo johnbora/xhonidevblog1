@@ -4,15 +4,16 @@
  * One hidden WebGL canvas draws every planet asked for and hands each its own
  * square.
  */
+import { Finish } from './finish';
 import { grainPixels } from './grain';
 import { Pageant } from './pageant';
 import { Program } from './program';
-import { DRAW, OBELISK, OBELISK_VERT, ORBIT, ORBIT_CORE, SHADOW, SHADOW_VERT, THING, THING_SHADOW_VERT, THING_VERT, UNPACK, VERT } from './shaders';
+import { DRAW, OBELISK, OBELISK_VERT, ORBIT, ORBIT_CORE, ORBIT_LIT, SHADOW, SHADOW_VERT, THING, THING_SHADOW_VERT, THING_VERT, UNPACK, VERT } from './shaders';
 import { strataPixels } from './strata';
 import { antlers, highlands, obeliskMesh, obelisks, pine, shadowMesh, towerHouse, type Standing } from './standing';
-import type { Camera, Vec3 } from './turn';
+import { places, type Camera, type Vec3 } from './turn';
 import type { Show } from '../seasons';
-import { LOOKS, ORBITS, type World } from './worlds';
+import { FIRST_PLACE, LOOKS, ORBITS, RECORDS, SUN, type World } from './worlds';
 
 export interface Shot {
   ctx: CanvasRenderingContext2D;
@@ -60,6 +61,8 @@ export interface OrbitShot {
   /** What the planet shows on a holiday, and its clock in seconds. */
   shows?: Show[];
   clock?: number;
+  /** Glow and film colour, on a world that has them. Costs memory for the picture twice over, and some small draws. */
+  finish?: boolean;
   /** 1 by day. A holiday kept at night has less. */
   day?: number;
 }
@@ -74,6 +77,9 @@ export const toRgb = (hex: string): [number, number, number] => {
   return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
 const linear = (c: number) => c ** 2.2;
+const unit = (v: Vec3) => new Float32Array(v.map((c) => c / Math.hypot(...v)));
+/** The fires that light the ground: one at each record of the ice world. */
+const FIRES = places(RECORDS.ice, FIRST_PLACE.ice);
 
 /** One draw: a shape, or its shadow, at every place it stands. */
 interface Pass {
@@ -152,7 +158,7 @@ class Skyline {
     return this.passes.map((p) => p.program.ready()).every(Boolean);
   }
 
-  draw({ turn, camera, day = 1 }: OrbitShot, aspect: number, light: [number, number, number]) {
+  draw({ turn, camera, day = 1 }: OrbitShot, aspect: number, light: [number, number, number], sun: Float32Array, raw: boolean) {
     const { gl } = this;
     const before = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
     // The picture stays as solid as it was; a shadow only darkens it, and only once.
@@ -168,6 +174,8 @@ class Skyline {
       gl.uniform1f(program.at('uFocal'), camera.focal);
       gl.uniform3fv(program.at('uLight'), light);
       gl.uniform1f(program.at('uDay'), day);
+      gl.uniform3fv(program.at('uSun'), sun);
+      gl.uniform1f(program.at('uRaw'), raw ? 1 : 0);
       gl.bindVertexArray(vao);
       gl[shadow ? 'disable' : 'enable'](gl.DEPTH_TEST);
       gl[shadow ? 'enable' : 'disable'](gl.STENCIL_TEST);
@@ -194,6 +202,9 @@ export class Painter {
   private low: { program: Program; cloud: WebGLTexture | null; grain: WebGLTexture } | null = null;
   private core: { program: Program; strata: WebGLTexture } | null = null;
   private warm = false;
+  private lit: Program | null = null;
+  /** null: not asked for yet. false: this browser cannot. */
+  private finish: Finish | false | null = null;
   private pageants = new Map<string, Pageant>();
   /** Worlds whose map did not arrive. Their still picture stays. */
   readonly broken = new Set<World>();
@@ -285,8 +296,9 @@ export class Painter {
   }
 
   /** Send for what low orbit needs besides the world; true once orbit() can draw. */
-  orbitReady(world: World): boolean {
+  orbitReady(world: World, finish = false): boolean {
     const { gl } = this;
+    const { lit } = ORBITS[world];
     if (!this.low) {
       const side = 256;
       const grain = gl.createTexture()!;
@@ -303,8 +315,10 @@ export class Painter {
         .then((t) => (low.cloud = t));
     }
     if (Skyline.for(world) && !this.skylines.has(world)) this.skylines.set(world, new Skyline(gl, world));
-    const [a, b] = [this.low.program.ready(), this.skylines.get(world)?.ready() ?? true];
-    return a && b && !!this.low.cloud;
+    if (lit) this.lit ??= new Program(gl, ORBIT_LIT, VERT);
+    if (lit && finish) this.finish ??= Finish.make(gl) ?? false;
+    const [a, b, c] = [(lit ? this.lit! : this.low.program).ready(), this.skylines.get(world)?.ready() ?? true, !(lit && finish && this.finish) || this.finish.ready()];
+    return a && b && c && !!this.low.cloud;
   }
 
   private pageant(world: World, shows: Show[]): Pageant {
@@ -393,7 +407,10 @@ export class Painter {
     const { gl, canvas } = this;
     const { cloud, grain: grainMap } = this.low!;
     const way = shot.core && shot.core.open > 0 ? shot.core : null;
-    const program = way ? this.core!.program : this.low!.program;
+    const { lit, sun: stands = SUN } = ORBITS[world];
+    const sun = unit(stands);
+    const program = way ? this.core!.program : lit ? this.lit! : this.low!.program;
+    const finish = (lit && shot.finish && this.finish) || null;
     const { width, height } = ctx.canvas;
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
@@ -428,6 +445,14 @@ export class Painter {
     gl.uniform1f(program.at('uGrain'), grain ? far.grain : 0);
     gl.uniform1f(program.at('uStars'), stars ? 1 : 0);
     gl.uniform1f(program.at('uDay'), shot.day ?? 1);
+    gl.uniform3fv(program.at('uSun'), sun);
+    gl.uniform1f(program.at('uRaw'), finish ? 1 : 0);
+    if (lit) {
+      // Fires never burn quite evenly, nor in step.
+      const t = shot.clock ?? 0;
+      const burns = FIRES.flatMap((f, i) => [...f, 1 + 0.07 * Math.sin(t * 7.3 + i * 2.1) + 0.05 * Math.sin(t * 11.9 + i * 4.7) + 0.06 * Math.sin(t * 2.3 + i)]);
+      gl.uniform4fv(program.at('uFires'), new Float32Array(burns));
+    }
     if (way) {
       gl.activeTexture(gl.TEXTURE4);
       gl.bindTexture(gl.TEXTURE_2D, this.core!.strata);
@@ -440,18 +465,19 @@ export class Painter {
     }
     const skyline = this.skylines.get(world);
     const pageant = shot.shows?.length ? this.pageant(world, shot.shows) : null;
-    if (skyline || pageant) {
-      const target = this.smoothTarget(width, height);
-      gl.clear(gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      skyline?.draw(shot, width / height, toRgb(look.light));
-      pageant?.draw(shot, width / height, height);
+    const solids = !!(skyline || pageant);
+    const target = finish ? null : solids ? this.smoothTarget(width, height) : null;
+    finish?.begin(width, height, solids);
+    if (solids) gl.clear(gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    skyline?.draw(shot, width / height, toRgb(look.light), sun, !!finish);
+    pageant?.draw(shot, width / height, height, sun, !!finish);
+    if (finish) finish.end(solids, Math.floor((shot.clock ?? 0) * 24) % 64, way?.open ?? 0);
+    else if (target) {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, target);
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
       gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    } else {
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     ctx.clearRect(0, 0, width, height);
     ctx.drawImage(canvas, 0, 0);
@@ -459,6 +485,7 @@ export class Painter {
 
   /** Drop every painted world but one. A large world takes tens of megabytes. */
   keepOnly(world: World) {
+    if (!ORBITS[world].lit && this.finish) this.finish.drop();
     for (const [w, { color, slope }] of this.worlds) {
       if (w === world) continue;
       this.gl.deleteTexture(color);
