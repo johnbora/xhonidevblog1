@@ -21,6 +21,7 @@ in vec2 uv;
 uniform sampler2D uMap;
 uniform int uFace;
 uniform int uSide;
+uniform int uColumns; // of blocks: one as in the file, two where the file is taller than a card takes
 layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outSlope;
 
@@ -28,7 +29,7 @@ vec3 block(int n) {
   // Each face stands in a margin of its own ground, a 32nd of it wide, so that
   // the file's compression mixes in nothing foreign at a border.
   int margin = uSide / 32;
-  ivec2 at = ivec2(uFace % 3, uFace / 3 + n * 2) * (uSide + 2 * margin) + margin + ivec2(gl_FragCoord.xy);
+  ivec2 at = ivec2(uFace % 3 + n % uColumns * 3, uFace / 3 + n / uColumns * 2) * (uSide + 2 * margin) + margin + ivec2(gl_FragCoord.xy);
   return texelFetch(uMap, at, 0).rgb;
 }
 /** The point on the cube for a place on this face. */
@@ -192,11 +193,12 @@ float inside(vec3 eye, vec3 ray, float start, vec3 sun, inout vec3 v) {
   }
   vec3 q = p / r;
   float foot = uPx * t / uFocal;
+  float fine = float(textureSize(uCloudMap, 0).x) * 0.645;
   if (r - uMelt < 0.004) {
     // The melt: plates of crust that drift apart over the bright rock.
     float c = cos(uHeat), s = sin(uHeat);
     vec3 a = vec3(c * q.x + s * q.z, q.y, c * q.z - s * q.x);
-    float far = max(log2(foot / uMelt * 330.0), 0.0);
+    float far = max(log2(foot / uMelt * fine), 0.0);
     float n = textureLod(uCloudMap, a, far).r;
     vec3 b = normalize(vec3(q.x, c * q.y - s * q.z, c * q.z + s * q.y) * 1.0 + 0.5 * (n - 0.4) * q.yzx);
     float m = textureLod(uCloudMap, b, far).r;
@@ -224,7 +226,7 @@ float inside(vec3 eye, vec3 ray, float start, vec3 sun, inout vec3 v) {
   float sky = max(dot(n, q), 0.0) * smoothstep(1.3, 0.0, depth);
   lit += (0.5 * toLinear(uAir) + 1.3 * max(dot(n, sun), 0.0)) * (0.12 + 0.88 * sky) * smoothstep(0.9, 0.0, depth);
   // Veins: melt that has found its way into the rock.
-  float vein = abs(textureLod(uCloudMap, normalize(q + 1.6 * p.zxy), max(log2(foot * 330.0), 0.0)).r - 0.36 - 0.05 * g.r);
+  float vein = abs(textureLod(uCloudMap, normalize(q + 1.6 * p.zxy), max(log2(foot * fine), 0.0)).r - 0.36 - 0.05 * g.r);
   float seam = exp(-vein * 60.0) * smoothstep(0.3, 0.85, depth);
   v = col * lit + hot(0.25 + 0.6 * bed.a) * bed.a * 0.7 + hot(0.7) * seam * 0.45 + air;
   return 1.0;
@@ -255,7 +257,8 @@ vec3 blaze(vec3 d, vec3 m, float wrap) {
     e += uFires[i].w * max(dot(m, to) * inversesqrt(d2) + wrap, 0.0) / (1.0 + wrap) * 0.010 / pow(d2 + 0.012, 1.5);
   }
   // The small springs between them have no place of their own here. Their light is in the map, and spreads in its small sizes.
-  e += 1.1 * (textureLod(uColorMap, d, 4.0).a + 1.5 * textureLod(uColorMap, d, 5.0).a);
+  float wide = log2(float(textureSize(uColorMap, 0).x)) - 5.0;
+  e += 1.1 * (textureLod(uColorMap, d, wide).a + 1.5 * textureLod(uColorMap, d, wide + 1.0).a);
   return vec3(1.0, 0.36, 0.10) * e;
 }
 /** Rough ground at a scale. Turned, so that the scales do not line up. */
@@ -358,7 +361,18 @@ ${lit ? `  // Slopes along the ground, from all three scales.
     col *= 1.0 + 0.5 * rough * dot(w, vec3(gx.b, gy.b, gz.b));
   }`}
   m = normalize(m);
-  float over = cloud(d)${core ? ' * smoothstep(0.0, 0.12, acos(clamp(dot(d, uAxis), -1.0, 1.0)) - uOpen)' : ''};
+${lit ? `  // Cloud, torn finer than its map, with sides that take the light.
+  vec3 there = drift(d), p1 = vec3(0), p2 = vec3(0);
+  if (uGrain > 0.0) {
+    p1 = rough(ASKEW * there, 6.0);
+    p2 = rough(there.zxy, 19.0);
+  }
+  float dense = texture(uCloudMap, there).r + 0.20 * p1.b + 0.13 * p2.b;
+  float body = max(dense - uClear, 0.0) / 0.5;
+  vec2 puff = 0.5 * p1.rg + 0.45 * p2.rg;
+  float side = dot(normalize(d + 0.55 * (east * puff.x + cross(d, east) * puff.y)), sun) - facing;
+  side += 1.6 * (texture(uCloudMap, there).r - texture(uCloudMap, drift(normalize(d + (sun - d * facing) * 0.006))).r);
+  float over = (1.0 - exp(-3.4 * body * body))` : '  float over = cloud(d)'}${core ? ' * smoothstep(0.0, 0.12, acos(clamp(dot(d, uAxis), -1.0, 1.0)) - uOpen)' : ''};
 ${lit ? `  // The shadow of the cloud: long under a low sun, and softer the farther it falls.
   vec3 reach = (sun - d * facing) * 0.011 / max(facing, 0.3);
   float shade = 0.4 * cloud(normalize(d + reach)) + 0.35 * cloud(normalize(d + reach * 2.0)) + 0.25 * cloud(normalize(d + reach * 3.2));` : '  float shade = cloud(normalize(d + (sun - d * facing) * 0.022));'}
@@ -371,7 +385,7 @@ ${lit ? '  vec3 v = col * (vec3(0.012, 0.015, 0.021) + vec3(0.018, 0.024, 0.036)
 
   // Cloud, lit from the side by what it has in front of it.
   float thick = over - shade;
-  vec3 white = toLinear(uCloud) * (0.012 + day * max(0.35 + 1.05 * facing + 1.3 * thick, 0.12));
+  vec3 white = toLinear(uCloud) * (0.012 + day * max(0.35 + 1.05 * facing + 1.3 * thick${lit ? ' + 1.1 * side' : ''}, 0.12));
 ${lit ? '  white += toLinear(uCloud) * blaze(d, d, 0.6) * 0.35 * (1.0 - 0.7 * day);\n' : ''}  v = mix(v, white, over * 0.93);
 
   // Air: thin overhead, deep toward the edge, warm where the sun is low.

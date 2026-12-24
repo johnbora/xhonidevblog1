@@ -137,7 +137,8 @@ export class Finish {
     if (!this.smooth) {
       this.smooth = { target: gl.createFramebuffer()!, color: gl.createRenderbuffer()!, depth: gl.createRenderbuffer()! };
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.smooth.target);
-      const samples = Math.min(4, (gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES) as Int32Array | null)?.[0] ?? 0);
+      // At 4K the points are small enough for two samples, and four would take half a gigabyte.
+      const samples = Math.min(width * height > 5e6 ? 2 : 4, (gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES) as Int32Array | null)?.[0] ?? 0);
       for (const [buffer, format, at] of [[this.smooth.color, gl.RGBA16F, gl.COLOR_ATTACHMENT0], [this.smooth.depth, gl.DEPTH24_STENCIL8, gl.DEPTH_STENCIL_ATTACHMENT]] as const) {
         gl.bindRenderbuffer(gl.RENDERBUFFER, buffer);
         gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, width, height);

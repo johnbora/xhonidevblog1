@@ -139,7 +139,8 @@ export function createGlobe(view: HTMLElement): Globe {
     const beside = side.offsetTop < h / 2;
     size = { w, h, edge: beside ? side.offsetLeft : w };
     // The core has hard edges of rock against light. A strong card draws it finer than the screen.
-    const ratio = pixelRatioFor(gfx, w, h, fine ? 2 : 1) * share;
+    // A strong card also fills a 4K screen, point for point; the governor below takes some back where that is too much.
+    const ratio = pixelRatioFor(gfx.tier === 'high' ? { ...gfx, maxMegapixels: 8.4 } : gfx, w, h, fine ? 2 : 1) * share;
     const [cw, ch] = [Math.round(w * ratio), Math.round(h * ratio)];
     if (cw !== canvas.width || ch !== canvas.height) {
       canvas.width = cw;
@@ -274,6 +275,7 @@ export function createGlobe(view: HTMLElement): Globe {
       painter.orbit({ ctx, world, turn, camera: cam, drift, grain: rich, finish: rich, core: deep > 0 ? { axis: spots[0]!, open: depth(), heat } : undefined, shows: festive ? shows : [], clock, day: festive ? 1 - (1 - daylight(shows)) * clamp(clock / NIGHTFALL, 0, 1) : 1 });
       placeMarks(turn);
       stage.classList.add('is-live');
+      if (gfx.tier === 'high' && flown === 1 && place.r * canvas.height > 500) painter.sharpen(world).then((done) => done && wake(), (e) => (console.warn(e), wake()));
       if (where === 'fire' && !landed && flown === 1 && deep === 0 && (near > CLOUD - 0.35 || !moving)) land();
       if (governor.push(now, since, performance.now() - started) && share > 0.6) {
         share *= 0.75;
