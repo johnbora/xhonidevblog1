@@ -7,7 +7,7 @@ import '@year/theme.css';
 import '@/styles/controls.css';
 import '@/styles/brands.css';
 import { LOOK } from '@year/look';
-import { SITE_BRAND, SITE_DESCRIPTION, SITE_KEPT } from '@/consts';
+import { SITE_BRAND, SITE_DESCRIPTION, SITE_KEPT, UNLISTED_PAGES } from '@/consts';
 import { originalOf } from '@/lib/kept';
 
 export interface Props {
@@ -38,6 +38,7 @@ const markdownURL =
 
   <title>{fullTitle}</title>
   <meta name="description" content={description} />
+  {UNLISTED_PAGES.includes(Astro.url.pathname) && <meta name="robots" content="noindex" />}
   <link rel="canonical" href={canonicalURL} />
   <link rel="sitemap" href="/sitemap-index.xml" />
   {!SITE_KEPT && <link rel="alternate" type="application/rss+xml" title={SITE_BRAND} href="/rss.xml" />}

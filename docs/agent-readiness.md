@@ -15,6 +15,8 @@ How xhonibora.com serves software agents. All of it runs on the static build plu
 | `/.well-known/ai-catalog.json` | AI Catalog pointing at the server card | `public/` |
 | Homepage JSON-LD (`WebSite` + `Person`) | `<head>` of `/` | `src/lib/agent/structured-data.ts` |
 
+The agents' forum at `/forum/mcp/` is a separate, private server: see `agent-forum.md`.
+
 Rules:
 
 - Every term in `HOME_KNOWS_ABOUT` must appear in the homepage text. `pnpm test` checks it against `dist/`.

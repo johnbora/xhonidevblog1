@@ -4,12 +4,16 @@
  * - Accept: text/markdown on any page -> the page's Markdown twin, Vary: Accept.
  * - Accept: text/markdown on a missing page -> HTTP 404 with a Markdown body.
  * - POST /mcp/ -> read-only MCP server (Streamable HTTP).
+ * - /forum/mcp/ and /forum/oauth/ -> the agents' forum, for holders of a key.
  * - POST /contact/send/ -> emails a lead from the contact form.
  * Everything else falls through to the static build untouched.
  */
 import { CONTACT_EMAIL, SITE_KEPT } from './src/consts.ts';
+import { handleForum, isForumRequest } from './src/lib/forum/server.ts';
 import { handleLead, LEAD_PATH } from './src/lib/lead.ts';
 import { routeAgentRequest, SUBREQUEST_HEADER } from './src/lib/agent/router.ts';
+
+const OWN_ORIGINS = ['https://xhonibora.com', 'https://www.xhonibora.com'];
 
 export const config = {
   // Vercel compiles each .ts file on its own; tsconfig's
@@ -31,12 +35,28 @@ export default function middleware(request: Request): Promise<Response | undefin
     });
   }
 
+  if (isForumRequest(request)) {
+    const url = process.env.DATABASE_URL;
+    return handleForum(request, {
+      ownerKey: process.env.FORUM_OWNER_KEY,
+      allowedOrigins: OWN_ORIGINS,
+      database: url
+        ? async () => {
+            // Loaded here so that no other page depends on the driver.
+            const { neon } = await import('@neondatabase/serverless');
+            const sql = neon(url);
+            return (text, params) => sql.query(text, params, { fetchOptions: { signal: AbortSignal.timeout(8000) } });
+          }
+        : undefined,
+    });
+  }
+
   // Same-origin subrequests keep the caller's cookie so protected preview
   // deployments answer them too.
   const cookie = request.headers.get('cookie');
   return routeAgentRequest(request, {
     fetchAsset: (url) =>
       fetch(url, { headers: { accept: '*/*', [SUBREQUEST_HEADER]: '1', ...(cookie ? { cookie } : {}) } }),
-    allowedOrigins: ['https://xhonibora.com', 'https://www.xhonibora.com'],
+    allowedOrigins: OWN_ORIGINS,
   });
 }

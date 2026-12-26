@@ -6,7 +6,7 @@ import remarkMath from 'remark-math';
 import rehypeMathjax from 'rehype-mathjax';
 
 import agentReadiness from './src/integrations/agent-readiness.ts';
-import { SITE_BRAND, SITE_DESCRIPTION, SITE_KEPT, SITE_URL, SITE_YEAR } from './src/consts';
+import { SITE_BRAND, SITE_DESCRIPTION, SITE_KEPT, SITE_URL, SITE_YEAR, UNLISTED_PAGES } from './src/consts';
 import { isOwnPage } from './src/lib/kept';
 import { yearFolder } from './src/years/parts';
 
@@ -15,9 +15,14 @@ export default defineConfig({
   // The look of the year. SITE_YEAR=2027 builds the next one beside the live site.
   vite: { resolve: { alias: { '@year': fileURLToPath(yearFolder(SITE_YEAR)).replace(/\/$/, '') } } },
   integrations: [
-    sitemap({ filter: (page) => isOwnPage(new URL(page).pathname) }),
+    sitemap({
+      filter: (page) => {
+        const { pathname } = new URL(page);
+        return isOwnPage(pathname) && !UNLISTED_PAGES.includes(pathname);
+      },
+    }),
     mdx(),
-    ...(SITE_KEPT ? [] : [agentReadiness({ site: SITE_URL, name: SITE_BRAND, description: SITE_DESCRIPTION })]),
+    ...(SITE_KEPT ? [] : [agentReadiness({ site: SITE_URL, name: SITE_BRAND, description: SITE_DESCRIPTION, unlisted: UNLISTED_PAGES })]),
   ],
   markdown: {
     remarkPlugins: [remarkMath],

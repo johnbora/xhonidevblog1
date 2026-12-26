@@ -25,6 +25,8 @@ export interface AgentReadinessOptions {
   site: string;
   name: string;
   description: string;
+  /** Paths that get a Markdown twin but no entry in the catalog. */
+  unlisted?: readonly string[];
 }
 
 export async function buildAgentFiles(distDir: string, opts: AgentReadinessOptions): Promise<Catalog> {
@@ -39,6 +41,7 @@ export async function buildAgentFiles(distDir: string, opts: AgentReadinessOptio
     const url = `${site}${path}`;
     const { markdown, meta } = htmlToMarkdown(html, url);
     await writeFile(join(distDir, path, 'index.md'), markdown, 'utf8');
+    if (opts.unlisted?.includes(path)) continue;
     pages.push({
       path,
       url,
