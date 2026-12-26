@@ -76,8 +76,8 @@
   }
 
   .desk-files {
-    /* As wide as three folders can be with two rows on the screen. */
-    --folder: min(26vw, 380px, (100dvh - var(--rail-h) - 330px) * 0.62);
+    /* As wide as four folders can be with two rows on the screen. */
+    --folder: min(20vw, 380px, (100dvh - var(--rail-h) - 330px) * 0.62);
     display: grid;
     align-content: center;
     justify-content: center;
@@ -91,9 +91,17 @@
   }
 
   .desk-files :global(.desk-grid) {
-    display: grid;
-    grid-template-columns: repeat(3, max(var(--folder), 150px));
-    gap: 30px clamp(28px, 5vw, 84px);
+    --across: clamp(24px, 3.6vw, 72px);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 30px var(--across);
+    /* Four to a row; a shorter last row stands in the middle. */
+    max-width: calc(4 * max(var(--folder), 150px) + 3 * var(--across) + 1px);
+  }
+
+  .desk-files :global(.desk-grid > .gf) {
+    width: max(var(--folder), 150px);
   }
 
   :is(.desk-files, .desk-dock) :global(.gf-caption) {
@@ -262,11 +270,11 @@
   /* A low screen: the folders give up their second line. */
   @media (height <= 760px) and (width > 860px) {
     .desk-files {
-      --folder: min(26vw, (100dvh - var(--rail-h) - 270px) * 0.62);
+      --folder: min(20vw, (100dvh - var(--rail-h) - 270px) * 0.62);
     }
 
     .desk-files :global(.desk-grid) {
-      gap: 18px clamp(28px, 5vw, 84px);
+      row-gap: 18px;
     }
 
     .desk-files :global(.gf-meta) {
@@ -288,10 +296,15 @@
     }
 
     .desk-files :global(.desk-grid) {
+      display: grid;
       grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
       gap: 26px 22px;
       max-width: 620px;
       margin-inline: auto;
+    }
+
+    .desk-files :global(.desk-grid > .gf) {
+      width: auto;
     }
 
     .desk-dock {

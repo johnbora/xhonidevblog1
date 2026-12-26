@@ -92,6 +92,7 @@ export const COMMANDS: { code: string; href: string; label: string; group: 'Expe
   { code: 'RCD', href: '/?open=rosecloud-design', label: 'RoseCloud Design — Principal', group: 'Experience' },
   { code: 'ANT', href: '/?open=antlerthorne', label: 'Antlerthorne — Co-Founder', group: 'Experience' },
   { code: 'INT', href: '/?open=agency-interregnum', label: 'Agency Interregnum — Principal / R&D', group: 'Experience' },
+  { code: 'ALM', href: '/?open=altus-mare', label: 'ALTUS Mare — Naval Charts & Sea History', group: 'Experience' },
   { code: 'RCD3', href: '/?spec=rcd3', label: 'Loudoun Deck Planner', group: 'Specimens' },
   { code: '3D', href: '/?spec=3d', label: '3D Model Viewer', group: 'Specimens' },
   { code: 'TERM', href: '/?spec=term', label: 'Switchgear & Reduced Quote Terminal', group: 'Specimens' },

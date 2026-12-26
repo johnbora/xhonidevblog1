@@ -7,7 +7,7 @@ Each year of the site has a name, a subject and its own look. 2026 is the Year o
 - `SITE_YEAR` picks the look; `src/consts.ts` holds the present one. The alias `@year` leads to `src/years/<year>/`.
 - A year supplies the parts listed in `src/years/parts.ts`. A year that lacks one does not build.
 - Nothing outside `src/years/<year>/` may import from it except through `@year`, and only those parts. Nothing in one year's folder may import from another's.
-- Every home screen shows the six companies and all of `DESTINATIONS` in `src/lib/destinations.ts` as plain links.
+- Every home screen shows the seven companies and all of `DESTINATIONS` in `src/lib/destinations.ts` as plain links.
 - `src/styles/` is permanent: sizes, motion timing, prose, controls. Colour, type and surface are in the year's `theme.css`.
 - The frame keeps the ids of the top bar's buttons (`xb-move-btn`, `xb-sfx-btn`) and `data-open-cmd`; `BaseLayout.astro` and the search window work them.
 - The live site carries two years of code at most: the present one and the next. A finished year's folder, its pictures in `public/` and its scripts go when its frozen copy stands at its own address.
