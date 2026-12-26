@@ -1,117 +1,60 @@
 ---
-import type { MarkdownHeading } from 'astro';
-import type { CollectionEntry } from 'astro:content';
-import ReadingSheet from '@year/ReadingSheet.astro';
+/**
+ * A blog entry, top to bottom: back link, title, date, cover, text, neighbours.
+ * Every size is a value at the top of src/styles/entry.css.
+ */
+import '@/styles/entry.css';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import NoteHeader from '@/components/NoteHeader.astro';
-import NoteNav from '@/components/NoteNav.astro';
+import NoteHeader, { type Props as HeaderProps } from '@/components/NoteHeader.astro';
+import NoteNav, { type Props as NavProps } from '@/components/NoteNav.astro';
 
 export interface Props {
-  frontmatter: CollectionEntry<'notes'>['data'];
+  header: HeaderProps;
+  nav?: NavProps;
+  tags?: string[];
+  /** Picture used when the page is shared. */
   image?: string;
-  headings?: MarkdownHeading[];
-  prev?: CollectionEntry<'notes'>;
-  next?: CollectionEntry<'notes'>;
+  /** The site's own picture above the text. A slot named "cover" takes its place. */
+  cover?: string;
 }
 
-const { frontmatter, image, headings = [], prev, next } = Astro.props;
-const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const { header, nav = {}, tags = [], image, cover } = Astro.props;
 ---
 
-<BaseLayout title={frontmatter.title} headProps={{ title: frontmatter.title, description: frontmatter.description, image }}>
-  <div class="article-grid">
-    <div class="article-main">
-      <NoteHeader
-        title={frontmatter.title}
-        description={frontmatter.description}
-        kicker={frontmatter.kicker}
-        pubDate={frontmatter.pubDate}
-        updatedDate={frontmatter.updatedDate}
-        track={frontmatter.track}
-        tags={frontmatter.tags}
-        cipherSeries={frontmatter.cipherSeries}
-        cipherBigram={frontmatter.cipherBigram}
-        cipherPos={frontmatter.cipherPos}
-        cipherTotal={frontmatter.cipherTotal}
-        specimenId={frontmatter.specimenId}
-      />
+<BaseLayout title={header.title} headProps={{ title: header.title, description: header.description, image }}>
+  <article class="entry">
+    <NoteHeader {...header} />
 
-      <ReadingSheet as="article" class="note-sheet">
-        <div class="prose">
-          <slot />
-        </div>
-      </ReadingSheet>
+    {cover && (
+      <figure class="entry-cover is-cropped">
+        <img src={cover} alt="" width="1200" height="630" fetchpriority="high" decoding="async" />
+      </figure>
+    )}
+    <slot name="cover" />
 
-      <NoteNav {prev} {next} />
+    <div class="prose">
+      <slot />
     </div>
 
-    {toc.length > 0 && (
-      <aside class="article-toc mono" aria-label="Contents">
-        <div class="toc-title">Contents</div>
-        <ol>
-          {toc.map((h) => (
-            <li class:list={[`d-${h.depth}`]}>
-              <a href={`#${h.slug}`}>{h.text}</a>
-            </li>
-          ))}
-        </ol>
-      </aside>
-    )}
-  </div>
+    {tags.length > 0 && <p class="entry-tags">{tags.map((t) => `#${t}`).join('  ')}</p>}
+    <NoteNav {...nav} />
+  </article>
 </BaseLayout>
 
-<style>
-  .article-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 210px;
-    gap: 32px;
-    align-items: start;
+<script>
+  // The line in a split figure. Without this it stands in the middle.
+  for (const stage of document.querySelectorAll<HTMLElement>('.compare-stage')) {
+    const [before, after] = stage.querySelectorAll('img');
+    const line = document.createElement('input');
+    line.type = 'range';
+    line.min = '0';
+    line.max = '100';
+    line.step = '0.5';
+    line.value = '50';
+    // A reload may bring back an old value; the picture starts in the middle.
+    line.autocomplete = 'off';
+    line.setAttribute('aria-label', `Compare: ${before?.alt || 'first picture'}, ${after?.alt || 'second picture'}`);
+    line.addEventListener('input', () => stage.style.setProperty('--at', `${line.value}%`));
+    stage.append(line);
   }
-
-  .note-sheet {
-    max-width: 860px;
-  }
-
-  .note-sheet :global(.prose > :first-child) {
-    margin-top: 0;
-  }
-
-  .article-toc {
-    position: sticky;
-    top: calc(var(--rail-h) + 18px);
-    padding-left: 12px;
-    border-left: 1px solid var(--border);
-    font-size: 13px;
-  }
-
-  .toc-title {
-    color: var(--muted);
-    margin-bottom: 8px;
-  }
-
-  .article-toc ol {
-    list-style: none;
-    padding: 0;
-    display: grid;
-    gap: 6px;
-  }
-
-  .article-toc a {
-    color: var(--muted);
-    text-decoration: none;
-  }
-
-  .article-toc a:hover {
-    color: var(--accent);
-  }
-
-  @media (width <= 960px) {
-    .article-grid {
-      grid-template-columns: 1fr;
-    }
-
-    .article-toc {
-      display: none;
-    }
-  }
-</style>
+</script>

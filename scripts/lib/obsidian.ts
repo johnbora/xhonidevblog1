@@ -276,6 +276,8 @@ export interface PostMeta {
   slug: string;
   state: PostState;
   track?: string;
+  /** Company record id; its picture stands above the text */
+  company?: string;
   description?: string;
   kicker?: string;
   pubDate: string;
@@ -312,6 +314,7 @@ export function readPostMeta(data: Frontmatter, fileName: string): PostMeta | nu
     slug: getString(data, 'slug') ?? slugify(title),
     state,
     track: getString(data, 'track'),
+    company: getString(data, 'company'),
     description: getString(data, 'description'),
     kicker: getString(data, 'kicker'),
     pubDate: pubDate ?? '',
@@ -331,6 +334,7 @@ export function buildArticle(meta: PostMeta, markdown: string, vaultSource: stri
     updatedDate: meta.updatedDate,
     slug: meta.slug,
     track: meta.track,
+    company: meta.company,
     tags: meta.tags.length ? meta.tags : undefined,
     featured: meta.featured || undefined,
     published: meta.state === 'published',

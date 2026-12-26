@@ -1,4 +1,4 @@
-import { defineCollection } from 'astro:content';
+import { defineCollection, reference } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { PILLAR_IDS, TRACK_IDS } from './consts';
@@ -46,6 +46,8 @@ const notes = defineCollection({
     updatedDate: z.coerce.date().optional(),
     published: z.boolean().default(false),
     track: z.enum(TRACK_IDS).optional(),
+    /** Whose work it is about. Its picture stands above a text that opens without one. */
+    company: reference('companies').optional(),
     tags: z.array(z.string()).default([]),
     cipherSeries: z.string().optional(),
     cipherBigram: z.string().optional(),

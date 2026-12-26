@@ -56,17 +56,23 @@ The script reads `70_Posts/*.md` notes with `type: post`:
 | `post_status` | Result |
 | --- | --- |
 | `idea`, `drafting` | skipped |
-| `ready` | written with `published: false`, visible in `pnpm dev` only |
+| `ready` | written with `published: false`, visible in `pnpm dev` and on preview deployments |
 | `published` | written with `published: true` |
 
 Conversion rules are in `scripts/lib/obsidian.ts` and covered by `pnpm test`:
 
 - `[[Note]]` links become site links when the target is another outgoing post, plain text otherwise
 - `![[image.png]]` embeds are copied to `src/content/notes/vault/assets/` and dithered at build time like any local image
+- a picture alone on its line becomes a wide figure; a line in italics right after it is its caption
+- two pictures on neighbouring lines become one figure, split by a line the reader drags (before first, after second)
+- a table of four columns or more is laid out wide
 - callouts become quotes with a bold title; `check`, `ship`, `todo`, `question`, `private` and `post` callouts are removed
 - `%% comments %%`, Bases and Dataview blocks are removed; `==highlight==` becomes `<mark>`
 - a leading `# Title` is removed because the layout prints the title
 - only `topic/<name>` tags are published, as `<name>`
+
+`company: <record id>` in the frontmatter (for example `reduced`) puts that company's picture above the text.
+A text that opens with a picture of its own keeps that one instead.
 
 Generated files carry `vaultSource` in frontmatter. Edit the vault note and re-run; do not edit files in `src/content/notes/vault/` by hand.
 

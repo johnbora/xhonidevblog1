@@ -1,25 +1,31 @@
 ---
 import { render } from 'astro:content';
+import { companyPicture } from '@year/look';
 import NoteLayout from '@/layouts/NoteLayout.astro';
-import { getNotes } from '@/lib/notes';
+import { getNotes, type NoteEntry } from '@/lib/notes';
+import { opensWithPicture, readingMinutes } from '@/lib/reading';
 
 export async function getStaticPaths() {
   const notes = await getNotes();
   return notes.map((note, i) => ({
     params: { slug: note.id },
-    props: {
-      note,
-      prev: notes[i - 1],
-      next: notes[i + 1],
-    },
+    props: { note, newer: notes[i - 1], older: notes[i + 1] },
   }));
 }
 
-const { note, prev, next } = Astro.props;
-const { Content, headings } = await render(note);
-const ogImage = /[^\x00-\x7F]/.test(note.data.title) ? '/og/index.png' : `/og/${note.id}.png`;
+const { note, newer, older } = Astro.props;
+const { Content } = await render(note);
+const { title, description, tags, company, published: _published, featured: _featured, vaultSource: _vaultSource, ...facts } = note.data;
+const ogImage = /[^\x00-\x7F]/.test(title) ? '/og/index.png' : `/og/${note.id}.png`;
+const link = (n?: NoteEntry) => n && { href: `/notes/${n.id}/`, title: n.data.title };
 ---
 
-<NoteLayout frontmatter={note.data} image={ogImage} {headings} {prev} {next}>
+<NoteLayout
+  header={{ ...facts, title, description, back: { href: '/notes/', label: 'Journal' }, minutes: readingMinutes(note.body) }}
+  nav={{ newer: link(newer), older: link(older) }}
+  tags={tags}
+  image={ogImage}
+  cover={company && !opensWithPicture(note.body) ? companyPicture(company.id) : undefined}
+>
   <Content />
 </NoteLayout>

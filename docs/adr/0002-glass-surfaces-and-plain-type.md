@@ -21,7 +21,7 @@ The site was styled as a terminal: a condensed monospaced face, uppercase codes,
 
 - A turning planet stands inside each folder (2026-12-21). All planets in view are drawn by one hidden WebGL canvas from surfaces painted once, so a frame has no noise to compute. The frosted half behind the pocket is part of that drawing: a live blur over a moving picture would be redrawn every frame. With Movement off or reduced motion the planets hold still.
 
-- Long reading stands on a glass sheet (2026-12-22): the company records, the case files, the case files on the method page, and essays. Tables, short lists and the plain documents (about, privacy, the server page) stay on the bare ground, so glass marks the text that is worth the time. Glass covers a little over a quarter of the inner pages.
+- Long reading stands on a glass sheet (2026-12-22): the company records, the case files, and the case files on the method page. Essays stood on one too until 2026-12-23 (ADR 0005). Tables, short lists and the plain documents (about, privacy, the server page) stay on the bare ground, so glass marks the text that is worth the time. Glass covers a little over a quarter of the inner pages.
 
 ## Consequences
 

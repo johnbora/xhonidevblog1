@@ -1,0 +1,350 @@
+/* ============================================================================
+ * A blog entry: an essay under /notes/ or a piece under /journal/.
+ *
+ * One narrow column of text in the middle of the page. The cover, figures and
+ * wide tables step out of it on both sides, by the same amount. The numbers
+ * below set the whole page; colour comes from the year's theme.css.
+ * ============================================================================ */
+
+.entry {
+  /* Widths */
+  --entry-measure: 672px;
+  --entry-wide: 1024px;
+
+  /* Type */
+  --entry-title: clamp(30px, 5.4vw, 56px);
+  --entry-text: clamp(17px, 0.3vw + 16px, 18px);
+  --entry-leading: 1.65;
+  --entry-h2: 24px;
+  --entry-h3: 18px;
+  --entry-small: 13px;
+
+  /* Space, in lines of text where it sits between blocks of text */
+  --entry-top: clamp(28px, 7vw, 100px);
+  --entry-cover-gap: clamp(40px, 5vw, 72px);
+  --entry-para: 1.25em;
+  --entry-figure: 2.5em;
+  --entry-section: 54px;
+  --entry-end: 80px;
+
+  /* Pictures */
+  --entry-ratio: 16 / 9;
+  --entry-corner: var(--radius-md);
+
+  container-type: inline-size;
+  padding-top: var(--entry-top);
+}
+
+.entry > * {
+  max-width: var(--entry-measure);
+  margin-inline: auto;
+}
+
+/* What steps out of the column. 100cqi is the width of .entry. */
+.entry > .entry-cover,
+.entry .prose :is(figure, table.is-wide) {
+  --out: min(0px, (var(--entry-measure) - min(var(--entry-wide), 100cqi)) / 2);
+}
+
+.entry > .entry-cover {
+  max-width: var(--entry-wide);
+}
+
+.entry .prose :is(figure, table.is-wide) {
+  width: auto;
+  margin-inline: var(--out);
+}
+
+/* ---------------------------------------------------------------- Heading */
+
+.entry-back {
+  position: relative;
+  display: inline-block;
+  font-size: var(--entry-small);
+  line-height: 20px;
+  color: var(--ink-secondary);
+  text-decoration: none;
+}
+
+.entry-back::before {
+  content: '';
+  position: absolute;
+  inset: -12px -8px;
+}
+
+.entry-head h1 {
+  margin-block: 24px 16px;
+  font-size: var(--entry-title);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+  overflow-wrap: break-word;
+}
+
+.entry-lead {
+  margin-bottom: 16px;
+  font-size: var(--entry-text);
+  line-height: 1.5;
+  color: var(--ink-secondary);
+  text-wrap: pretty;
+}
+
+.entry-meta {
+  font-size: var(--entry-small);
+  line-height: 22px;
+  color: var(--muted);
+}
+
+.entry-meta a {
+  color: var(--ink-secondary);
+}
+
+/* ------------------------------------------------------------------ Cover */
+
+.entry > .entry-cover {
+  margin-top: clamp(32px, 4vw, 56px);
+}
+
+.entry-cover :is(img, video) {
+  width: 100%;
+  border-radius: var(--entry-corner);
+}
+
+.entry-cover.is-cropped img {
+  aspect-ratio: var(--entry-ratio);
+  object-fit: cover;
+}
+
+/* ------------------------------------------------------------------- Text */
+
+.entry > .prose {
+  max-width: var(--entry-measure);
+  margin-top: var(--entry-cover-gap);
+  font-size: var(--entry-text);
+  line-height: var(--entry-leading);
+  color: color-mix(in srgb, var(--ink) 86%, transparent);
+}
+
+.entry .prose > :first-child {
+  margin-top: 0;
+}
+
+.entry .prose :is(p, ul, ol, blockquote, pre, table) {
+  margin-block: 0 var(--entry-para);
+}
+
+.entry .prose p {
+  text-wrap: pretty;
+}
+
+.entry .prose strong {
+  font-weight: 600;
+}
+
+.entry .prose h2 {
+  margin-block: var(--entry-section) 30px;
+  padding: 0;
+  border: 0;
+  font-size: var(--entry-h2);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.entry .prose h3 {
+  margin-block: 36px 20px;
+  font-size: var(--entry-h3);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.entry .prose h2 + h3 {
+  margin-top: 0;
+}
+
+.entry .prose ul {
+  list-style: '–  ';
+}
+
+.entry .prose li > :is(p, ul, ol):last-child,
+.entry .prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.entry .prose li > :is(ul, ol) {
+  margin-top: 0.35em;
+}
+
+.entry .prose blockquote {
+  padding: 2px 0 2px 22px;
+  background: none;
+  border-width: 0 0 0 2px;
+  border-radius: 0;
+}
+
+.entry .prose :not(pre) > code {
+  padding: 0.1em 0.35em;
+  font-size: 0.88em;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Code and tables scroll by themselves, never the page. */
+.entry .prose :is(pre, table) {
+  margin-block: 28px;
+}
+
+.entry .prose pre {
+  padding: 18px 20px;
+  line-height: 1.6;
+}
+
+.entry .prose table {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.entry .prose table code {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+.entry .prose :is(th, td) {
+  min-width: 88px;
+  padding: 10px 20px 10px 0;
+  border-width: 0 0 1px;
+}
+
+/* The last column of a wide table holds the sentences. */
+.entry .prose .is-wide :is(th, td):last-child {
+  min-width: 220px;
+  padding-right: 0;
+}
+
+.entry .prose th {
+  background: none;
+}
+
+/* A formula on its own line scrolls too. */
+.entry .prose mjx-container[display='true'] {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* ---------------------------------------------------------------- Figures */
+
+.entry .prose figure {
+  margin-block: var(--entry-figure);
+}
+
+.entry .prose figure img {
+  width: 100%;
+  border-radius: var(--entry-corner);
+}
+
+.entry figcaption {
+  padding-top: 10px;
+  font-size: var(--entry-small);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* Two pictures of one thing, split by a line that can be dragged. */
+.compare-stage {
+  --at: 50%;
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  border-radius: var(--entry-corner);
+}
+
+.entry .prose .compare-stage img {
+  grid-area: 1 / 1;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+
+.compare-stage img + img {
+  clip-path: inset(0 0 0 var(--at));
+}
+
+.compare-stage::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: var(--at);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+.compare-stage input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.compare-stage input::-webkit-slider-thumb {
+  width: 1px;
+}
+
+.compare-stage input::-moz-range-thumb {
+  width: 1px;
+  border: 0;
+}
+
+.compare-stage:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* -------------------------------------------------------------------- End */
+
+.entry-tags {
+  margin-top: var(--entry-section);
+  font-size: var(--entry-small);
+  color: var(--muted);
+}
+
+.entry-nav {
+  margin-top: var(--entry-end);
+  padding-top: 20px;
+  border-top: 1px solid var(--border-strong);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.entry-nav a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  align-content: start;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.entry-nav a:last-child:not(:first-child),
+.entry-nav a[rel='next']:only-child {
+  grid-column: 2;
+  text-align: right;
+}
+
+.entry-nav .dir {
+  font-size: var(--entry-small);
+  color: var(--muted);
+}
+
+.entry-nav .t {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-wrap: balance;
+}

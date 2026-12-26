@@ -6,6 +6,7 @@ pubDate: 2026-12-16
 featured: false
 published: false
 track: "security"
+company: "reduced"
 tags: ["mcp", "nodejs", "microsoft-graph", "enterprise-integration"]
 ---
 
