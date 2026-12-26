@@ -50,7 +50,64 @@ void main() {
   outSlope = vec4(normalize(n) * 0.5 + 0.5, block(4).g);
 }`;
 
-export const DRAW = `#version 300 es
+/**
+ * Seconds after which the sea is back where it began, so that the shader never
+ * works with a large number: after hours the waves would move in jerks. For
+ * that, waves times speed in SWELL has to be a whole number of hundredths, and
+ * everything else that runs makes whole turns in this time.
+ */
+export const SEA_ROUND = 200 * Math.PI;
+/** Where the trains of waves come from. */
+const WIND = ['vec3(0.932, -0.301, 0.200)', 'vec3(0.803, -0.582, 0.120)', 'vec3(0.971, 0.020, -0.240)', 'vec3(0.700, -0.500, 0.510)', 'vec3(0.881, 0.280, 0.381)'];
+/** Waves in a radian, speed in radians a second, height. The large planet has room for shorter ones; the shortest run slower, so that they do not flicker. */
+export const SWELL = {
+  far: [[17, 0.62, 0.34], [25, 0.55, 0.26], [37, 0.5, 0.24], [55, 0.44, 0.2], [83, 0.38, 0.15]],
+  near: [[37, 0.58, 0.32], [59, 0.48, 0.28], [92, 0.38, 0.24], [143, 0.29, 0.2], [220, 0.21, 0.15]],
+};
+/**
+ * A sea that runs fast. The foam comes from the world's map, carried along by
+ * the currents in two takes that relieve each other, so that it never stretches
+ * far. Five trains of waves go over it, and the foam gathers on their crests.
+ * The chart (alpha of the colour map) is read where it lies and does not move.
+ */
+const waves = (near: boolean) => `
+uniform float uClock;    // seconds, back to 0 after SEA_ROUND
+const float ROUND = 0.00159154943; // 1 / SEA_ROUND
+vec4 tap(samplerCube map, vec3 d, float level) { return level > 0.0 ? textureLod(map, d, level) : texture(map, d); }
+/** One train: its axis, waves in a radian, speed in radians a second, height. Sharp at the crest, flat in the trough. Adds the slope, returns the height. */
+float train(vec3 p, vec3 axis, float many, float speed, float high, inout vec3 slope) {
+  float x = many * (dot(p, axis) - speed * uClock);
+  float e = exp(1.6 * (sin(x) - 1.0));
+  slope += axis * (1.6 * cos(x) * e * high * many);
+  return e * high;
+}
+/** Colour of the water at d, and its lean. level: texture level, or 0 for what the picture asks for. a = foam. */
+vec4 sea(vec3 d, float level, out vec3 lean) {
+  vec3 run = cross(vec3(0.0, 0.9, 0.0) + 0.9 * sin(d.yzx * 4.0 + vec3(0.0, 2.1, 4.2)), d) * 0.3;
+  float t = uClock * 500.0 * ROUND;
+  float a = fract(t), b = fract(t + 0.5);
+  float w = abs(2.0 * a - 1.0);
+  vec3 da = normalize(d - run * (a - 0.5)), db = normalize(d - run * (b - 0.5)).yzx;
+  vec3 c = mix(tap(uColorMap, da, level).rgb, tap(uColorMap, db, level).rgb, w);
+  vec3 s = mix(tap(uSlopeMap, da, level).xyz, tap(uSlopeMap, db, level).zxy, w) * 2.0 - 1.0;
+  // Bent a little, so that no crest is a straight line.
+  vec3 p = d + 0.055 * sin(d.zxy * 8.0 + uClock * 0.9) + 0.02 * sin(d.yzx * 23.0 - uClock * 1.7);
+  vec3 slope = vec3(0);
+  // All five come from one quarter, as a sea does under a steady wind.
+  float h = 0.0;
+${(near ? SWELL.near : SWELL.far).map(([many, speed, high], i) => `  h += train(p, ${WIND[i]}, ${many.toFixed(1)}, ${speed.toFixed(2)}, ${high.toFixed(3)}, slope);`).join('\n')}
+  float torn = dot(c, vec3(0.34));
+${near ? '  // Close to, the map is soft. It keeps the tone, and the crests carry the white.\n  c = mix(vec3(0.09, 0.27, 0.56), c, 0.5);\n' : ''}  float foam = smoothstep(${near ? '0.78, 1.22' : '0.72, 1.2'}, h * 1.15 + torn * 0.8);
+  lean = normalize(d + 0.45 * (s - d * dot(s, d)) - ${near ? '0.013' : '0.026'} * (slope - d * dot(slope, d)));
+  return vec4(mix(c * mix(0.42, 1.12, smoothstep(0.08, 0.75, h)), vec3(0.93, 0.98, 1.0), foam * 0.8), foam);
+}
+`;
+
+/** The chart's lines: a shade under them and light on them, so they read over foam and over the dark. */
+const CHART = `float line = smoothstep(0.1, 0.75, c.a);
+  v = mix(v, toLinear(uLight) * (0.35 + 1.0 * day), line * 0.9);`;
+
+const folder = (open: boolean) => `#version 300 es
 precision highp float;
 in vec2 uv;
 uniform samplerCube uColorMap;
@@ -65,7 +122,7 @@ uniform vec3 uAir;
 uniform vec3 uLight;
 uniform vec4 uTint;     // colour for the banded planet; w = 1 to use it
 out vec4 outColor;
-
+${open ? waves(false) : ''}
 const vec3 SUN = normalize(vec3(-0.62, 0.52, 0.58));
 
 vec3 toLinear(vec3 c) { return c * c * (c * 0.305 + 0.682) + c * 0.0125; }
@@ -80,7 +137,7 @@ vec3 ground(vec2 p, float soft) {
   vec4 s = soft > 0.5 ? textureLod(uSlopeMap, d, uFrost) : texture(uSlopeMap, d);
   vec3 m = normalize(s.xyz * 2.0 - 1.0);
   vec3 sun = uTurn * SUN;
-  vec3 col = toLinear(c.rgb);
+${open ? '  vec4 water = sea(d, soft * uFrost, m);\n  c.rgb = water.rgb;\n  s.a = 1.0 - 0.8 * water.a;\n' : ''}  vec3 col = toLinear(c.rgb);
   if (uTint.w > 0.5) col = mix(uTint.rgb * 0.16, mix(uTint.rgb, vec3(1.0), 0.42), c.r);
 
   float facing = dot(n, SUN);
@@ -91,7 +148,7 @@ vec3 ground(vec2 p, float soft) {
   vec3 h = normalize(sun + uTurn * vec3(0, 0, 1));
   v += toLinear(mix(uAir, vec3(1.0), 0.3)) * pow(max(dot(m, h), 0.0), 60.0) * s.a * day * 0.8;
   // Fires and towns show as the day goes.
-  v += toLinear(uLight) * c.a * c.a * (0.12 + 2.6 * (1.0 - smoothstep(-0.05, 0.42, facing)));
+  ${open ? CHART : 'v += toLinear(uLight) * c.a * c.a * (0.12 + 2.6 * (1.0 - smoothstep(-0.05, 0.42, facing)));'}
   // Air at the edge.
   float edge = pow(1.0 - n.z, 2.6);
   v += toLinear(uAir) * edge * (0.05 + 0.85 * day);
@@ -122,6 +179,10 @@ void main() {
   float fade = 1.0 - smoothstep(uSpan * 0.86, uSpan, r);
   outColor = mix(open, frost, under) * fade;
 }`;
+
+export const DRAW = folder(false);
+/** A world of open water. */
+export const DRAW_WAVES = folder(true);
 
 /**
  * The way down to the core: a stepped shaft from the ground to a chamber with
@@ -276,7 +337,7 @@ vec3 rough(vec3 d, float scale) {
  * grain and stars. Lengths are planet radii; the picture runs from -1 to 1 in
  * height. The lens is shifted, not turned, so the edge stays a true circle.
  */
-const orbit = (core: boolean, lit: boolean) => `#version 300 es
+const orbit = (core: boolean, lit: boolean, open = false) => `#version 300 es
 precision highp float;
 in vec2 uv;
 uniform samplerCube uColorMap;
@@ -315,7 +376,7 @@ float hash(vec2 p) {
   return fract((q.x + q.y) * q.z);
 }
 
-${lit ? LIT_PARTS : ''}${core ? CORE_PARTS : ''}void main() {
+${open ? waves(true) : ''}${lit ? LIT_PARTS : ''}${core ? CORE_PARTS : ''}void main() {
   vec2 s = (uv * 2.0 - 1.0) * vec2(uAspect, 1.0);
   vec3 ray = normalize(vec3((s - uAt) / uFocal, -1.0));
   vec3 eye = vec3(0, 0, uEye);
@@ -342,8 +403,8 @@ ${lit ? `  vec3 g1 = vec3(0), g2 = vec3(0), g3 = vec3(0), spot = d;
   }` : '  vec3 spot = d;'}
   vec4 c = texture(uColorMap, spot);
   vec4 sl = texture(uSlopeMap, spot);
-  vec3 col = toLinear(c.rgb);
   vec3 m = sl.xyz * 2.0 - 1.0;
+${open ? '  vec4 water = sea(d, 0.0, m);\n  c.rgb = water.rgb;\n  sl.a = 0.5 * (1.0 - water.a);\n' : ''}  vec3 col = toLinear(c.rgb);
 ${lit ? `  // Slopes along the ground, from all three scales.
   vec3 east = normalize(cross(vec3(0.02, 1.0, 0.0), d));
   vec2 slope = 0.55 * g1.rg + 0.6 * g2.rg + 0.5 * g3.rg;
@@ -352,9 +413,10 @@ ${lit ? `  // Slopes along the ground, from all three scales.
   col *= clamp(1.0 + stony * (1.6 * g1.b + 1.3 * g2.b + 1.0 * g3.b), 0.3, 1.6);` : `  if (uGrain > 0.0) {
     vec3 w = d * d * d * d;
     w /= w.x + w.y + w.z;
-    vec3 gx = texture(uGrainMap, d.yz * 5.0).rgb + 0.6 * texture(uGrainMap, d.yz * 17.0).rgb;
-    vec3 gy = texture(uGrainMap, d.zx * 5.0).rgb + 0.6 * texture(uGrainMap, d.zx * 17.0).rgb;
-    vec3 gz = texture(uGrainMap, d.xy * 5.0).rgb + 0.6 * texture(uGrainMap, d.xy * 17.0).rgb;
+${open ? '    // On water the grain is chop, and it runs too.\n    vec2 by = uClock * ROUND * vec2(1194.0, 503.0), against = uClock * ROUND * vec2(-1068.0, 1948.0);' : '    const vec2 by = vec2(0), against = vec2(0);'}
+    vec3 gx = texture(uGrainMap, d.yz * 5.0 + by).rgb + 0.6 * texture(uGrainMap, d.yz * 17.0 + against).rgb;
+    vec3 gy = texture(uGrainMap, d.zx * 5.0 + by).rgb + 0.6 * texture(uGrainMap, d.zx * 17.0 + against).rgb;
+    vec3 gz = texture(uGrainMap, d.xy * 5.0 + by).rgb + 0.6 * texture(uGrainMap, d.xy * 17.0 + against).rgb;
     gx -= 0.8; gy -= 0.8; gz -= 0.8;
     float rough = uGrain * (1.0 - 0.75 * sl.a);
     m += rough * (w.x * vec3(0, gx.r, gx.g) + w.y * vec3(gy.g, 0, gy.r) + w.z * vec3(gz.r, gz.g, 0));
@@ -381,7 +443,7 @@ ${lit ? '  // Grass and water take the strength of the fire and not its orange, 
   vec3 h = normalize(uSun - ray);
   float shine = max(dot(m, uTurn * h), 0.0);
   v += toLinear(mix(uAir, vec3(1.0), 0.4)) * (pow(shine, 90.0) * 0.9 + pow(shine, 14.0) * 0.12) * sl.a * day * (1.0 - shade);
-  v += toLinear(uLight) * c.a * c.a * (${lit ? '0.5 + 9.0 * c.a * c.a * c.a * c.a + 1.6' : '0.3 + 1.4 * c.a * c.a + 3.2'} * (1.0 - smoothstep(-0.05, 0.42, facing) * uDay)) * (1.0 - 0.7 * over);
+  ${open ? CHART : `v += toLinear(uLight) * c.a * c.a * (${lit ? '0.5 + 9.0 * c.a * c.a * c.a * c.a + 1.6' : '0.3 + 1.4 * c.a * c.a + 3.2'} * (1.0 - smoothstep(-0.05, 0.42, facing) * uDay)) * (1.0 - 0.7 * over);`}
 
   // Cloud, lit from the side by what it has in front of it.
   float thick = over - shade;
@@ -414,6 +476,8 @@ ${core ? '  a *= inside(eye, ray, along - sqrt(max(1.0 - r * r, 0.0)), sun, v);\
 }`;
 
 export const ORBIT = orbit(false, false);
+/** A world of open water. */
+export const ORBIT_WAVES = orbit(false, false, true);
 /** A world lit by its own fires. */
 export const ORBIT_LIT = orbit(false, true);
 /** The same with a way down to its core. */

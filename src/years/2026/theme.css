@@ -276,6 +276,7 @@ html[data-gfx='min'] {
   &[data-world='dusk'] { --still: url('/planets/dusk.webp'); }
   &[data-world='highlands'] { --still: url('/planets/highlands.webp'); }
   &[data-world='trench'] { --still: url('/planets/trench.webp'); }
+  &[data-world='mare'] { --still: url('/planets/mare.webp'); }
   &[data-world='bands'] {
     --still: url('/planets/bands.webp');
     background-color: var(--tint);

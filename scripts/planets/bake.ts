@@ -15,6 +15,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { VERT } from '../../src/years/2026/planets/shaders.ts';
 import { places } from '../../src/years/2026/planets/turn.ts';
 import { FIRST_PLACE, RECORDS, WORLDS } from '../../src/years/2026/planets/worlds.ts';
+import { chart, type Stroke } from './chart.ts';
 import { bake, type Site } from './surface.ts';
 
 // Not a dependency of the site: point PLAYWRIGHT at a copy elsewhere.
@@ -24,7 +25,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright-core');
 const DRAWN = 1088;
 const SIDES = [128, 256, 512];
 /** Second, finer maps for a large screen (Painter.finer), of the worlds that have them. */
-const FINE: Record<string, number> = { ice: 1024, cloud: 2048 };
+const FINE: Record<string, number> = { ice: 1024, mare: 1024, cloud: 2048 };
 const out = new URL('../../public/planets/', import.meta.url);
 mkdirSync(out, { recursive: true });
 
@@ -55,7 +56,7 @@ const lochs = () => places(RECORDS.highlands, FIRST_PLACE.highlands).map((p): Si
 async function world(name: string, n: number, blocks: number, fine: boolean) {
   const page = await browser.newPage();
   const files: [number, string][] = await page.evaluate(
-    async ({ vert, frag, drawn, sides, blocks }: { vert: string; frag: string; drawn: number; sides: number[]; blocks: number }) => {
+    async ({ vert, frag, drawn, sides, blocks, strokes }: { vert: string; frag: string; drawn: number; sides: number[]; blocks: number; strokes: Stroke[] }) => {
       const gl = document.createElement('canvas').getContext('webgl2')!;
       const p = gl.createProgram()!;
       for (const [type, src] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]] as const) {
@@ -77,6 +78,42 @@ async function world(name: string, n: number, blocks: number, fine: boolean) {
       const target = gl.createFramebuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, target);
 
+      /** The lines of a chart on one face, seen from the planet's middle: there a great circle is a straight line. */
+      const paper = new OffscreenCanvas(drawn, drawn);
+      const pen = paper.getContext('2d')!;
+      const lines = gl.createTexture();
+      const lay = (face: number) => {
+        const flat = ([x, y, z]: readonly number[]) =>
+          [[-z!, -y!, x!], [z!, -y!, -x!], [x!, z!, y!], [x!, -z!, -y!], [x!, -y!, z!], [-x!, -y!, -z!]][face]!;
+        const half = drawn / 2 / 1.0625;
+        pen.fillStyle = '#000';
+        pen.fillRect(0, 0, drawn, drawn);
+        pen.lineJoin = pen.lineCap = 'round';
+        for (const { points, width, ink } of strokes) {
+          const on = points.map(flat);
+          const grey = Math.round(ink * 255);
+          pen.fillStyle = pen.strokeStyle = `rgb(${grey} ${grey} ${grey})`;
+          pen.lineWidth = width * half;
+          pen.beginPath();
+          let down = false;
+          for (const [a, b, c] of on) {
+            // Behind the face, or so far to its side that it cannot reach it.
+            if (c! < 0.2) down = false;
+            else {
+              pen[down ? 'lineTo' : 'moveTo'](drawn / 2 + (a! / c!) * half, drawn / 2 + (b! / c!) * half);
+              down = true;
+            }
+          }
+          if (width) pen.stroke();
+          else if (on.every((q) => q[2]! >= 0.2)) pen.fill();
+        }
+        gl.bindTexture(gl.TEXTURE_2D, lines);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, paper);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      };
+
       const sheets = sides.map((name) => {
         const side = name + name / 16; // with its margins
         return { name, side, image: new ImageData(side * 3, side * 2 * blocks) };
@@ -86,6 +123,7 @@ async function world(name: string, n: number, blocks: number, fine: boolean) {
         gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
         gl.viewport(0, 0, drawn, drawn);
         gl.uniform1i(gl.getUniformLocation(p, 'uFace'), face);
+        if (strokes.length) lay(face);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, null, 0);
         for (const m of maps) {
@@ -147,6 +185,7 @@ async function world(name: string, n: number, blocks: number, fine: boolean) {
       drawn: fine ? DRAWN * 2 : DRAWN,
       sides: fine ? [FINE[name]!] : name === 'bands' ? SIDES.slice(0, 2) : blocks === 1 ? [512] : SIDES,
       blocks,
+      strokes: name === 'mare' ? chart() : [],
     },
   );
   await page.close();
@@ -157,7 +196,7 @@ async function world(name: string, n: number, blocks: number, fine: boolean) {
   }
 }
 
-const all = [...WORLDS.map((w, i) => [w, i, 5] as const), ['cloud', 7, 1] as const];
+const all = [...WORLDS.map((w, i) => [w, i, 5] as const), ['cloud', WORLDS.length, 1] as const];
 const asked = process.argv.slice(2);
 await Promise.all(all.filter(([w]) => !asked.length || asked.includes(w)).map(([w, i, blocks]) => world(w, i, blocks, false)));
 // One at a time: they are large. Alone: ... bake.ts ice-fine cloud-fine

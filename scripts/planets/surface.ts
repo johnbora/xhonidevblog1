@@ -15,6 +15,9 @@ precision highp float;
 precision highp int;
 in vec2 uv;
 uniform int uFace;
+#if WORLD == 7
+uniform sampler2D uChart;   // this face of the chart (chart.ts)
+#endif
 layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outSlope;
 
@@ -133,6 +136,9 @@ float height(vec3 d) {
   return mix(hills(d) * 0.5 + 0.0035 * twill(d) * cloth(d), 0.12, w);
 #elif WORLD == 5
   return floor(fbm(d * 1.8 + fbm(d * 1.3 + 2.0)) * 11.0) / 11.0 * 0.5;
+#elif WORLD == 7
+  // Torn water: streaks drawn out by the wind, with chop on them.
+  return 0.5 * ridge(d * vec3(5.0, 9.0, 5.0) + 0.9 * fbm(d * 4.0)) + 0.3 * fbm(d * 24.0);
 #else
   return 0.0;
 #endif
@@ -165,7 +171,7 @@ void main() {
   float h = height(d);
   vec3 g = vec3(height(d + vec3(E, 0, 0)), height(d + vec3(0, E, 0)), height(d + vec3(0, 0, E))) - h;
   g /= E;
-  const float relief =  WORLD == 5 ? 0.05 : WORLD == 4 ? 0.3 : 0.17;
+  const float relief =  WORLD == 7 ? 0.06 : WORLD == 5 ? 0.05 : WORLD == 4 ? 0.3 : 0.17;
   vec3 n = normalize(d - relief * (g - dot(g, d) * d));
 
   vec3 col = vec3(0.5);
@@ -285,6 +291,19 @@ void main() {
   light = towns(d, 9.0, 0.3) + 0.8 * towns(d, 21.0, 0.34) * smoothstep(0.45, 0.6, k);
   gloss = 0.3;
 #elif WORLD == 7
+  // Mottled as foam is from high above: pale rags over blue, drawn out by the wind.
+  vec3 w = d * vec3(3.2, 4.6, 3.2);
+  vec3 wind = vec3(fbm(w * 1.3 + 9.0), fbm(w * 1.3 + 23.0), fbm(w * 1.3 + 41.0)) - 0.5;
+  float broad = fbm(w * 1.4 + 2.2 * wind);
+  float rags = fbm(d * vec3(30.0, 46.0, 30.0) + 7.0 * wind);
+  float lace = ridge(d * vec3(20.0, 30.0, 20.0) + 4.0 * wind);
+  float pale = 0.3 * broad + 0.78 * rags + 0.22 * lace - 0.13;
+  col = mix(hex(0x0c2f6e), hex(0x2d66b4), smoothstep(0.3, 0.5, pale));
+  col = mix(col, hex(0x8fbbe4), smoothstep(0.5, 0.66, pale));
+  col = mix(col, hex(0xeaf6fd), smoothstep(0.64, 0.82, pale));
+  light = texture(uChart, uv).r;
+  gloss = 0.8;
+#elif WORLD == 8
   // Cloud: density only, for every world. Torn by a wind that is itself noise.
   vec3 w = d * vec3(1.5, 2.7, 1.5);
   vec3 wind = vec3(fbm(w * 1.2 + 9.0), fbm(w * 1.2 + 23.0), fbm(w * 1.2 + 41.0)) - 0.5;

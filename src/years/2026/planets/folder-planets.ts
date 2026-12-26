@@ -36,6 +36,8 @@ interface Folder {
   tint: [number, number, number] | null;
   angle: number;
   tilt: number;
+  /** Seconds the planet has turned, for a world whose water runs. */
+  clock: number;
   size: number;
   seen: boolean;
   /** Spring from 0 (rest) to 1 (open). */
@@ -95,6 +97,7 @@ export function startFolderPlanets(scope: ParentNode = document) {
       tint: world === 'bands' ? toRgb(canvas.dataset.tint!) : null,
       angle: world === 'ice' ? -0.1 : angle,
       tilt: 0.3 + 0.16 * Math.sin(i * 1.7),
+      clock: 0,
       size: 0,
       seen: false,
       open: rest,
@@ -125,6 +128,7 @@ export function startFolderPlanets(scope: ParentNode = document) {
         f.speed = 0;
       }
       const lift = Math.max(f.open - rest, 0);
+      f.clock += dt * (onlyPointed ? lift : 1);
       f.angle += ((Math.PI * 2) / TURN) * dt * (onlyPointed ? lift : 1) * (1 + 1.6 * lift);
     }
     if (f.open !== f.shown) f.root.style.setProperty('--open', (f.shown = f.open).toFixed(4));
@@ -141,6 +145,7 @@ export function startFolderPlanets(scope: ParentNode = document) {
       span: BOX / 2 / RADIUS,
       pane: (CENTRE - LIFT * f.open - pane) / RADIUS,
       lift: f.open,
+      clock: f.clock,
     };
   }
 
