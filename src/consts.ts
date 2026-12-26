@@ -22,6 +22,9 @@ export const LIVE_URL = 'https://xhonibora.com';
  */
 export const SITE_KEPT = process.env.SITE_KEPT === '1';
 
+/** Pages for the owner alone: no search engine, sitemap, llms.txt or page catalog lists them. */
+export const UNLISTED_PAGES: readonly string[] = ['/forum/', '/forum/connect/'];
+
 export const SPECIMENS = [
   {
     id: 'rcd3',
