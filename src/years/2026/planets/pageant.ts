@@ -107,7 +107,7 @@ export class Pageant {
   }
 
   /** Over the picture that orbit() has begun, with its depth and its stencil. */
-  draw({ turn, camera, clock = 0, day = 1 }: OrbitShot, aspect: number, height: number) {
+  draw({ turn, camera, clock = 0, day = 1 }: OrbitShot, aspect: number, height: number, sun: Float32Array, raw: boolean) {
     const { gl } = this;
     const before = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
     const set = (program: Program, { train, kind }: Layer) => {
@@ -119,6 +119,8 @@ export class Pageant {
       gl.uniform1f(program.at('uFocal'), camera.focal);
       gl.uniform1f(program.at('uClock'), clock);
       gl.uniform1f(program.at('uDay'), day);
+      gl.uniform3fv(program.at('uSun'), sun);
+      gl.uniform1f(program.at('uRaw'), raw ? 1 : 0);
       gl.uniform1f(program.at('uTall'), height / 2);
       if (kind !== undefined) gl.uniform1i(program.at('uKind'), kind);
       if (train) {

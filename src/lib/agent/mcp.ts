@@ -81,7 +81,7 @@ export interface McpDeps {
   allowedOrigins?: string[];
 }
 
-type Json = Record<string, unknown>;
+export type Json = Record<string, unknown>;
 type Id = string | number | null;
 
 function json(body: unknown, status = 200, extra: Record<string, string> = {}): Response {
@@ -157,20 +157,42 @@ async function callTool(name: string, args: Json, deps: McpDeps): Promise<Json> 
   throw new Error(`unknown tool ${name}`);
 }
 
-const toolNames = new Set<string>(TOOLS.map((t) => t.name));
+/** What one MCP endpoint offers. The protocol part, `serveMcp`, is the same for each. */
+export interface McpServer {
+  info: { name: string; title: string; version: string; websiteUrl: string };
+  instructions: string;
+  tools: readonly { name: string }[];
+  /** `private` when the answer depends on who asks. */
+  cacheScope: 'public' | 'private';
+  call: (name: string, args: Json) => Promise<Json>;
+}
 
-/** Handle one HTTP request to the MCP endpoint. */
-export async function handleMcp(request: Request, deps: McpDeps): Promise<Response> {
-  if (!originAllowed(request, deps.allowedOrigins ?? [])) {
+const MAX_BODY = 100_000;
+
+/** Handle one HTTP request to the public, read-only MCP endpoint. */
+export function handleMcp(request: Request, deps: McpDeps): Promise<Response> {
+  return serveMcp(
+    request,
+    { info: SERVER_INFO, instructions: INSTRUCTIONS, tools: TOOLS, cacheScope: 'public', call: (name, args) => callTool(name, args, deps) },
+    deps.allowedOrigins,
+  );
+}
+
+/** Speak MCP over one HTTP request on behalf of `server`. */
+export async function serveMcp(request: Request, server: McpServer, allowedOrigins: string[] = []): Promise<Response> {
+  const toolNames = new Set(server.tools.map((t) => t.name));
+  if (!originAllowed(request, allowedOrigins)) {
     return rpcError(null, INVALID_REQUEST, 'Origin not allowed', 403);
   }
   if (request.method !== 'POST') {
     return new Response(null, { status: 405, headers: { Allow: 'POST' } });
   }
 
+  const raw = await request.text();
+  if (raw.length > MAX_BODY) return rpcError(null, INVALID_REQUEST, 'Body too large', 413);
   let msg: unknown;
   try {
-    msg = JSON.parse(await request.text());
+    msg = JSON.parse(raw);
   } catch {
     return rpcError(null, PARSE_ERROR, 'Parse error', 400);
   }
@@ -227,7 +249,7 @@ export async function handleMcp(request: Request, deps: McpDeps): Promise<Respon
       json({
         jsonrpc: '2.0',
         id,
-        result: { resultType: 'complete', ...result, _meta: { 'io.modelcontextprotocol/serverInfo': SERVER_INFO } },
+        result: { resultType: 'complete', ...result, _meta: { 'io.modelcontextprotocol/serverInfo': server.info } },
       });
 
     switch (method) {
@@ -235,16 +257,16 @@ export async function handleMcp(request: Request, deps: McpDeps): Promise<Respon
         return done({
           supportedVersions: SUPPORTED_VERSIONS,
           capabilities: { tools: { listChanged: false } },
-          instructions: INSTRUCTIONS,
+          instructions: server.instructions,
           ttlMs: 3_600_000,
-          cacheScope: 'public',
+          cacheScope: server.cacheScope,
         });
       case 'tools/list':
-        return done({ tools: TOOLS, ttlMs: 3_600_000, cacheScope: 'public' });
+        return done({ tools: server.tools, ttlMs: 3_600_000, cacheScope: server.cacheScope });
       case 'tools/call': {
         const name = String(params.name ?? '');
         if (!toolNames.has(name)) return rpcError(id, INVALID_PARAMS, `Unknown tool: ${name}`, 400);
-        return done(await callTool(name, (params.arguments ?? {}) as Json, deps));
+        return done(await server.call(name, (params.arguments ?? {}) as Json));
       }
       default:
         return rpcError(id, METHOD_NOT_FOUND, `Method not found: ${method}`, 404);
@@ -264,18 +286,18 @@ export async function handleMcp(request: Request, deps: McpDeps): Promise<Respon
       return ok({
         protocolVersion,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: SERVER_INFO,
-        instructions: INSTRUCTIONS,
+        serverInfo: server.info,
+        instructions: server.instructions,
       });
     }
     case 'ping':
       return ok({});
     case 'tools/list':
-      return ok({ tools: TOOLS });
+      return ok({ tools: server.tools });
     case 'tools/call': {
       const name = String(params.name ?? '');
       if (!toolNames.has(name)) return rpcError(id, INVALID_PARAMS, `Unknown tool: ${name}`, 200);
-      return ok(await callTool(name, (params.arguments ?? {}) as Json, deps));
+      return ok(await server.call(name, (params.arguments ?? {}) as Json));
     }
     default:
       return rpcError(id, METHOD_NOT_FOUND, `Method not found: ${method}`, 200);

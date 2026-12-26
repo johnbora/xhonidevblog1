@@ -37,10 +37,16 @@ export interface OrbitLook {
   breath: number;
   /** How rough the ground is close up. */
   grain: number;
+  /** Where the sun stands, seen from the eye. Left out, it is high at the left (SUN). */
+  sun?: [number, number, number];
+  /** Lit by its own fires as well, one at each record (ORBIT_LIT in shaders.ts), and finished (finish.ts). */
+  lit?: boolean;
 }
 
+export const SUN: [number, number, number] = [-0.62, 0.52, 0.58];
+
 export const ORBITS: Record<World, OrbitLook> = {
-  ice: { cloud: '#f2f8ff', clear: 0.42, breath: 1, grain: 0.5 },
+  ice: { cloud: '#f2f8ff', clear: 0.42, breath: 1, grain: 0.5, sun: [-0.8, 0.5, 0.06], lit: true },
   capital: { cloud: '#ffffff', clear: 0.6, breath: 0.6, grain: 0.35 },
   sea: { cloud: '#fbfaf8', clear: 0.56, breath: 1, grain: 0.3 },
   dusk: { cloud: '#ffd9c6', clear: 0.46, breath: 1, grain: 0.55 },

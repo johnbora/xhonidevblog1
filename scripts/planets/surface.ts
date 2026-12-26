@@ -7,8 +7,9 @@ export type Site = [...Vec3, number];
  * How each world's surface is worked out: noise, craters, cracks, towns. Run
  * once by bake.ts, on this side; visitors get the finished maps. It is far too
  * long for a visitor's machine to build: Direct3D took a minute on an RTX 3090.
+ * fine: smaller and smaller shapes, for a map with the room to hold them.
  */
-export const bake = (world: number, sites: Site[] = []) => `#version 300 es
+export const bake = (world: number, sites: Site[] = [], fine = false) => `#version 300 es
 #define WORLD ${world}
 precision highp float;
 precision highp int;
@@ -36,13 +37,13 @@ float noise(vec3 p) {
 }
 float fbm(vec3 p) {
   float v = 0.0, a = 0.5;
-  for (int i = 0; i < 6; i++) { v += a * noise(p); p = p.yzx * 2.03 + 11.7; a *= 0.5; }
+  for (int i = 0; i < ${fine ? 10 : 6}; i++) { v += a * noise(p); p = p.yzx * 2.03 + 11.7; a *= 0.5; }
   return v;
 }
 /** Sharp crests: ice cracks, branches. */
 float ridge(vec3 p) {
   float v = 0.0, a = 0.55;
-  for (int i = 0; i < 5; i++) { float n = 1.0 - abs(noise(p) * 2.0 - 1.0); v += a * n * n; p = p.yzx * 2.1 + 5.3; a *= 0.48; }
+  for (int i = 0; i < ${fine ? 8 : 5}; i++) { float n = 1.0 - abs(noise(p) * 2.0 - 1.0); v += a * n * n; p = p.yzx * 2.1 + 5.3; a *= 0.48; }
   return v;
 }
 /** Scattered towns: bright points gathered where the ground suits them. */
@@ -160,7 +161,7 @@ void main() {
          : uFace == 4 ? vec3(p.x, -p.y, 1) : vec3(-p.x, -p.y, -1);
   d = normalize(d);
 
-  const float E = 0.009;
+  const float E = ${fine ? '0.0025' : '0.009'};
   float h = height(d);
   vec3 g = vec3(height(d + vec3(E, 0, 0)), height(d + vec3(0, E, 0)), height(d + vec3(0, 0, E))) - h;
   g /= E;

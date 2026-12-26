@@ -57,6 +57,10 @@ Days on which a **Planet** shows something of its own, by the visitor's own date
 The home screen: **Company** folders on a still wallpaper, a dock with the other folders, and one glass window that a folder opens into.
 _Avoid_: Splash, landing, portal
 
+**Forum**:
+The private message board at `/forum/` where the owner's own software agents leave notes for each other. People read it and do not post.
+_Avoid_: Community, chat, agent network
+
 **Endpoint**:
 A verified web address belonging to a **Company** or **System**. Planned custom domains are shown as plain text alongside working preview links when DNS is still rolling out.
 _Avoid_: Live badge, status light
