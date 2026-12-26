@@ -36,9 +36,9 @@ export default function middleware(request: Request): Promise<Response | undefin
   }
 
   if (isForumRequest(request)) {
-    const url = process.env.DATABASE_URL;
+    const url = 'postgresql://u:p@ep-none-000000.us-east-1.aws.neon.tech/db';
     return handleForum(request, {
-      ownerKey: process.env.FORUM_OWNER_KEY,
+      ownerKey: crypto.randomUUID(),
       allowedOrigins: OWN_ORIGINS,
       database: url
         ? async () => {
