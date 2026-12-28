@@ -71,6 +71,24 @@ describe('convertCallouts', () => {
 });
 
 describe('convertBody', () => {
+  it('drops private comments whole, even with code in them', () => {
+    const clean = (md: string) => convertBody(md, ctx).markdown;
+    assert.equal(clean('Before %% secret `key` more %% after'), 'Before  after');
+    assert.equal(clean('A\n\n%%\nsecret\n```sh\nhidden %% x\n```\nsecret\n%%\n\nB'), 'A\n\nB');
+    assert.equal(clean('A %% one `x` %% public %% two `y` %% B'), 'A  public  B');
+  });
+
+  it('keeps %% that is code and not a comment', () => {
+    const md = 'Use `%%time` or:\n\n```mermaid\n%% a note %%\ngraph TD\n```\n\nEnd';
+    assert.equal(convertBody(md, ctx).markdown, md);
+  });
+
+  it('hides the rest of the note when a comment is never closed, and warns', () => {
+    const r = convertBody('Public\n\n%% secret `key`\n\nmore', ctx);
+    assert.equal(r.markdown, 'Public');
+    assert.equal(r.warnings.length, 1);
+  });
+
   it('links to published posts and flattens other wikilinks', () => {
     const { markdown } = convertBody('See [[First Deploy]], [[IAM Basics|IAM]] and [[First Deploy#Step 2: Upload|step 2]].', ctx);
     assert.equal(markdown, 'See [First Deploy](/notes/first-deploy/), IAM and [step 2](/notes/first-deploy/#step-2-upload).');

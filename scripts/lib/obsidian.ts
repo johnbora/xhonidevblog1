@@ -172,6 +172,23 @@ function splitCode(md: string): { code: boolean; text: string }[] {
   return parts;
 }
 
+/**
+ * Drops %% private comments %%. Runs on the whole note before it is split into
+ * code and prose, so a comment that holds code goes in one piece. A %% inside
+ * code that is not in a comment stays. A comment that is never closed hides the
+ * rest of the note, so nothing private gets out.
+ */
+function dropComments(md: string, result: ConvertResult): string {
+  const fence = '^```[^\\n]*\\n[\\s\\S]*?^```[^\\n]*$|^~~~[^\\n]*\\n[\\s\\S]*?^~~~[^\\n]*$';
+  const inline = '`[^`\\n]+`';
+  const re = new RegExp(`(${fence}|${inline})|%%(?:${fence}|${inline}|(?!%%)[\\s\\S])*(%%)?`, 'gm');
+  return md.replace(re, (_m, code: string | undefined, end: string | undefined) => {
+    if (code !== undefined) return code;
+    if (!end) result.warnings.push('A %% comment is never closed, so everything after it was left out');
+    return '';
+  });
+}
+
 /** Drops Obsidian-only code blocks (Bases, Dataview queries) */
 function dropQueryBlocks(md: string): string {
   return md.replace(/^```(base|dataview|dataviewjs|query)\n[\s\S]*?^```\s*$\n?/gm, '');
@@ -212,9 +229,6 @@ export function convertCallouts(md: string): string {
 
 function convertProse(text: string, ctx: ConvertContext, result: ConvertResult): string {
   let s = text;
-
-  // %% comments %% are private in Obsidian
-  s = s.replace(/%%[\s\S]*?%%/g, '');
 
   // ![[image.png|420]] and ![[Other note]]
   s = s.replace(/!\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/g, (_m, rawName: string, opt?: string) => {
@@ -258,7 +272,7 @@ function dropLeadingTitle(md: string): string {
 /** Converts an Obsidian note body to plain markdown Astro can render */
 export function convertBody(body: string, ctx: ConvertContext): ConvertResult {
   const result: ConvertResult = { markdown: '', images: [], warnings: [] };
-  const cleaned = convertCallouts(dropQueryBlocks(dropLeadingTitle(body)));
+  const cleaned = convertCallouts(dropQueryBlocks(dropLeadingTitle(dropComments(body, result))));
   result.markdown = splitCode(cleaned)
     .map((p) => (p.code ? p.text : convertProse(p.text, ctx, result)))
     .join('')
