@@ -53,6 +53,11 @@
         "description": "Keyboard-first operator workbench and switchgear indicator kit."
       },
       {
+        "name": "Prosody Workbench",
+        "url": "https://prosody-workbench.vercel.app",
+        "description": "Full-stack poetry scansion, meter matching, rhyme search, and form validation backed by CMUdict."
+      },
+      {
         "name": "Bora Company",
         "url": "https://bora-company-site.vercel.app",
         "description": "Company web platform paired with custom 3D and motion web kits."

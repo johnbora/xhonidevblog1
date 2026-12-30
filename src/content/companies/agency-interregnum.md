@@ -9,7 +9,7 @@ plannedDomain: "studio-interregnum.vercel.app"
 liveUrl: "https://studio-interregnum.vercel.app"
 secondaryUrl: "https://chubbycherry-workbench.vercel.app"
 secondaryLabel: "ChubbyCherry"
-systems: ["chubbycherry-workbench", "hoard-viewer-mcp", "regnum-agent-ops"]
+systems: ["chubbycherry-workbench", "prosody-workbench", "hoard-viewer-mcp", "regnum-agent-ops"]
 specimens: ["term", "3d"]
 order: 6
 ---
