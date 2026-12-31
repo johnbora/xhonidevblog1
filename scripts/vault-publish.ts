@@ -9,7 +9,7 @@
  * to the regnum-os XhoniBora_Blog folder when present on this machine.
  *
  * Reads every note in the vault's 70_Posts folder with `type: post`.
- *   post_status: ready      -> written with published: false (visible in `pnpm dev` only)
+ *   post_status: ready      -> written with published: false (visible in `pnpm dev` and on previews)
  *   post_status: published  -> written with published: true
  *   idea / drafting         -> skipped
  * Output: src/content/notes/vault/<slug>.md, images in src/content/notes/vault/assets/.
