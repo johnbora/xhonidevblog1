@@ -8,7 +8,7 @@ import { Finish } from './finish';
 import { grainPixels } from './grain';
 import { Pageant } from './pageant';
 import { Program } from './program';
-import { DRAW, OBELISK, OBELISK_VERT, ORBIT, ORBIT_CORE, ORBIT_LIT, SHADOW, SHADOW_VERT, THING, THING_SHADOW_VERT, THING_VERT, UNPACK, VERT } from './shaders';
+import { DRAW, DRAW_WAVES, OBELISK, OBELISK_VERT, ORBIT, ORBIT_CORE, ORBIT_LIT, ORBIT_WAVES, SEA_ROUND, SHADOW, SHADOW_VERT, THING, THING_SHADOW_VERT, THING_VERT, UNPACK, VERT } from './shaders';
 import { strataPixels } from './strata';
 import { antlers, highlands, obeliskMesh, obelisks, pine, shadowMesh, towerHouse, type Standing } from './standing';
 import { places, type Camera, type Vec3 } from './turn';
@@ -29,6 +29,8 @@ export interface Shot {
   pane: number;
   /** 0 at rest, 1 when the folder is open: a little more air. */
   lift: number;
+  /** Seconds, for a world whose water runs. */
+  clock?: number;
 }
 
 export interface CoreShot {
@@ -79,7 +81,7 @@ export const toRgb = (hex: string): [number, number, number] => {
 const linear = (c: number) => c ** 2.2;
 const unit = (v: Vec3) => new Float32Array(v.map((c) => c / Math.hypot(...v)));
 /** Side of a cube face in the finer maps (bake.ts), for the worlds that have them. */
-const FINE: Partial<Record<World, number>> = { ice: 1024 };
+const FINE: Partial<Record<World, number>> = { ice: 1024, mare: 1024 };
 const FINE_CLOUD = 2048;
 /** The fires that light the ground: one at each record of the ice world. */
 const FIRES = places(RECORDS.ice, FIRST_PLACE.ice);
@@ -197,6 +199,8 @@ export class Painter {
   /** Map files: on their way, then in hand until painted. */
   private maps = new Map<World, ImageBitmap | null>();
   private draw: Program;
+  /** For worlds of open water, in a folder and from low orbit. */
+  private water: { draw?: Program; orbit?: Program } = {};
   private worlds = new Map<World, Baked>();
   private face: number;
   private skylines = new Map<World, Skyline>();
@@ -244,7 +248,8 @@ export class Painter {
       });
     }
     // Both are asked, so that a fault in either is heard.
-    const [a, b] = [this.unpack.ready(), this.draw.ready()];
+    if (ORBITS[world].waves) this.water.draw ??= new Program(this.gl, DRAW_WAVES, VERT);
+    const [a, b] = [this.unpack.ready(), (ORBITS[world].waves ? this.water.draw! : this.draw).ready()];
     return a && b && !!this.maps.get(world);
   }
 
@@ -399,7 +404,7 @@ export class Painter {
   /** Send for what low orbit needs besides the world; true once orbit() can draw. */
   orbitReady(world: World, finish = false): boolean {
     const { gl } = this;
-    const { lit } = ORBITS[world];
+    const { lit, waves } = ORBITS[world];
     if (!this.low) {
       const side = 256;
       const grain = gl.createTexture()!;
@@ -417,8 +422,9 @@ export class Painter {
     }
     if (Skyline.for(world) && !this.skylines.has(world)) this.skylines.set(world, new Skyline(gl, world));
     if (lit) this.lit ??= new Program(gl, ORBIT_LIT, VERT);
+    if (waves) this.water.orbit ??= new Program(gl, ORBIT_WAVES, VERT);
     if (lit && finish) this.finish ??= Finish.make(gl) ?? false;
-    const [a, b, c] = [(lit ? this.lit! : this.low.program).ready(), this.skylines.get(world)?.ready() ?? true, !(lit && finish && this.finish) || this.finish.ready()];
+    const [a, b, c] = [(lit ? this.lit! : waves ? this.water.orbit! : this.low.program).ready(), this.skylines.get(world)?.ready() ?? true, !(lit && finish && this.finish) || this.finish.ready()];
     return a && b && c && !!this.low.cloud;
   }
 
@@ -508,9 +514,9 @@ export class Painter {
     const { gl, canvas } = this;
     const { cloud, grain: grainMap } = this.low!;
     const way = shot.core && shot.core.open > 0 ? shot.core : null;
-    const { lit, sun: stands = SUN } = ORBITS[world];
+    const { lit, waves, sun: stands = SUN } = ORBITS[world];
     const sun = unit(stands);
-    const program = way ? this.core!.program : lit ? this.lit! : this.low!.program;
+    const program = way ? this.core!.program : lit ? this.lit! : waves ? this.water.orbit! : this.low!.program;
     const finish = (lit && shot.finish && this.finish) || null;
     const { width, height } = ctx.canvas;
     if (canvas.width !== width || canvas.height !== height) {
@@ -548,6 +554,7 @@ export class Painter {
     gl.uniform1f(program.at('uDay'), shot.day ?? 1);
     gl.uniform3fv(program.at('uSun'), sun);
     gl.uniform1f(program.at('uRaw'), finish ? 1 : 0);
+    if (waves) gl.uniform1f(program.at('uClock'), (shot.clock ?? 0) % SEA_ROUND);
     if (lit) {
       // Fires never burn quite evenly, nor in step.
       const t = shot.clock ?? 0;
@@ -599,7 +606,7 @@ export class Painter {
   /** Draw all planets into one sheet and hand each its square. */
   sheet(list: Shot[]) {
     if (list.length === 0) return;
-    const { gl, canvas, draw } = this;
+    const { gl, canvas } = this;
     const cell = Math.max(...list.map((f) => f.size));
     const cols = Math.ceil(Math.sqrt(list.length));
     const rows = Math.ceil(list.length / cols);
@@ -609,11 +616,17 @@ export class Painter {
     }
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    draw.use();
-    gl.uniform1i(draw.at('uColorMap'), 0);
-    gl.uniform1i(draw.at('uSlopeMap'), 1);
-    gl.uniform1f(draw.at('uFrost'), Math.log2(this.face) - 3.2);
+    let draw: Program | null = null;
     list.forEach((f, i) => {
+      const wants = ORBITS[f.world].waves ? this.water.draw! : this.draw;
+      if (draw !== wants) {
+        wants.use();
+        gl.uniform1i(wants.at('uColorMap'), 0);
+        gl.uniform1i(wants.at('uSlopeMap'), 1);
+        gl.uniform1f(wants.at('uFrost'), Math.log2(this.face) - 3.2);
+      }
+      draw = wants;
+      if (ORBITS[f.world].waves) gl.uniform1f(draw.at('uClock'), (f.clock ?? 0) % SEA_ROUND);
       const x = (i % cols) * cell;
       const y = Math.floor(i / cols) * cell;
       const { color, slope } = this.worlds.get(f.world)!;

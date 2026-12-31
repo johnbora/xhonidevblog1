@@ -10,6 +10,8 @@ import { CORNER as MESH_CORNER } from '../../src/years/2026/planets/mesh.ts';
 import { fireworks, flames, petals, signals, SPARK } from '../../src/years/2026/planets/sparks.ts';
 import { TRAINS } from '../../src/years/2026/planets/trains.ts';
 import { adventSunday, HOLIDAYS, holidaysOn, showsOn, today, turnOfYear } from '../../src/years/2026/seasons.ts';
+import { SEA_ROUND, SWELL } from '../../src/years/2026/planets/shaders.ts';
+import { chart, onPlanet } from './chart.ts';
 import { readScopes } from '../../src/lib/scopes.ts';
 import { COMPANY_WORLD, FIRST_PLACE, RECORDS, LOOKS, WORLDS } from '../../src/years/2026/planets/worlds.ts';
 
@@ -104,6 +106,7 @@ test('the worlds made for a number of records have that many', () => {
   assert.equal(count('mcleans-hearth'), RECORDS.ice);
   assert.equal(count('silver-properties-group'), RECORDS.capital);
   assert.equal(count('antlerthorne'), RECORDS.highlands);
+  assert.equal(count('altus-mare'), RECORDS.mare);
 });
 
 test('obelisks stand upright on the planet, apart from each other, some unfinished', () => {
@@ -184,6 +187,23 @@ test('equinoxes and solstices fall within half an hour of the almanac', () => {
     const t = new Date(time);
     const off = Math.abs(turnOfYear(which as keyof typeof almanac, t.getFullYear()).getTime() - t.getTime());
     assert.ok(off < 30 * 60_000, `${which}: ${off / 60_000} minutes`);
+  }
+});
+
+test('the sea chart lies on the planet, with its first rose in open water', () => {
+  const all = chart();
+  assert.ok(all.length > 100);
+  for (const s of all) for (const p of s.points) assert.ok(Math.abs(Math.hypot(...p) - 1) < 1e-6);
+  // Vlorë lies north and a little east of the rose, and near enough to be in view with it.
+  const { yaw, pitch } = facing(FIRST_PLACE.mare);
+  const [x, y, z] = toView(handMatrix(yaw, pitch), onPlanet(19.48, 40.47));
+  assert.ok(x > 0 && y > x && z > 0.9, `${[x, y, z]}`);
+});
+
+test('the sea comes round to where it began without a jump', () => {
+  for (const [many, speed] of Object.values(SWELL).flat()) {
+    const turns = (many! * speed! * SEA_ROUND) / (Math.PI * 2);
+    assert.ok(Math.abs(turns - Math.round(turns)) < 1e-6, `${many} waves at ${speed}`);
   }
 });
 

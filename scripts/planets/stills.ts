@@ -38,7 +38,7 @@ const files: [string, string][] = await page.evaluate(async (worlds: string[]) =
     const take = (w: number, h: number, camera: object, solid: boolean) => {
       const c = document.createElement('canvas');
       [c.width, c.height] = [w, h];
-      painter.orbit({ ctx: c.getContext('2d')!, world, turn, camera, drift: 0.4, grain: true, finish: true, stars: solid });
+      painter.orbit({ ctx: c.getContext('2d')!, world, turn, camera, drift: 0.4, clock: 3, grain: true, finish: true, stars: solid });
       const to = document.createElement('canvas');
       [to.width, to.height] = [w, h];
       const ctx = to.getContext('2d')!;
@@ -52,7 +52,7 @@ const files: [string, string][] = await page.evaluate(async (worlds: string[]) =
     // In a folder: the sizes at rest from folder-planets.ts and theme.css.
     const c = document.createElement('canvas');
     c.width = c.height = 446;
-    painter.sheet([{ ctx: c.getContext('2d')!, size: 446, world, tint: null, turn: turnMatrix(world === 'ice' ? -0.1 : 0.4, 0.3), span: 1.4, pane: 0, lift: 0 }]);
+    painter.sheet([{ ctx: c.getContext('2d')!, size: 446, world, tint: null, turn: turnMatrix(world === 'ice' ? -0.1 : 0.4, 0.3), span: 1.4, pane: 0, lift: 0, clock: 3 }]);
     out.push([`${world}.webp`, c.toDataURL('image/webp', 0.8).split(',')[1]!]);
     out.push([`${world}-orbit.webp`, take(1000, 1000, cameraAt(1, 1 / 1.2, 0, 0), false)]);
     out.push([`${world}-card.jpg`, take(1200, 630, cameraAt(1, 1.3, -0.3, -0.62), true)]);

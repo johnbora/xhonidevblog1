@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
  */
 export const PARTS = [
   'Frame.astro', // the ground, the top bar and the main column
-  'Home.astro', // the home screen: six companies, seven destinations
+  'Home.astro', // the home screen: seven companies, seven destinations
   'CompanyView.astro', // one company, full size
   'RecordCard.astro', // one record in a row of others
   'ReadingSheet.astro', // what long text lies on

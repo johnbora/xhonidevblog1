@@ -44,6 +44,7 @@ const KEY_TURN = 0.2;
 const VIEWS: Partial<Record<Show, { pitch: number; near: number }>> = {
   santa: { pitch: -0.55, near: 0.78 },
   cleanup: { pitch: 0.1, near: 0.85 },
+  fleet: { pitch: 0, near: 0.95 },
 };
 /** Seconds until night has fallen, on a holiday that is kept at night. */
 const NIGHTFALL = 2.5;

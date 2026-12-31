@@ -1,7 +1,7 @@
 import { GITHUB_URL } from '@/consts';
 
 /**
- * Where the home screen leads besides the six companies. Every year shows all
+ * Where the home screen leads besides the seven companies. Every year shows all
  * seven, in its own arrangement. `open` names the pane shown in place, if any.
  */
 export const DESTINATIONS: { open?: string; name: string; href: string }[] = [
@@ -17,7 +17,7 @@ export const DESTINATIONS: { open?: string; name: string; href: string }[] = [
 /** What the About destination holds. */
 export const ABOUT = [
   { name: 'About me', text: 'Who runs these companies and why the systems exist.', href: '/about/' },
-  { name: "Where I've Been", text: 'The full record of all six companies on one page.', href: '/experience/' },
+  { name: "Where I've Been", text: 'The full record of all seven companies on one page.', href: '/experience/' },
   { name: 'The Years', text: 'Each year of the site has a name, a subject and its own look.', href: '/years/' },
   { name: 'Contact', text: 'Phone, email and a form.', href: '/contact/' },
   { name: 'Live endpoints', text: 'Every site and service that is up now.', href: '/links/' },

@@ -43,7 +43,7 @@ export class Pageant {
     this.start = facing(FIRST_PLACE[world]).yaw;
     const fires = world === 'highlands' ? 'highlands' : 'ice';
     for (const show of shows) {
-      if (show === 'santa' || show === 'stags' || show === 'cleanup') this.train(TRAINS[show]);
+      if (show === 'santa' || show === 'stags' || show === 'cleanup' || show === 'fleet') this.train(TRAINS[show]);
       if (show === 'flags') this.dressing(flagsMesh());
       if (show === 'tartans') this.dressing(tartansMesh());
       if (show === 'houses') this.dressing(housesMesh());

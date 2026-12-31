@@ -12,7 +12,8 @@ export type Show =
   | 'cleanup' // Reduced
   | 'roses' | 'houses' // RoseCloud
   | 'tartans' | 'stags' // Antlerthorne
-  | 'signals'; // Agency Interregnum
+  | 'signals' // Agency Interregnum
+  | 'fleet'; // ALTUS Mare
 
 export interface Holiday {
   name: string;
@@ -115,6 +116,10 @@ export const HOLIDAYS: Holiday[] = [
   { name: 'World Radio Day', world: 'trench', shows: ['signals'], days: days([2, 13]) },
   { name: 'First ARPANET message, 1969', world: 'trench', shows: ['signals'], days: days([10, 29]) },
   { name: 'First signal across the Atlantic, 1901', world: 'trench', shows: ['signals'], days: days([12, 12]) },
+
+  // ALTUS Mare: sea charts, and the Albanian coast.
+  { name: 'World Hydrography Day', world: 'mare', shows: ['fleet'], days: days([6, 21]) },
+  { name: 'Albanian Independence Day, Vlorë 1912', world: 'mare', shows: ['fleet'], days: days([11, 28]) },
 ];
 
 /** The holidays a world keeps on a day. */
