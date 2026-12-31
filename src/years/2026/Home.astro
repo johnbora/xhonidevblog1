@@ -10,6 +10,7 @@ import RecordCard from './RecordCard.astro';
 import LoudounDeckCad from '@/components/specimens/LoudounDeckCad.astro';
 import ThreeViewport from '@/components/specimens/ThreeViewport.astro';
 import SwitchgearTerminal from '@/components/specimens/SwitchgearTerminal.astro';
+import HardwareLab from '@/components/specimens/HardwareLab.astro';
 import linkGroups from '@/data/links.json';
 import { PROJECT_PILLARS, SPECIMENS, TRACKS } from '@/consts';
 import { ABOUT, DESTINATIONS } from '@/lib/destinations';
@@ -121,7 +122,7 @@ const TINT: Record<string, string> = {
     <header class="lens-head">
       <div>
         <h3>Specimens</h3>
-        <p class="lens-sub">A deck framing planner, a 3D model viewer and a hauling quote calculator. Each one works on this page.</p>
+        <p class="lens-sub">A deck framing planner, a 3D model viewer, a hauling quote calculator and a 3D hardware &amp; logic lab. Each one works on this page.</p>
       </div>
       <div class="g-tabs" id="xb-spec-tabs" role="tablist" aria-label="Specimens">
         {SPECIMENS.map((s, i) => (
@@ -149,6 +150,9 @@ const TINT: Record<string, string> = {
       </div>
       <div class="cart-slot" role="tabpanel" id="xb-spec-panel-term" aria-labelledby="xb-spec-tab-term" data-spec-panel="term" hidden>
         <SwitchgearTerminal />
+      </div>
+      <div class="cart-slot" role="tabpanel" id="xb-spec-panel-hw" aria-labelledby="xb-spec-tab-hw" data-spec-panel="hw" hidden>
+        <HardwareLab />
       </div>
     </div>
   </section>
@@ -303,7 +307,7 @@ const TINT: Record<string, string> = {
   const placeSpecLine = specTabs ? slideTabs(specTabs) : () => {};
 
   function mountSpec(spec: string, silent = false) {
-    const valid = ['rcd3', '3d', 'term'].includes(spec) ? spec : 'rcd3';
+    const valid = ['rcd3', '3d', 'term', 'hw'].includes(spec) ? spec : 'rcd3';
     tabs.forEach((t) => {
       const on = t.dataset.specTab === valid;
       t.classList.toggle('is-active', on);

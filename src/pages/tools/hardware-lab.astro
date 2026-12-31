@@ -1,0 +1,143 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Hardware & Logic Lab"
+  headProps={{
+    title: 'Hardware & Logic Lab',
+    description:
+      'Interactive 3D digital logic and analog bench, TTL/CMOS interfacing checker, 15 reference circuit schematics, stackable hardware blocks, and fault clinic.',
+    image: '/og/index.png',
+  }}
+>
+  <div class="hw-page">
+    <header class="hw-page-head">
+      <div>
+        <h1>Hardware &amp; Logic Lab</h1>
+        <p class="hw-sub">
+          Interactive 3D I/O and logic gate bench, analog smoke-test modules, 15 circuit schematics, and stackable hardware blocks.
+        </p>
+      </div>
+      <div class="hw-actions">
+        <a class="btn" href="/?spec=hw">Open in Desktop</a>
+      </div>
+    </header>
+
+    <div class="hw-shell">
+      <iframe
+        src="/tools/hardware-lab-app.html"
+        title="Hardware and Logic Lab Workbench"
+        allow="clipboard-write"
+      ></iframe>
+    </div>
+
+    <section class="hw-notes">
+      <h2>Included Workbench Modules</h2>
+      <div class="hw-grid">
+        <div>
+          <h3>3D Digital I/O &amp; Logic Gate Bench</h3>
+          <p>
+            Interactive 3D breadboard and DIP IC bench with clickable toggle switches, animated signal flow,
+            live truth tables, timing scope trace, and a TTL/CMOS logic-level interfacing checker covering
+            74LS, 74HC, 74HCT, and 3.3V CMOS noise margins.
+          </p>
+        </div>
+        <div>
+          <h3>Analog &amp; Power Smoke-Test Bench</h3>
+          <p>
+            Real-time calculators and waveform traces for loaded voltage dividers (Thevenin stiffness and resistor wattage),
+            RC filters, saturated BJT switches with inductive flyback checks, op-amp rail clipping, and 555 astable timers.
+          </p>
+        </div>
+        <div>
+          <h3>15 Circuit Schematics &amp; Stackable Blocks</h3>
+          <p>
+            Fifteen reference vector schematics paired with bench parts lists and a stackable block composer that audits
+            cross-block electrical interfaces (5V to 3.3V level shifting, ADC anti-aliasing, flyback protection, and power rails).
+          </p>
+        </div>
+        <div>
+          <h3>Bad Circuits Clinic &amp; Active Recall</h3>
+          <p>
+            Eight classic hardware failure modes you can load directly into the 3D bench to observe voltage sag,
+            floating CMOS oscillation, ESD clamp faults, and thermal overload before applying real bench power.
+          </p>
+        </div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .hw-page {
+    display: grid;
+    gap: 20px;
+  }
+
+  .hw-page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 24px;
+  }
+
+  .hw-page-head h1 {
+    font-size: clamp(24px, 2.5vw, 32px);
+    letter-spacing: -0.025em;
+  }
+
+  .hw-sub {
+    margin-top: 6px;
+    max-width: 66ch;
+    font-size: 15px;
+    color: var(--ink-secondary);
+  }
+
+  .hw-shell {
+    width: 100%;
+    height: calc(100dvh - 170px);
+    min-height: 640px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: #0b0c0e;
+  }
+
+  .hw-shell iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #0b0c0e;
+  }
+
+  .hw-notes {
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .hw-notes h2 {
+    font-size: 18px;
+    margin-bottom: 14px;
+  }
+
+  .hw-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px 24px;
+  }
+
+  .hw-grid h3 {
+    font-size: 14.5px;
+    margin-bottom: 6px;
+    color: var(--ink);
+  }
+
+  .hw-grid p {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+  }
+</style>

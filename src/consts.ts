@@ -53,6 +53,15 @@ export const SPECIMENS = [
     discipline: 'Operator UI · ChubbyCherry & Reduced',
     href: '/?spec=term',
   },
+  {
+    id: 'hw',
+    code: 'HW',
+    docNo: 'XB-HW-004',
+    rev: '3D',
+    label: 'Hardware & Logic Lab',
+    discipline: '3D Bench · Schematics & Blocks',
+    href: '/?spec=hw',
+  },
 ] as const;
 
 export const PROJECT_PILLARS = [
@@ -95,6 +104,7 @@ export const COMMANDS: { code: string; href: string; label: string; group: 'Expe
   { code: 'RCD3', href: '/?spec=rcd3', label: 'Loudoun Deck Planner', group: 'Specimens' },
   { code: '3D', href: '/?spec=3d', label: '3D Model Viewer', group: 'Specimens' },
   { code: 'TERM', href: '/?spec=term', label: 'Switchgear & Reduced Quote Terminal', group: 'Specimens' },
+  { code: 'HW', href: '/tools/hardware-lab/', label: 'Hardware & Logic Lab — 3D I/O, Schematics & Blocks', group: 'Specimens' },
   { code: 'HOME', href: '/', label: 'Home', group: 'Navigation' },
   { code: 'METHOD', href: '/method/', label: 'My Method', group: 'Navigation' },
   { code: 'WORK', href: '/portfolio/', label: 'System Ledger', group: 'Navigation' },

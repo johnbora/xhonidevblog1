@@ -1,0 +1,63 @@
+---
+/**
+ * SPECIMEN 04 — Hardware & Logic Lab
+ * Interactive 3D I/O & logic gate bench, TTL/CMOS interfacing checker,
+ * analog smoke-test bench, 15 schematics, and stackable hardware block composer.
+ */
+---
+
+<section class="tool" id="xb-hw-root">
+  <div class="tool-bar">
+    <h3>Hardware &amp; Logic Lab</h3>
+    <div class="tool-actions">
+      <a class="btn" href="/tools/hardware-lab/">Open full page</a>
+    </div>
+  </div>
+
+  <div class="hw-frame-wrap">
+    <iframe
+      id="xb-hw-frame"
+      title="Interactive 3D Hardware and Logic Gate Lab"
+      data-src="/tools/hardware-lab-app.html"
+      allow="clipboard-write"
+    ></iframe>
+  </div>
+</section>
+
+<style>
+  .hw-frame-wrap {
+    position: relative;
+    width: 100%;
+    height: clamp(560px, 74vh, 840px);
+    background: #0b0c0e;
+    overflow: hidden;
+  }
+
+  .hw-frame-wrap iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #0b0c0e;
+  }
+</style>
+
+<script>
+  const frame = document.getElementById('xb-hw-frame') as HTMLIFrameElement | null;
+  function bootHwFrame() {
+    if (!frame || frame.getAttribute('src')) return;
+    // Wait until both the desktop window and specimen panel are actually visible
+    // so we never block window.load or boot a 0x0 WebGL canvas inside a hidden drawer.
+    if (frame.offsetParent === null) return;
+    const src = frame.dataset.src;
+    if (src) frame.setAttribute('src', src);
+  }
+  window.addEventListener('xb-spec-visible', (e) => {
+    if ((e as CustomEvent<{ spec: string }>).detail?.spec === 'hw') {
+      bootHwFrame();
+    }
+  });
+  if (frame && frame.offsetParent !== null) {
+    bootHwFrame();
+  }
+</script>
