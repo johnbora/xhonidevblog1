@@ -5,8 +5,8 @@
  */
 import Desktop from './Desktop.astro';
 import CompanyView from './CompanyView.astro';
-import FolderArt from './FolderArt.astro';
 import RecordCard from './RecordCard.astro';
+import JournalExplorer from '@/components/JournalExplorer.astro';
 import LoudounDeckCad from '@/components/specimens/LoudounDeckCad.astro';
 import ThreeViewport from '@/components/specimens/ThreeViewport.astro';
 import SwitchgearTerminal from '@/components/specimens/SwitchgearTerminal.astro';
@@ -14,7 +14,6 @@ import HardwareLab from '@/components/specimens/HardwareLab.astro';
 import linkGroups from '@/data/links.json';
 import { PROJECT_PILLARS, SPECIMENS, TRACKS } from '@/consts';
 import { ABOUT, DESTINATIONS } from '@/lib/destinations';
-import { formatMonth } from '@/lib/date';
 import { getCompanies } from '@/lib/companies';
 import { getProjects } from '@/lib/projects';
 import { getNotes } from '@/lib/notes';
@@ -166,23 +165,7 @@ const TINT: Record<string, string> = {
       </div>
     </header>
 
-    {notes.length > 0 ? (
-      <ol class="lens-notes glass">
-        {notes.map((n) => (
-          <li>
-            <a href={`/notes/${n.id}/`}>
-              <span class="ln-title">{n.data.title}</span>
-              <span class="ln-date mono">{formatMonth(n.data.pubDate)}</span>
-            </a>
-          </li>
-        ))}
-      </ol>
-    ) : (
-      <div class="lens-empty gf">
-        <FolderArt />
-        <p>Written content is forthcoming.</p>
-      </div>
-    )}
+    <JournalExplorer notes={notes} compact />
   </section>
 
   <!-- Media Archive -->

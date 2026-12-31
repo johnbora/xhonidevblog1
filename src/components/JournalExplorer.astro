@@ -1,0 +1,904 @@
+---
+/**
+ * Interactive Journal File Explorer for the 2026 glass window and /notes/ page.
+ * - Left sidebar tree: All entries, grouped by Year and Series / Topic folders
+ * - Center browser: List & Grid views + instant filename/title filter + keyboard navigation
+ * - Right preview pane: Live readable essay preview + direct link to full essay page
+ */
+import { render, type CollectionEntry } from 'astro:content';
+import FolderArt from '@year/FolderArt.astro';
+import { formatMonth, formatStamp } from '@/lib/date';
+
+export interface Props {
+  notes: CollectionEntry<'notes'>[];
+  /** Compact height when mounted inside the home screen desktop window */
+  compact?: boolean;
+}
+
+const { notes, compact = false } = Astro.props;
+
+const items = await Promise.all(
+  notes.map(async (note) => {
+    const { Content } = await render(note);
+    const bodyText = note.body ?? '';
+    const words = bodyText.trim() ? bodyText.trim().split(/\s+/).length : 0;
+    const mins = Math.max(1, Math.round(words / 230));
+    const year = String(note.data.pubDate.getUTCFullYear());
+    const folder = note.data.cipherSeries ?? note.data.kicker ?? 'Essays';
+    const folderKey = folder.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    return {
+      note,
+      Content,
+      words,
+      mins,
+      year,
+      folder,
+      folderKey,
+      fileName: `${note.id}.md`,
+      search: [
+        note.data.title,
+        note.data.description ?? '',
+        folder,
+        year,
+        ...note.data.tags,
+      ]
+        .join(' ')
+        .toLowerCase(),
+    };
+  }),
+);
+
+// Build sidebar folder groups
+const yearCounts = new Map<string, number>();
+const topicCounts = new Map<string, { label: string; count: number }>();
+
+for (const item of items) {
+  yearCounts.set(item.year, (yearCounts.get(item.year) ?? 0) + 1);
+  const existing = topicCounts.get(item.folderKey);
+  if (existing) existing.count += 1;
+  else topicCounts.set(item.folderKey, { label: item.folder, count: 1 });
+}
+
+const yearFolders = [...yearCounts.entries()].sort((a, b) => Number(b[0]) - Number(a[0]));
+const topicFolders = [...topicCounts.entries()].sort((a, b) => a[1].label.localeCompare(b[1].label));
+const uid = `xb-jexp-${compact ? 'win' : 'page'}`;
+---
+
+{items.length > 0 ? (
+  <div class:list={['jexp glass', { 'is-compact': compact }]} id={uid} data-jexp>
+    <!-- EXPLORER TOOLBAR -->
+    <div class="jexp-bar">
+      <div class="jexp-crumb" aria-label="Current folder">
+        <button type="button" class="jexp-crumb-root" data-jexp-folder="all">Journal</button>
+        <span class="jexp-crumb-sep" aria-hidden="true">/</span>
+        <span class="jexp-crumb-cur" data-jexp-crumb>All entries</span>
+      </div>
+
+      <div class="jexp-controls">
+        <label class="jexp-search">
+          <span class="visually-hidden">Filter essays</span>
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.5" />
+            <path d="m10.5 10.5 3 3" stroke-linecap="round" />
+          </svg>
+          <input type="search" placeholder="Filter" autocomplete="off" spellcheck="false" data-jexp-search />
+        </label>
+
+        <div class="jexp-view" role="group" aria-label="View mode">
+          <button type="button" class="jexp-vbtn is-active" data-jexp-view="list" aria-pressed="true" title="List view">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M2.5 4h11M2.5 8h11M2.5 12h11" />
+            </svg>
+          </button>
+          <button type="button" class="jexp-vbtn" data-jexp-view="grid" aria-pressed="false" title="Icon view">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1" />
+              <rect x="9" y="2.5" width="4.5" height="4.5" rx="1" />
+              <rect x="2.5" y="9" width="4.5" height="4.5" rx="1" />
+              <rect x="9" y="9" width="4.5" height="4.5" rx="1" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- THREE-PANE WORKSPACE -->
+    <div class="jexp-body">
+      <!-- LEFT SIDEBAR: FOLDERS -->
+      <aside class="jexp-tree" aria-label="Journal folders">
+        <div class="jexp-sec-label">Library</div>
+        <ul class="jexp-flist">
+          <li>
+            <button type="button" class="jexp-fbtn is-active" data-jexp-folder="all" data-folder-label="All entries" aria-current="true">
+              <svg class="jexp-ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                <path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.4 1.5H12.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z" />
+              </svg>
+              <span class="jexp-fname">All entries</span>
+              <span class="jexp-fcnt">{items.length}</span>
+            </button>
+          </li>
+        </ul>
+
+        <div class="jexp-sec-label">Series &amp; Topics</div>
+        <ul class="jexp-flist">
+          {topicFolders.map(([key, info]) => (
+            <li>
+              <button type="button" class="jexp-fbtn" data-jexp-folder={`topic:${key}`} data-folder-label={info.label}>
+                <svg class="jexp-ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                  <path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.4 1.5H12.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z" />
+                </svg>
+                <span class="jexp-fname">{info.label}</span>
+                <span class="jexp-fcnt">{info.count}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <div class="jexp-sec-label">Years</div>
+        <ul class="jexp-flist">
+          {yearFolders.map(([year, count]) => (
+            <li>
+              <button type="button" class="jexp-fbtn" data-jexp-folder={`year:${year}`} data-folder-label={year}>
+                <svg class="jexp-ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                  <path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.4 1.5H12.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z" />
+                </svg>
+                <span class="jexp-fname">{year}</span>
+                <span class="jexp-fcnt">{count}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </aside>
+
+      <!-- CENTER: FILE LIST / ICON GRID -->
+      <div class="jexp-files" data-jexp-files data-mode="list">
+        <div class="jexp-list-head" aria-hidden="true">
+          <span>Name</span>
+          <span>Date</span>
+          <span>Length</span>
+        </div>
+
+        <ul class="jexp-items" role="listbox" aria-label="Journal articles" data-jexp-list>
+          {items.map((item, idx) => (
+            <li
+              class:list={['jexp-item', { 'is-selected': idx === 0 }]}
+              role="option"
+              aria-selected={idx === 0 ? 'true' : 'false'}
+              tabindex={idx === 0 ? 0 : -1}
+              data-jexp-item={item.note.id}
+              data-href={`/notes/${item.note.id}/`}
+              data-year={item.year}
+              data-topic={item.folderKey}
+              data-search={item.search}
+            >
+              <span class="jexp-doc-ico" aria-hidden="true">
+                <svg viewBox="0 0 20 24" width="18" height="22" fill="none">
+                  <path d="M2.5 3A1.5 1.5 0 0 1 4 1.5h7.8L17.5 7.2V21a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 21V3Z" fill="rgb(243 242 238 / 0.1)" stroke="rgb(244 245 247 / 0.34)" stroke-width="1.2" />
+                  <path d="M11.5 1.5V7.5H17.5" stroke="rgb(244 245 247 / 0.34)" stroke-width="1.2" />
+                  <path d="M5.5 11.5h9M5.5 14.5h9M5.5 17.5h6" stroke="rgb(95 211 243 / 0.65)" stroke-width="1.2" stroke-linecap="round" />
+                </svg>
+              </span>
+
+              <span class="jexp-meta-col">
+                <span class="jexp-title">{item.note.data.title}</span>
+                <span class="jexp-sub">{item.folder} · {item.fileName}</span>
+              </span>
+
+              <span class="jexp-date">{formatStamp(item.note.data.pubDate)}</span>
+              <span class="jexp-len">{item.mins} min</span>
+            </li>
+          ))}
+        </ul>
+
+        <div class="jexp-none" data-jexp-empty hidden>
+          <p>No matching articles in this folder.</p>
+          <button type="button" class="btn" data-jexp-reset>Show all entries</button>
+        </div>
+      </div>
+
+      <!-- RIGHT: QUICK-LOOK READING PREVIEW -->
+      <section class="jexp-preview" aria-label="Article preview">
+        {items.map((item, idx) => (
+          <article class="jexp-doc" data-jexp-preview={item.note.id} hidden={idx !== 0}>
+            <header class="jexp-doc-head">
+              <div class="jexp-doc-top">
+                <span class="jexp-doc-kicker">{item.folder}</span>
+                <span class="jexp-doc-date">{formatMonth(item.note.data.pubDate)} · {item.mins} min read</span>
+              </div>
+              <h4 class="jexp-doc-title">{item.note.data.title}</h4>
+              {item.note.data.description && <p class="jexp-doc-desc">{item.note.data.description}</p>}
+              <div class="jexp-doc-actions">
+                <a class="btn jexp-open-btn" href={`/notes/${item.note.id}/`}>Read full essay →</a>
+              </div>
+            </header>
+
+            <div class="jexp-doc-prose prose">
+              <item.Content />
+            </div>
+          </article>
+        ))}
+      </section>
+    </div>
+
+    <!-- BOTTOM STATUS FOOT -->
+    <footer class="jexp-foot">
+      <span data-jexp-count>{items.length} {items.length === 1 ? 'item' : 'items'}</span>
+      <span class="jexp-foot-hint">Select to preview · Double-click or press Enter to open</span>
+    </footer>
+  </div>
+) : (
+  <div class="lens-empty gf">
+    <FolderArt />
+    <p>Written content is forthcoming.</p>
+  </div>
+)}
+
+<script>
+  import { playKey, playLatch } from '@/lib/kinetic';
+
+  document.querySelectorAll<HTMLElement>('[data-jexp]').forEach((root) => {
+    const folderBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-jexp-folder]')];
+    const viewBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-jexp-view]')];
+    const filesWrap = root.querySelector<HTMLElement>('[data-jexp-files]');
+    const itemEls = [...root.querySelectorAll<HTMLLIElement>('[data-jexp-item]')];
+    const previewEls = [...root.querySelectorAll<HTMLElement>('[data-jexp-preview]')];
+    const crumbEl = root.querySelector<HTMLElement>('[data-jexp-crumb]');
+    const countEl = root.querySelector<HTMLElement>('[data-jexp-count]');
+    const emptyEl = root.querySelector<HTMLElement>('[data-jexp-empty]');
+    const searchInput = root.querySelector<HTMLInputElement>('[data-jexp-search]');
+    const resetBtn = root.querySelector<HTMLButtonElement>('[data-jexp-reset]');
+
+    let activeFolder = 'all';
+    let activeId = itemEls[0]?.dataset.jexpItem ?? '';
+    let query = '';
+
+    function selectItem(id: string, focusRow = false) {
+      activeId = id;
+      for (const el of itemEls) {
+        const on = el.dataset.jexpItem === id;
+        el.classList.toggle('is-selected', on);
+        el.setAttribute('aria-selected', String(on));
+        el.tabIndex = on ? 0 : -1;
+        if (on && focusRow) el.focus({ preventScroll: true });
+      }
+      for (const pv of previewEls) {
+        pv.hidden = pv.dataset.jexpPreview !== id;
+      }
+      const previewPane = root.querySelector<HTMLElement>('.jexp-preview');
+      if (previewPane) previewPane.scrollTop = 0;
+    }
+
+    function applyFilter() {
+      const visible: HTMLLIElement[] = [];
+      for (const el of itemEls) {
+        let matchFolder = true;
+        if (activeFolder.startsWith('year:')) {
+          matchFolder = el.dataset.year === activeFolder.slice(5);
+        } else if (activeFolder.startsWith('topic:')) {
+          matchFolder = el.dataset.topic === activeFolder.slice(6);
+        }
+        const matchQuery = !query || (el.dataset.search ?? '').includes(query);
+        const show = matchFolder && matchQuery;
+        el.hidden = !show;
+        if (show) visible.push(el);
+      }
+
+      if (emptyEl) emptyEl.hidden = visible.length > 0;
+      if (countEl) {
+        countEl.textContent = `${visible.length} ${visible.length === 1 ? 'item' : 'items'}`;
+      }
+
+      if (visible.length === 0) {
+        for (const pv of previewEls) pv.hidden = true;
+      } else if (!visible.some((v) => v.dataset.jexpItem === activeId)) {
+        selectItem(visible[0].dataset.jexpItem ?? '');
+      }
+    }
+
+    function setFolder(key: string, label?: string) {
+      activeFolder = key;
+      for (const btn of folderBtns) {
+        const on = btn.dataset.jexpFolder === key && btn.classList.contains('jexp-fbtn');
+        btn.classList.toggle('is-active', on);
+        if (on) btn.setAttribute('aria-current', 'true');
+        else btn.removeAttribute('aria-current');
+      }
+      if (crumbEl) {
+        const matched = folderBtns.find((b) => b.dataset.jexpFolder === key && b.dataset.folderLabel);
+        crumbEl.textContent = label ?? matched?.dataset.folderLabel ?? 'All entries';
+      }
+      applyFilter();
+    }
+
+    folderBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playKey();
+        setFolder(btn.dataset.jexpFolder ?? 'all', btn.dataset.folderLabel);
+      });
+    });
+
+    viewBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.jexpView ?? 'list';
+        playKey();
+        if (filesWrap) filesWrap.dataset.mode = mode;
+        viewBtns.forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+      });
+    });
+
+    itemEls.forEach((el) => {
+      el.addEventListener('click', () => {
+        const id = el.dataset.jexpItem ?? '';
+        if (id && id !== activeId) playKey();
+        selectItem(id);
+      });
+
+      el.addEventListener('dblclick', () => {
+        const href = el.dataset.href;
+        if (href) {
+          playLatch();
+          location.href = href;
+        }
+      });
+
+      el.addEventListener('keydown', (e) => {
+        const visible = itemEls.filter((x) => !x.hidden);
+        const idx = visible.indexOf(el);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          const next = visible[Math.min(visible.length - 1, idx + 1)];
+          if (next) {
+            playKey();
+            selectItem(next.dataset.jexpItem ?? '', true);
+          }
+        } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          const prev = visible[Math.max(0, idx - 1)];
+          if (prev) {
+            playKey();
+            selectItem(prev.dataset.jexpItem ?? '', true);
+          }
+        } else if (e.key === 'Enter') {
+          const href = el.dataset.href;
+          if (href) {
+            e.preventDefault();
+            playLatch();
+            location.href = href;
+          }
+        }
+      });
+    });
+
+    searchInput?.addEventListener('input', () => {
+      query = searchInput.value.trim().toLowerCase();
+      applyFilter();
+    });
+
+    resetBtn?.addEventListener('click', () => {
+      playKey();
+      if (searchInput) searchInput.value = '';
+      query = '';
+      setFolder('all', 'All entries');
+    });
+  });
+</script>
+
+<style>
+  .jexp {
+    --glass-fill: rgb(18 20 25 / 0.72);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: min(680px, calc(100dvh - 220px));
+    min-height: 440px;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+  }
+
+  .jexp.is-compact {
+    height: min(560px, calc(100dvh - var(--rail-h) - 310px));
+    min-height: 380px;
+  }
+
+  /* TOOLBAR */
+  .jexp-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 18px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: rgb(255 255 255 / 0.025);
+  }
+
+  .jexp-crumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--ink-secondary);
+  }
+
+  .jexp-crumb-root {
+    border: 0;
+    padding: 4px 6px;
+    border-radius: var(--radius-xs);
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity var(--dur-hover) var(--ease-out);
+  }
+
+  .jexp-crumb-root:hover {
+    opacity: 0.8;
+  }
+
+  .jexp-crumb-sep {
+    color: var(--muted);
+  }
+
+  .jexp-crumb-cur {
+    color: var(--muted);
+  }
+
+  .jexp-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .jexp-search {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    background: rgb(11 12 14 / 0.48);
+    color: var(--muted);
+  }
+
+  .jexp-search:focus-within {
+    border-color: rgb(95 211 243 / 0.55);
+    color: var(--ink);
+  }
+
+  .jexp-search input {
+    width: 140px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+  }
+
+  .jexp-search input::placeholder {
+    color: var(--muted);
+  }
+
+  .jexp-view {
+    display: inline-flex;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    background: rgb(11 12 14 / 0.42);
+  }
+
+  .jexp-vbtn {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 24px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: opacity var(--dur-hover) var(--ease-out);
+  }
+
+  .jexp-vbtn:hover {
+    color: var(--ink);
+  }
+
+  .jexp-vbtn.is-active {
+    background: rgb(255 255 255 / 0.1);
+    color: var(--ink);
+  }
+
+  /* THREE-PANE WORKSPACE */
+  .jexp-body {
+    display: grid;
+    grid-template-columns: 186px minmax(240px, 1fr) minmax(300px, 1.35fr);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* SIDEBAR TREE */
+  .jexp-tree {
+    padding: 12px 8px;
+    border-right: 1px solid var(--border);
+    background: rgb(10 12 16 / 0.34);
+    overflow-y: auto;
+  }
+
+  .jexp-sec-label {
+    padding: 8px 8px 4px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+
+  .jexp-sec-label:first-child {
+    padding-top: 2px;
+  }
+
+  .jexp-flist {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 8px;
+    display: grid;
+    gap: 2px;
+  }
+
+  .jexp-fbtn {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--ink-secondary);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    transition: opacity var(--dur-hover) var(--ease-out);
+  }
+
+  .jexp-fbtn:hover {
+    background: rgb(255 255 255 / 0.05);
+    color: var(--ink);
+  }
+
+  .jexp-fbtn.is-active {
+    background: rgb(95 211 243 / 0.14);
+    color: var(--ink);
+  }
+
+  .jexp-fbtn.is-active .jexp-ico {
+    color: var(--accent);
+  }
+
+  .jexp-ico {
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .jexp-fname {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .jexp-fcnt {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* FILE LIST / GRID */
+  .jexp-files {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+  }
+
+  .jexp-list-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 86px 56px;
+    gap: 10px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    position: sticky;
+    top: 0;
+    background: rgb(18 20 25 / 0.92);
+    z-index: 1;
+  }
+
+  .jexp-files[data-mode='grid'] .jexp-list-head {
+    display: none;
+  }
+
+  .jexp-items {
+    list-style: none;
+    padding: 6px;
+    margin: 0;
+    display: grid;
+    gap: 3px;
+  }
+
+  .jexp-item {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) 86px 56px;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: var(--radius-xs);
+    cursor: pointer;
+    outline: none;
+    transition: transform var(--dur-press) var(--ease-out);
+  }
+
+  .jexp-item[hidden] {
+    display: none;
+  }
+
+  .jexp-item:hover {
+    background: rgb(255 255 255 / 0.05);
+  }
+
+  .jexp-item.is-selected {
+    background: rgb(95 211 243 / 0.14);
+    box-shadow: inset 0 0 0 1px rgb(95 211 243 / 0.28);
+  }
+
+  .jexp-item:focus-visible {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+
+  .jexp-doc-ico {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .jexp-meta-col {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .jexp-title {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .jexp-sub {
+    font-size: 12px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .jexp-date,
+  .jexp-len {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* GRID VIEW MODE */
+  .jexp-files[data-mode='grid'] .jexp-items {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .jexp-files[data-mode='grid'] .jexp-item {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    padding: 16px 12px;
+    gap: 10px;
+    border-radius: var(--radius-sm);
+    background: rgb(255 255 255 / 0.025);
+  }
+
+  .jexp-files[data-mode='grid'] .jexp-item.is-selected {
+    background: rgb(95 211 243 / 0.14);
+  }
+
+  .jexp-files[data-mode='grid'] .jexp-doc-ico svg {
+    width: 34px;
+    height: 40px;
+  }
+
+  .jexp-files[data-mode='grid'] .jexp-title {
+    white-space: normal;
+    line-height: 1.3;
+  }
+
+  .jexp-files[data-mode='grid'] .jexp-sub,
+  .jexp-files[data-mode='grid'] .jexp-len {
+    display: none;
+  }
+
+  .jexp-none {
+    padding: 32px 18px;
+    text-align: center;
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+
+  .jexp-none[hidden] {
+    display: none;
+  }
+
+  /* RIGHT PREVIEW PANE */
+  .jexp-preview {
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 20px 24px 28px;
+    background: rgb(11 13 17 / 0.42);
+  }
+
+  .jexp-doc[hidden] {
+    display: none;
+  }
+
+  .jexp-doc-head {
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .jexp-doc-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+
+  .jexp-doc-kicker {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .jexp-doc-date {
+    color: var(--muted);
+  }
+
+  .jexp-doc-title {
+    font-size: clamp(19px, 2vw, 24px);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+  }
+
+  .jexp-doc-desc {
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+  }
+
+  .jexp-doc-actions {
+    margin-top: 14px;
+    display: flex;
+    gap: 10px;
+  }
+
+  .jexp-open-btn {
+    font-size: 13px;
+  }
+
+  .jexp-doc-prose {
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: var(--ink-secondary);
+  }
+
+  .jexp-doc-prose :global(h2) {
+    font-size: 16.5px;
+    margin-top: 1.4em;
+    margin-bottom: 0.45em;
+    color: var(--ink);
+  }
+
+  .jexp-doc-prose :global(p) {
+    margin-block: 0.75em;
+  }
+
+  .jexp-doc-prose :global(blockquote) {
+    margin-block: 1em;
+    padding-left: 14px;
+    border-left: 2px solid var(--accent);
+    color: var(--ink);
+  }
+
+  /* FOOTER STATUS */
+  .jexp-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 7px 14px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    background: rgb(255 255 255 / 0.02);
+  }
+
+  @media (width <= 980px) {
+    .jexp,
+    .jexp.is-compact {
+      height: auto;
+      min-height: 0;
+    }
+
+    .jexp-body {
+      grid-template-columns: 1fr;
+    }
+
+    .jexp-tree {
+      border-right: 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 10px;
+    }
+
+    .jexp-sec-label {
+      display: none;
+    }
+
+    .jexp-flist {
+      display: flex;
+      flex-wrap: wrap;
+      margin: 0;
+      gap: 4px;
+    }
+
+    .jexp-fbtn {
+      width: auto;
+      grid-template-columns: 14px auto auto;
+    }
+
+    .jexp-files {
+      border-right: 0;
+      border-bottom: 1px solid var(--border);
+      max-height: 240px;
+    }
+
+    .jexp-preview {
+      max-height: 440px;
+    }
+
+    .jexp-foot-hint {
+      display: none;
+    }
+  }
+</style>

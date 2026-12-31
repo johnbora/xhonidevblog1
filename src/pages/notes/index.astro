@@ -1,7 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import TrackChip from '@/components/TrackChip.astro';
-import { formatStamp } from '@/lib/date';
+import JournalExplorer from '@/components/JournalExplorer.astro';
 import { getNotes } from '@/lib/notes';
 
 const notes = await getNotes();
@@ -11,7 +10,7 @@ const notes = await getNotes();
   title="Journal"
   headProps={{
     title: 'Journal',
-    description: 'Long-form technical essays and engineering notes.',
+    description: 'Long-form essays, field notes, and the forthcoming Year of Fanatics.',
     image: '/og/notes.png',
   }}
 >
@@ -19,53 +18,17 @@ const notes = await getNotes();
     <div>
       <h1>Journal</h1>
       <p class="sub">
-        Long-form technical essays, architecture notes, and field write-ups.
+        Long-form essays and field notes.
       </p>
     </div>
   </header>
 
-  {notes.length > 0 ? (
-    <div class="table-wrap">
-      <table class="notes-tbl">
-        <thead>
-          <tr class="mono">
-            <th>Date</th>
-            <th>Series or tag</th>
-            <th>Title and summary</th>
-            <th>Track</th>
-          </tr>
-        </thead>
-        <tbody>
-          {notes.map((note) => (
-            <tr>
-              <td class="mono muted date-col">{formatStamp(note.data.pubDate)}</td>
-              <td class="mono">
-                {note.data.cipherSeries && note.data.cipherBigram ? (
-                  <span class="tag tag-amber">{note.data.cipherSeries} · {note.data.cipherBigram}</span>
-                ) : (
-                  <span class="tag">{note.data.kicker ?? 'NOTE'}</span>
-                )}
-              </td>
-              <td>
-                <a class="n-link" href={`/notes/${note.id}/`}>{note.data.title}</a>
-                {note.data.description && <div class="n-desc">{note.data.description}</div>}
-              </td>
-              <td>{note.data.track ? <TrackChip track={note.data.track} /> : <span class="mono muted">—</span>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  ) : (
-    <div class="forthcoming">
-      <p>Written content is forthcoming.</p>
-    </div>
-  )}
+  <JournalExplorer notes={notes} />
 </BaseLayout>
 
 <style>
   .head-bar {
-    margin-bottom: 16px;
+    margin-bottom: 18px;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--border-strong);
   }
@@ -80,87 +43,4 @@ const notes = await getNotes();
     font-size: 16px;
     color: var(--ink-secondary);
   }
-
-  .sub code {
-    font-size: 13px;
-    color: var(--accent);
-  }
-
-  .table-wrap {
-    overflow-x: auto;
-    border: 1px solid var(--border-strong);
-    background: var(--bg-elevated);
-  }
-
-  .notes-tbl {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-  }
-
-  .notes-tbl th,
-  .notes-tbl td {
-    padding: 9px 10px;
-    text-align: left;
-    border-bottom: 1px solid var(--border);
-    border-right: 1px solid var(--border);
-    vertical-align: top;
-  }
-
-  .notes-tbl th:last-child,
-  .notes-tbl td:last-child {
-    border-right: 0;
-  }
-
-  .notes-tbl tbody tr:last-child td {
-    border-bottom: 0;
-  }
-
-  .notes-tbl th {
-    font-size: 13px;
-    color: var(--muted);
-    background: var(--bg);
-  }
-
-  .notes-tbl tbody tr:hover {
-    background: var(--surface);
-  }
-
-  .date-col {
-    white-space: nowrap;
-    font-size: 13px;
-  }
-
-  .n-link {
-    font-weight: 600;
-    color: var(--ink);
-    text-decoration: none;
-  }
-
-  .n-link:hover {
-    color: var(--accent);
-  }
-
-  .n-desc {
-    margin-top: 3px;
-    font-size: 13px;
-    color: var(--muted);
-  }
-
-  .muted {
-    color: var(--muted);
-  }
-
-  .forthcoming {
-    padding: 24px 18px;
-    border: 1px solid var(--border-strong);
-    background: var(--bg-elevated);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-    font-size: 13px;
-    color: var(--ink-secondary);
-  }
-
 </style>
